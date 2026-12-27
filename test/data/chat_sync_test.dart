@@ -718,6 +718,55 @@ void main() {
       await h.dispose();
     });
 
+    test('files on a slow network: the wait is as long as the upload may take', () async {
+      final h = H();
+      await h.open();
+      h.answerAttach();
+      h.sync.send('look', files: [SendFile(name: 'a.jpg', mime: 'image/jpeg', data: 'x' * (1024 * 1024))]);
+      h.clock.advance(const Duration(seconds: 60)); // 41 s of upload + 20
+      expect(h.view.sends.single.state, SendState.sending);
+      h.clock.advance(const Duration(seconds: 2));
+      expect(h.view.sends.single.why, 'timeout');
+      await h.dispose();
+    });
+
+    test('in parts: each one that arrives starts the wait again and says how far it is', () async {
+      final h = H(proto: 11);
+      await h.open();
+      final p = h.sync.send('look', files: [SendFile(name: 'a.jpg', mime: 'image/jpeg', data: 'x' * (1024 * 1024))])!;
+      for (var i = 1; i <= 16; i++) {
+        h.clock.advance(const Duration(seconds: 15));
+        h.link.deliver({'ev': 'upload', 'id': 'c1', 'cid': p.cid, 'done': i, 'of': 16});
+        expect(h.view.sends.single.state, SendState.sending);
+        expect(h.view.sends.single.progress, i / 16);
+      }
+      h.clock.advance(const Duration(seconds: 20));
+      expect(h.view.sends.single.why, 'timeout');
+      expect(h.view.sends.single.progress, isNull);
+      await h.dispose();
+    });
+
+    test('files whose connection breaks again and again wait for Retry', () async {
+      final h = H();
+      await h.open();
+      h.answerAttach();
+      final p = h.sync.send('look', files: [const SendFile(name: 'a.jpg', mime: 'image/jpeg', data: 'xx')])!;
+      for (var i = 0; i < 2; i++) {
+        h.link.goOffline();
+        expect(h.view.sends.single.state, SendState.waiting);
+        h.link.goOnline();
+      }
+      h.link.goOffline();
+      expect(h.view.sends.single.state, SendState.failed);
+      h.link.goOnline();
+      expect(h.link.ops('ui_send'), hasLength(3));
+      h.sync.retry(p.cid);
+      expect(h.view.sends.single.state, SendState.sending);
+      h.link.goOffline();
+      expect(h.view.sends.single.state, SendState.waiting);
+      await h.dispose();
+    });
+
     test('queued while Claude works: one per turn, in order; a late busy answer waits too', () async {
       final h = H(turns: 6);
       await h.open();
@@ -838,6 +887,122 @@ void main() {
       clock.advance(const Duration(seconds: 61));
       expect(a.closed, isTrue);
       expect(identical(hub.acquire(ref), a), isFalse);
+      await hub.dispose();
+      await store.close();
+      file.delete();
+    });
+
+    test('preload: the newest 50 go to the store, nothing stays, and it does not count as opened', () async {
+      final clock = FakeClock();
+      final file = StoreFile();
+      final store = await file.open(clock: clock);
+      final link = FakeLink(proto: 10);
+      final desk = FakeDesktop('c1', 230, sid: 'sid-1');
+      final hub = ChatSyncHub(store: Future.value(store), linkOf: (_) => link, clock: clock);
+      const ref = ChatRef('mac', 'c1');
+      var done = false;
+      final f = hub.preload(ref).then((ok) {
+        done = true;
+        return ok;
+      });
+      await settle();
+      expect(link.last('ui_attach')!['first'], 10);
+      link.deliver({
+        'ev': 'ui',
+        'id': 'c1',
+        'part': true,
+        'n': 230,
+        'win': [for (final p in desk.win) if ((p[0] as int) >= 220) p],
+        'turns': [for (var i = 220; i < 230; i++) desk.stamped(i)],
+        'meta': desk.meta,
+        'pending': <Json>[],
+      });
+      for (final before in [220, 200]) {
+        await settle();
+        expect(done, isFalse);
+        expect(link.last('ui_page')!['before'], before);
+        link.deliver(desk.page(link.last('ui_page')!));
+      }
+      expect(await f, isTrue);
+      expect(hub.chatKeys, isEmpty);
+      expect(link.ops('ui_detach').length, 1);
+      final key = (await store.chats()).single;
+      expect([for (final t in await store.newest(key, limit: 99)) t.ix], [for (var i = 180; i < 230; i++) i]);
+      expect(await store.openedSince(DateTime(2000)), 0);
+
+      // Opened by a screen: there at once, also without the computer.
+      link.goOffline();
+      final sync = hub.acquire(ref);
+      for (var i = 0; i < 20; i++) {
+        await settle();
+      }
+      expect(isRun(sync.view, 180, 229), isTrue);
+      expect(await store.openedSince(DateTime(2000)), 1);
+      await hub.dispose();
+      await store.close();
+      file.delete();
+    });
+
+    test('preload: opened meanwhile it stays; without an answer it ends', () async {
+      final clock = FakeClock();
+      final file = StoreFile();
+      final store = await file.open(clock: clock);
+      final link = FakeLink(proto: 10);
+      final hub = ChatSyncHub(store: Future.value(store), linkOf: (_) => link, clock: clock);
+      const a = ChatRef('mac', 'c1'), b = ChatRef('mac', 'c2');
+      final fa = hub.preload(a), fb = hub.preload(b);
+      await settle();
+      final sync = hub.acquire(a);
+      clock.advance(const Duration(seconds: 26));
+      expect((await fa, await fb), (false, false));
+      expect(sync.closed, isFalse);
+      expect(hub.holds(a), isTrue);
+      expect(hub.holds(b), isFalse);
+      await hub.dispose();
+      await store.close();
+      file.delete();
+    });
+  });
+
+  group('off screen', () {
+    test('after 30 s the open chats stop; back in front they catch up; unsent messages go first', () async {
+      final clock = FakeClock();
+      final file = StoreFile();
+      final store = await file.open(clock: clock);
+      final link = FakeLink();
+      final hub = ChatSyncHub(store: Future.value(store), linkOf: (_) => link, maxParked: 2, clock: clock);
+      final desk = FakeDesktop('r', 230);
+      const ref = ChatRef('mac', 'r');
+      final a = hub.acquire(ref);
+      await settle();
+      await settle();
+      link.deliver(desk.attachReply(link.last('ui_attach')!));
+      await a.loadOlder();
+      link.deliver(desk.page(link.last('ui_page')!));
+
+      hub.background(true);
+      clock.advance(const Duration(seconds: 20));
+      hub.background(false);
+      clock.advance(const Duration(seconds: 60));
+      expect(link.ops('ui_detach'), isEmpty, reason: 'a short look elsewhere');
+
+      final p = a.send('on its way')!;
+      hub.background(true);
+      clock.advance(const Duration(seconds: 15));
+      link.deliver(desk.ack(p.cid, ok: true));
+      clock.advance(const Duration(seconds: 16));
+      expect(link.ops('ui_detach'), isEmpty);
+      desk.add(desk.userTurn('on its way', cid: p.cid));
+      link.deliver(desk.ui(fromIx: 230));
+      expect(a.hasUnsent, isFalse);
+      clock.advance(const Duration(seconds: 30));
+      expect(link.ops('ui_detach'), hasLength(1));
+      expect(a.view.lowestIx, 160, reason: 'the list keeps its place');
+
+      final asked = link.ops('ui_attach').length;
+      hub.background(false);
+      expect(link.ops('ui_attach'), hasLength(asked + 1));
+      expect(a.parked, isFalse);
       await hub.dispose();
       await store.close();
       file.delete();

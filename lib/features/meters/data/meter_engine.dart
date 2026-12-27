@@ -97,6 +97,10 @@ bool isPlaydownClosed(String text) => text.toLowerCase().contains('playdown is n
 /// 'cpu' or 'mem'.
 String normalizeBy(String by) => by == 'mem' ? 'mem' : 'cpu';
 
+/// The rows with the most CPU ('cpu') or memory ('mem') first.
+List<ProcRow> sortProcs(List<ProcRow> rows, String by) =>
+    [...rows]..sort((a, b) => by == 'mem' ? b.mem.compareTo(a.mem) : (b.cpu ?? -1).compareTo(a.cpu ?? -1));
+
 /// The last good answers of a computer.
 class MeterMemory {
   MeterMemory();
@@ -151,6 +155,7 @@ class ComputerMeters extends ChangeNotifier {
     ValueListenable<bool>? visible,
     String procsBy = 'cpu',
     this.sysEvery = const Duration(seconds: 2),
+    this.glanceEvery = const Duration(seconds: 10),
     this.sysWarmup = const Duration(milliseconds: 400),
     this.procsEvery = const Duration(seconds: 3),
     this.agentsEvery = const Duration(seconds: 5),
@@ -180,6 +185,9 @@ class ComputerMeters extends ChangeNotifier {
   final String computer;
   final SyncClock clock;
   final Duration sysEvery;
+
+  /// CPU / RAM of a computer that is only one of a list ([acquireGlance]).
+  final Duration glanceEvery;
   final Duration sysWarmup;
   final Duration procsEvery;
   final Duration agentsEvery;
@@ -348,11 +356,16 @@ class ComputerMeters extends ChangeNotifier {
 
   // ----------------------------------------------------------- leases
   int _sysLeases = 0;
+  int _glanceLeases = 0;
+  Duration? _sysPeriod;
   int _procLeases = 0;
   int _agentLeases = 0;
 
   /// CPU / RAM readings while the returned release is not called.
   VoidCallback acquireSys() => _lease(() => _sysLeases++, () => _sysLeases--);
+
+  /// The same, read seldom.
+  VoidCallback acquireGlance() => _lease(() => _glanceLeases++, () => _glanceLeases--);
 
   /// Top processes while the returned release is not called.
   VoidCallback acquireProcs() => _lease(() => _procLeases++, () => _procLeases--);
@@ -420,14 +433,21 @@ class ComputerMeters extends ChangeNotifier {
   void _sync() {
     if (_disposed) return;
     final up = _visible.value && _online;
-    _syncSys(up && _sysLeases > 0);
+    _syncSys(up && _sysLeases + _glanceLeases > 0, _sysLeases > 0 ? sysEvery : glanceEvery);
     _syncProcs(up && _procLeases > 0);
     _syncAgents(up && _agentLeases > 0);
     if (!polling) _keep();
   }
 
-  void _syncSys(bool want) {
-    if (want && _sysTimer == null) {
+  void _syncSys(bool want, Duration every) {
+    if (want && _sysTimer != null && every != _sysPeriod) {
+      // Looked at closely now, or no longer.
+      _sysPeriod = every;
+      _sysTimer!.cancel();
+      _sysTimer = clock.periodic(every, () => unawaited(_readSys()));
+      if (every == sysEvery) unawaited(_readSys());
+    } else if (want && _sysTimer == null) {
+      _sysPeriod = every;
       unawaited(_readSys());
       // CPU share needs two readings: take the second soon so the first
       // number shows without waiting a full period.
@@ -435,7 +455,7 @@ class ComputerMeters extends ChangeNotifier {
         _sysWarm = null;
         unawaited(_readSys(again: true));
       });
-      _sysTimer = clock.periodic(sysEvery, () => unawaited(_readSys()));
+      _sysTimer = clock.periodic(every, () => unawaited(_readSys()));
     } else if (!want && _sysTimer != null) {
       _sysTimer?.cancel();
       _sysWarm?.cancel();
@@ -447,6 +467,7 @@ class ComputerMeters extends ChangeNotifier {
 
   void _syncProcs(bool want) {
     if (want && _procTimer == null) {
+      _procsWarmed = false;
       unawaited(_readProcs());
       _procTimer = clock.periodic(procsEvery, () => unawaited(_readProcs()));
     } else if (!want && _procTimer != null) {
@@ -489,15 +510,18 @@ class ComputerMeters extends ChangeNotifier {
     _sysBusy = true;
     try {
       final answer = await _port.rpc(computer, 'sys_sample', const {}, timeout: const Duration(seconds: 10));
-      final s = SysSample.fromJson(answer);
+      var s = SysSample.fromJson(answer);
       if (_disposed || s == null) return;
       // The first answer has no CPU share: not worth keeping over one that has.
       if (s.cpuBusy != null || last.sys == null) _remember('sys', answer);
+      final c = s.cpuBusy;
+      // It needs two readings: the share of before stays until then, so the
+      // number does not go away for a moment.
+      if (c == null) s = s.withCpu(_sys?.cpuBusy ?? last.sys?.cpuBusy);
       _sysFailures = 0;
       _closedByRpc = false;
       _sys = s;
       _sysAt = clock.now();
-      final c = s.cpuBusy;
       if (c != null) {
         _cpuHistory.add(c);
         if (_cpuHistory.length > historyLength) _cpuHistory.removeAt(0);
@@ -531,6 +555,9 @@ class ComputerMeters extends ChangeNotifier {
 
   bool _procBusy = false;
 
+  /// The first answer since the list was opened is here.
+  bool _procsWarmed = false;
+
   /// Reads the top processes now (also after a sort change or a stop).
   Future<void> readProcs() => _readProcs();
 
@@ -550,6 +577,16 @@ class ComputerMeters extends ChangeNotifier {
       _closedByRpc = false;
       _procs = r;
       _procsError = null;
+      // CPU shares need two readings: the second one soon, not in a period.
+      if (_procLeases > 0 && !_procsWarmed && r.rows.isNotEmpty && r.rows.every((x) => x.cpu == null)) {
+        late final Timer t;
+        t = clock.timer(killReread, () {
+          _oneShots.remove(t);
+          if (_procLeases > 0) unawaited(_readProcs());
+        });
+        _oneShots.add(t);
+      }
+      _procsWarmed = true;
       final keys = {for (final x in r.rows) x.key};
       _termAt.removeWhere((k, _) => !keys.contains(k));
       _notify();
@@ -578,9 +615,7 @@ class ComputerMeters extends ChangeNotifier {
     _by = b;
     final p = _procs;
     if (p != null) {
-      final rows = [...p.rows]
-        ..sort((a, b) => _by == 'mem' ? b.mem.compareTo(a.mem) : (b.cpu ?? -1).compareTo(a.cpu ?? -1));
-      _procs = TopProcs(supported: p.supported, rows: rows);
+      _procs = TopProcs(supported: p.supported, rows: sortProcs(p.rows, _by));
     }
     _notify();
     if (_procLeases > 0) unawaited(_readProcs());

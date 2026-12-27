@@ -81,6 +81,49 @@ void main() {
     expect(m.polling, isFalse);
   });
 
+  test('one of a list is read every 10 s; looked at closely, every 2 s', () async {
+    m = engine();
+    final glance = m.acquireGlance();
+    await clock.advance(const Duration(milliseconds: 400));
+    expect(port.count('sys_sample'), 2);
+    await clock.advance(const Duration(seconds: 9));
+    expect(port.count('sys_sample'), 2);
+    await clock.advance(const Duration(seconds: 1));
+    expect(port.count('sys_sample'), 3);
+    final close = m.acquireSys();
+    await settle();
+    expect(port.count('sys_sample'), 4, reason: 'at once');
+    await clock.advance(const Duration(seconds: 4));
+    expect(port.count('sys_sample'), 6);
+    close();
+    await clock.advance(const Duration(seconds: 9));
+    expect(port.count('sys_sample'), 6);
+    glance();
+    expect(m.polling, isFalse);
+  });
+
+  test('processes without CPU shares are read again soon, once', () async {
+    m = engine();
+    final asked = port.answers['top_processes']!;
+    port.answers['top_processes'] = (a) {
+      final j = asked(a)! as Map;
+      return {
+        ...j,
+        'rows': [
+          for (final r in j['rows'] as List) {...r as Map, 'cpu': null},
+        ],
+      };
+    };
+    final release = m.acquireProcs();
+    await settle();
+    expect(port.count('top_processes'), 1);
+    await clock.advance(const Duration(milliseconds: 700));
+    expect(port.count('top_processes'), 2);
+    await clock.advance(const Duration(milliseconds: 1400));
+    expect(port.count('top_processes'), 2);
+    release();
+  });
+
   test('two leases share one poller; it stops only with the last', () async {
     m = engine();
     final a = m.acquireSys();

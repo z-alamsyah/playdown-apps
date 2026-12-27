@@ -30,6 +30,9 @@ abstract final class ComposerTexts {
   static const filesEmpty = 'This folder has no files.';
   static const filesNoFolder = 'This session has no project folder.';
   static String filesError(String why) => 'Could not list this folder ($why).';
+  static const filesPreparing = 'Getting all file names… You can already open the folders.';
+  static const filesHere = 'Only this folder is searched for now.';
+  static String filesOld(String why) => 'Could not get new file names ($why).';
   static const filesTruncated = 'Only part of this folder is listed: search to find deeper files.';
   static const filesRetry = 'Try again';
 

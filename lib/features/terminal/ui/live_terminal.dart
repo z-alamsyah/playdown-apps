@@ -111,6 +111,10 @@ class LiveTerminalState extends ConsumerState<LiveTerminal> {
   final _scroll = ScrollController();
   late final AppLifecycleListener _life;
   Timer? _copyTimer;
+
+  /// Off screen this long: the computer stops sending the output.
+  static const awayGrace = Duration(seconds: 30);
+  Timer? _away;
   bool _selection = false;
 
   /// The session behind this view (for tests).
@@ -121,7 +125,16 @@ class LiveTerminalState extends ConsumerState<LiveTerminal> {
     super.initState();
     _term = _open();
     _view.addListener(_onSelection);
-    _life = AppLifecycleListener(onResume: () => _term.resumed());
+    _life = AppLifecycleListener(
+      onPause: () {
+        _away?.cancel();
+        _away = Timer(awayGrace, () => _term.sleep());
+      },
+      onResume: () {
+        _away?.cancel();
+        _term.resumed();
+      },
+    );
   }
 
   PdTerminal _open() {
@@ -150,6 +163,7 @@ class LiveTerminalState extends ConsumerState<LiveTerminal> {
   @override
   void dispose() {
     _copyTimer?.cancel();
+    _away?.cancel();
     _life.dispose();
     _view.removeListener(_onSelection);
     _view.dispose();

@@ -12,7 +12,8 @@
 //   send   `ui_send {text, files}` with a `cid` (ChatSync.send); ■ Stop while
 //          Claude works and nothing is to be sent (`ui_interrupt`)
 //   "/"    the desktop's commands (`cmds`) while a "/" word is typed
-//   drafts what is typed stays per chat (DraftStore), across restarts
+//   drafts what is typed stays per chat (DraftStore), and what is attached
+//          (UnsentFiles), across restarts
 //
 // Owner: W3-B (composer).
 
@@ -29,6 +30,7 @@ import '../../app/theme/tokens.dart';
 import '../../data/providers.dart';
 import '../../screens/phone_b/composer_sheets.dart' show AddChoice, AddSheet;
 import '../../ui/chat/composer.dart';
+import '../../ui/chat/pictures.dart' show showPictureViewer;
 import '../../ui/chrome/chrome.dart';
 import '../prefs/prefs_store.dart';
 import 'attachments.dart';
@@ -41,6 +43,7 @@ import 'mode_sheet.dart';
 import 'model_sheet.dart';
 import 'project_files.dart';
 import 'slash.dart';
+import 'unsent_files.dart';
 import 'voice.dart';
 
 class LiveComposer extends ConsumerStatefulWidget {
@@ -89,6 +92,7 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
   late final TextEditingController _text;
   FocusNode? _ownFocus;
   late DraftStore _drafts;
+  late UnsentFiles _unsent;
   List<SendFile> _files = const [];
   ComposerOpen _open = ComposerOpen.none;
   VoiceSession? _voice;
@@ -106,13 +110,50 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
     _savedDraft = _drafts.read(draftKey(_chat)) ?? '';
     _text = TextEditingController(text: _savedDraft);
     _text.addListener(_onText);
+    _unsent = ref.read(unsentFilesProvider)..addListener(_onUnsent);
+    _loadFiles();
     widget.takeBack?.addListener(_onTakeBack);
   }
+
+  // ------------------------------------------------------------ what is attached
+  /// The files kept for this chat, and those of a picker that was open when
+  /// Android ended the app.
+  void _loadFiles() {
+    final chat = _chat, key = draftKey(chat);
+    _files = _unsent.peek(key) ?? const [];
+    unawaited(() async {
+      final kept = await _unsent.read(key);
+      if (mounted && chat == _chat && !identical(kept, _files)) setState(() => _files = kept);
+      if (!mounted || chat != _chat || !await _unsent.wasPicking(key) || !mounted) return;
+      await _keepPicked(chat, await ref.read(attachmentSourceProvider).lost());
+    }());
+  }
+
+  void _onUnsent() {
+    final now = _unsent.peek(draftKey(_chat));
+    if (now == null || identical(now, _files)) return;
+    _files = now;
+    _rebuild();
+  }
+
+  void _setFiles(List<SendFile> files) => unawaited(_unsent.write(draftKey(_chat), files));
+
+  /// Adds what was picked for [chat], also when its screen is gone by now.
+  Future<void> _keepPicked(ChatRef chat, List<PickedMedia> picked) async {
+    if (picked.isEmpty) return;
+    final key = draftKey(chat);
+    final (files, msg) = addAttachments(await _unsent.read(key), picked);
+    unawaited(_unsent.write(key, files));
+    if (msg != null && mounted && chat == _chat) _flash(msg);
+  }
+
+  void _openPicture(SendFile f) =>
+      unawaited(showPictureViewer(context, thumb: f.thumb, load: () async => f.thumb!));
 
   void _onTakeBack() {
     final p = widget.takeBack?.value;
     if (p == null || _text.text.trim().isNotEmpty || _files.isNotEmpty) return;
-    _files = p.files;
+    _setFiles(p.files);
     _setText(p.text);
     _rebuild();
   }
@@ -127,7 +168,8 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
     if (old.chat != widget.chat) {
       _saveDraftNow(old.chat);
       _endVoice(cancel: true);
-      _files = const [];
+      _unsent.forget(draftKey(old.chat));
+      _loadFiles();
       _savedDraft = _drafts.read(draftKey(_chat)) ?? '';
       _text.value = TextEditingValue(text: _savedDraft, selection: TextSelection.collapsed(offset: _savedDraft.length));
     }
@@ -137,6 +179,9 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
   void dispose() {
     _saveDraftNow(_chat);
     _draftTimer?.cancel();
+    _unsent
+      ..removeListener(_onUnsent)
+      ..forget(draftKey(_chat));
     widget.takeBack?.removeListener(_onTakeBack);
     _voice?.dispose();
     _text.removeListener(_onText);
@@ -204,7 +249,7 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
       return;
     }
     // Cleared at once; the field keeps the focus (and the keyboard stays).
-    setState(() => _files = const []);
+    if (_files.isNotEmpty) _setFiles(const []);
     _text.clear();
     _saveDraftNow(_chat);
     widget.onSent?.call();
@@ -286,18 +331,17 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
   Future<void> _pick(Future<List<PickedMedia>> Function() pick, {String what = 'the photo'}) async {
     if (_picking) return;
     _picking = true;
+    final chat = _chat;
     try {
-      final picked = await pick();
-      if (!mounted || picked.isEmpty) return;
-      final (files, msg) = addAttachments(_files, picked);
-      setState(() => _files = List.unmodifiable(files));
-      if (msg != null) _flash(msg);
+      await _unsent.picking(draftKey(chat));
+      await _keepPicked(chat, await pick());
     } on AttachmentDenied catch (e) {
       if (mounted) _flash(e.text);
     } catch (_) {
       if (mounted) _flash(ComposerTexts.cannotRead(what));
     } finally {
       _picking = false;
+      unawaited(_unsent.picking(null));
     }
   }
 
@@ -447,7 +491,8 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
                 label: _files[i].name,
                 icon: _files[i].thumb != null ? PdIcons.photo : PdIcons.file,
                 thumb: _files[i].thumb,
-                onRemove: () => setState(() => _files = List.unmodifiable([..._files]..removeAt(i))),
+                onRemove: () => _setFiles([..._files]..removeAt(i)),
+                onOpen: _files[i].thumb == null ? null : () => _openPicture(_files[i]),
               ),
           ],
           onAttach: readOnly ? null : _openAdd,

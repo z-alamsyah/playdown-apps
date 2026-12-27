@@ -120,7 +120,7 @@ final computerMetersProvider = Provider.family<ComputerMeters, String>((ref, id)
 
 // ----------------------------------------------------------------- leases
 
-enum MeterLeaseKind { sys, procs, agents }
+enum MeterLeaseKind { sys, glance, procs, agents }
 
 /// Holds a lease of one kind on a computer's engine while watched; its value
 /// changes every time the engine has news.
@@ -138,6 +138,7 @@ class MeterLease extends Notifier<int> {
     final m = ref.watch(computerMetersProvider(arg.$1));
     final releases = switch (arg.$2) {
       MeterLeaseKind.sys => [m.acquireSys()],
+      MeterLeaseKind.glance => [m.acquireGlance()],
       // The process bars need the core count and the RAM size.
       MeterLeaseKind.procs => [m.acquireProcs(), m.acquireSys()],
       MeterLeaseKind.agents => [m.acquireAgents()],
@@ -327,6 +328,18 @@ class ProcessesView {
       );
     }
     if (m.playdownClosed) return ProcessesView(online: true, by: m.procsBy, playdownClosed: true);
+    final before = p == null && m.procsError == null ? m.last.procs : null;
+    if (before != null && before.rows.isNotEmpty) {
+      // Those of before until the first answer is here.
+      return ProcessesView(
+        online: true,
+        by: m.procsBy,
+        rows: [
+          for (final r in sortProcs(before.rows, m.procsBy))
+            ProcView(key: r.key, name: r.label, percent: processPercent(r, m.procsBy, m.sys ?? m.last.sys)),
+        ],
+      );
+    }
     if (p == null) return ProcessesView(online: true, loading: true, by: m.procsBy, error: m.procsError);
     return ProcessesView(
       online: true,
@@ -549,6 +562,13 @@ class SessionMeterView {
 final computerSysProvider = Provider.autoDispose.family<SysView, String>((ref, id) {
   if (!ref.watch(metersLiveProvider)) return SysView.fromMock(_mockComputer(id));
   ref.watch(meterLeaseProvider((id, MeterLeaseKind.sys)));
+  return SysView.of(ref.read(computerMetersProvider(id)));
+});
+
+/// The same for a computer that is only one of a list: read every 10 s.
+final computerGlanceProvider = Provider.autoDispose.family<SysView, String>((ref, id) {
+  if (!ref.watch(metersLiveProvider)) return SysView.fromMock(_mockComputer(id));
+  ref.watch(meterLeaseProvider((id, MeterLeaseKind.glance)));
   return SysView.of(ref.read(computerMetersProvider(id)));
 });
 

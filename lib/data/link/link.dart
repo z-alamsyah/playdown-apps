@@ -4,9 +4,12 @@
 //
 // Health rules as the phone page: ping every 15 s, drop a link silent for
 // 40 s, back off 1 -> 10 s (with jitter), check again the moment the app is
-// back in front. In the background no pings are sent and the socket is closed
+// back in front. A big message (photos, files) goes up in parts when the
+// companion takes them (proto 11): each is answered, so a slow upload is not
+// taken for a dead link, and small messages go in between. In the background no pings are sent and the socket is closed
 // after a grace period (it would only keep the radio awake); it opens again
-// on resume. A computer the user keeps connected stays open in the background
+// on resume. A computer the user keeps connected stays open in the background,
+// asked much less often so the radio can sleep ([PdLink.quietEvery])
 // (`LinkHub.paused(keep:)`; which ones is decided by the background policy,
 // lib/features/background). A socket that finishes opening after the grace
 // period ran out is closed at once.
@@ -514,6 +517,16 @@ class PdLink implements ChatLink {
   }) : _opener = opener ?? openIoSocket,
        _random = random ?? Random();
 
+  /// Off screen but kept connected: asked this seldom. A companion before
+  /// proto 11 lets go of who is silent for 45 s.
+  static const quietEvery = Duration(seconds: 120);
+  static const quietEveryOld = Duration(seconds: 30);
+
+  /// A message longer than this goes in parts of this size, [partsOut] of
+  /// them on their way at a time.
+  static const partSize = 64 * 1024;
+  static const partsOut = 4;
+
   static const backoffMin = Duration(seconds: 1);
   static const backoffMax = Duration(seconds: 10);
 
@@ -556,6 +569,11 @@ class PdLink implements ChatLink {
   bool _wanted = false;
   bool _background = false;
   bool _disposed = false;
+  bool _quiet = false; // kept connected, off screen
+  final List<_Upload> _uploads = [];
+  int _uploadId = 0;
+  // An old companion answers nothing while a big message goes up.
+  DateTime _upUntil = DateTime.fromMillisecondsSinceEpoch(0);
   bool _quick = false; // the computer said bye: reconnect at once
 
   // Texts behind a big one that is being decoded off the UI thread: handled
@@ -659,8 +677,51 @@ class PdLink implements ChatLink {
       if (op == 'ui_attach') _chats.add(id);
       if (op == 'ui_detach') _chats.remove(id);
     }
-    s.send(jsonEncode(obj));
+    final text = jsonEncode(obj);
+    final chat = obj['op'] == 'ui_send' && obj['id'] is String ? obj['id'] as String : null;
+    if (proto >= 11 && (text.length > partSize || (chat != null && _uploads.any((u) => u.chat == chat)))) {
+      // Behind a message of the same chat that still goes up, also a small one.
+      final n = (text.length / partSize).ceil();
+      _uploads.add(_Upload('${++_uploadId}', text, n, chat, obj['cid'] is String ? obj['cid'] as String : null));
+      _pump();
+      return true;
+    }
+    s.send(text);
+    if (text.length > partSize) {
+      final now = clock.now();
+      _upUntil = (_upUntil.isAfter(now) ? _upUntil : now).add(uploadTime(text.length));
+    }
     return true;
+  }
+
+  /// Sends the next parts, the oldest message first.
+  void _pump() {
+    final s = _sock;
+    if (s == null) return;
+    var out = _uploads.fold<int>(0, (n, u) => n + u.next - u.acked);
+    for (final u in _uploads) {
+      while (u.next < u.of && out < partsOut) {
+        final from = u.next * partSize, to = min(from + partSize, u.text.length);
+        s.send(jsonEncode({'op': 'part', 'k': u.key, 'i': u.next, 'n': u.of, 'd': u.text.substring(from, to)}));
+        u.next++;
+        out++;
+      }
+    }
+  }
+
+  void _onPart(Json ev) {
+    final i = _uploads.indexWhere((u) => u.key == ev['k']);
+    if (i < 0) return;
+    final u = _uploads[i];
+    if (ev['ok'] == false) {
+      _uploads.removeAt(i);
+      _emit({'ev': 'upload', 'id': u.chat, 'cid': u.cid, 'ok': false});
+    } else {
+      u.acked = min(u.acked + 1, u.next);
+      if (u.acked >= u.of) _uploads.removeAt(i);
+      _emit({'ev': 'upload', 'id': u.chat, 'cid': u.cid, 'done': u.acked, 'of': u.of});
+    }
+    _pump();
   }
 
   /// Runs an allowlisted Playdown command on the computer (`rpc` op).
@@ -684,6 +745,20 @@ class PdLink implements ChatLink {
     }
     return c.future;
   }
+
+  /// Kept connected while off screen ([on]), or in front again: how often the
+  /// computer is asked whether it is there.
+  void quiet(bool on) {
+    if (_quiet == on) return;
+    _quiet = on;
+    if (_ping == null) return;
+    _startHeartbeat();
+    if (online) _sock?.send(_pingText);
+  }
+
+  Duration get _every => !_quiet ? pingEvery : (proto >= 11 ? quietEvery : quietEveryOld);
+
+  String get _pingText => proto >= 11 ? '{"op":"ping","every":${_every.inSeconds}}' : '{"op":"ping"}';
 
   /// The app went to the background: no pings, and the socket closes after
   /// [backgroundGrace] unless the app is back first.
@@ -976,6 +1051,8 @@ class PdLink implements ChatLink {
     switch (ev['ev']) {
       case 'pong':
         return;
+      case 'part':
+        return _onPart(ev);
       case 'hello':
         // Playdown's own greeting to the companion (`app: "playdown"`), which
         // companions before the verifier fix passed on whenever Playdown
@@ -995,6 +1072,11 @@ class PdLink implements ChatLink {
           ),
         );
         _notice(LinkHello(id, ev));
+        if (_quiet) {
+          // How often to ask depends on what the companion can do.
+          _startHeartbeat();
+          _sock?.send(_pingText);
+        }
       case 'playdown':
         // S-C4: keep the stored hello current for late listeners.
         // Playdown quit: its lists are gone with it (the companion clears
@@ -1033,6 +1115,8 @@ class PdLink implements ChatLink {
 
   void _onClosed() {
     _settleInbox();
+    _uploads.clear();
+    _upUntil = DateTime.fromMillisecondsSinceEpoch(0);
     _stopHeartbeat();
     _sock = null;
     _failRpcs('connection lost');
@@ -1074,10 +1158,13 @@ class PdLink implements ChatLink {
 
   void _startHeartbeat() {
     _stopHeartbeat();
-    _ping = clock.periodic(pingEvery, () {
+    final every = _every;
+    final limit = _quiet ? every * 2 + every * .5 : silentLimit;
+    _ping = clock.periodic(every, () {
       if (!online) return;
-      if (clock.now().difference(_lastRx) > silentLimit) return _dropAndReconnect();
-      _sock?.send('{"op":"ping"}');
+      final now = clock.now();
+      if (now.difference(_lastRx) > limit && now.isAfter(_upUntil)) return _dropAndReconnect();
+      _sock?.send(_pingText);
     });
   }
 
@@ -1091,6 +1178,8 @@ class PdLink implements ChatLink {
   /// Abandon the socket now (a dead link can take minutes to report itself).
   void _drop(LinkState next) {
     _gen++;
+    _uploads.clear();
+    _upUntil = DateTime.fromMillisecondsSinceEpoch(0);
     _forgetInbox();
     final old = _sock;
     _sock = null;
@@ -1122,7 +1211,7 @@ class PdLink implements ChatLink {
     }
     if (st != LinkState.up) return;
     final t0 = clock.now();
-    _sock?.send('{"op":"ping"}');
+    _sock?.send(_pingText);
     _awaitPong(t0, resumePongWait, busy: true);
   }
 
@@ -1135,10 +1224,24 @@ class PdLink implements ChatLink {
     _pong = clock.timer(wait, () {
       _pong = null;
       if (!_lastRx.isBefore(t0)) return;
-      if (busy && _rpcs.isNotEmpty) return _awaitPong(t0, busyPongWait, busy: false);
+      if (clock.now().isBefore(_upUntil)) return _awaitPong(t0, busyPongWait, busy: busy);
+      if (busy && (_rpcs.isNotEmpty || _uploads.isNotEmpty)) return _awaitPong(t0, busyPongWait, busy: false);
       _dropAndReconnect();
     });
   }
+}
+
+/// A big message on its way in parts.
+class _Upload {
+  _Upload(this.key, this.text, this.of, this.chat, this.cid);
+
+  final String key;
+  final String text;
+  final int of;
+  final String? chat;
+  final String? cid;
+  int next = 0;
+  int acked = 0;
 }
 
 class _Rpc {
@@ -1170,7 +1273,7 @@ class LinkHub {
   PdLink link(String computer) => _links.putIfAbsent(computer, () {
     final l = PdLink(id: computer, opener: opener, clock: clock);
     _subs[computer] = l.notices.listen(_noticeCtl.add);
-    if (_background && !_keep.contains(computer)) l.paused();
+    if (_background) _keep.contains(computer) ? l.quiet(true) : l.paused();
     return l;
   });
 
@@ -1215,7 +1318,9 @@ class LinkHub {
     for (final e in _links.entries) {
       if (_keep.contains(e.key)) {
         if (e.value.background) e.value.resumed();
+        e.value.quiet(true);
       } else {
+        e.value.quiet(false);
         e.value.paused();
       }
     }
@@ -1225,6 +1330,7 @@ class LinkHub {
     _background = false;
     _keep = const {};
     for (final l in _links.values) {
+      l.quiet(false);
       l.resumed();
     }
   }

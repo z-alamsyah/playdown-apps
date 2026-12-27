@@ -11,19 +11,14 @@ abstract final class MeterTexts {
   static const reading = 'Reading…';
   static const noProcesses = 'No processes to show.';
 
-  /// The "CPU ▾" picker: sort by CPU or by memory.
+  /// The switch: sorted by CPU or by memory.
   static const byCpu = 'CPU';
   static const byRam = 'RAM';
-  static String sortLabel(String by) => '${by == 'mem' ? byRam : byCpu} ▾';
 
-  // Stop a process: long press, then confirm (two steps, full access only).
+  // Stop a process: ✕ asks it to quit, a second ✕ force quits (full access only).
   static String stopTitle(String name) => 'Stop $name?';
   static String forceTitle(String name) => 'Force quit $name?';
-  static const stopBody = 'It is asked to quit. If it is still running a moment later, a long press offers Force quit.';
-  static const forceBody = 'It did not quit when asked. Force quit ends it at once; unsaved work in it is lost.';
-  static const stop = 'Stop';
-  static const forceQuit = 'Force quit';
-  static const cancel = 'Cancel';
+  static String stillRunning(String name) => '$name is still running. Tap ✕ again to force quit.';
   static String askedToQuit(String name) => 'Asked $name to quit.';
   static String forcedQuit(String name) => 'Force quit $name.';
 

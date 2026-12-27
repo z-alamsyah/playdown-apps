@@ -81,6 +81,7 @@ class PendingSend {
     required this.created,
     this.why,
     this.queue = false,
+    this.progress,
   });
 
   final String cid;
@@ -100,7 +101,10 @@ class PendingSend {
   /// Waits for Claude to finish instead of failing with `busy`.
   final bool queue;
 
-  PendingSend copyWith({SendState? state, String? why, bool clearWhy = false}) => PendingSend(
+  /// How much of it is up (0 to 1) while it is sent in parts.
+  final double? progress;
+
+  PendingSend copyWith({SendState? state, String? why, bool clearWhy = false, double? progress}) => PendingSend(
     cid: cid,
     text: text,
     files: files,
@@ -109,6 +113,7 @@ class PendingSend {
     created: created,
     why: clearWhy ? null : (why ?? this.why),
     queue: queue,
+    progress: state == null ? progress ?? this.progress : null,
   );
 
   @override

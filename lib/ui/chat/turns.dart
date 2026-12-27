@@ -587,6 +587,9 @@ class SendStatus extends StatelessWidget {
           if (send.state == SendState.waiting) ...[
             Text('Waiting for connection', style: _small(PdColors.faint)),
             const SizedBox(width: 6),
+          ] else if (send.progress case final p? when p < 1) ...[
+            Text('Uploading ${(p * 100).floor()}%', style: _small(PdColors.faint)),
+            const SizedBox(width: 6),
           ],
           const SizedBox.square(
             dimension: 10,

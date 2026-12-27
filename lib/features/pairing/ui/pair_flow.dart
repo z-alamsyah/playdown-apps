@@ -14,6 +14,7 @@ import '../../../platform/platform.dart' show pdPlatformProvider;
 import '../../computers/data/from_pair.dart';
 import '../../computers/ui/providers.dart' show computersLiveProvider;
 import '../../computers/ui/wiring.dart';
+import '../data/first_load.dart';
 import '../data/pairing.dart';
 import '../data/providers.dart';
 
@@ -44,9 +45,20 @@ class PairApprove extends PairStage {
   final String computerName;
 }
 
+/// Paired and saved; what the screens need is brought here ([load]).
+class PairPreparing extends PairStage {
+  const PairPreparing({required this.computerName, required this.load});
+
+  final String computerName;
+  final FirstLoadState load;
+}
+
 /// "Paired with X".
 class PairDone extends PairStage {
-  const PairDone({required this.computerId, required this.computerName, required this.access});
+  const PairDone({required this.computerId, required this.computerName, required this.access, this.missing = 0});
+
+  /// Parts of the first load that did not come.
+  final int missing;
 
   final String computerId;
   final String computerName;
@@ -69,6 +81,7 @@ class PairFlow extends Notifier<PairStage> {
   PairSession? _session;
   StreamSubscription<PairProgress>? _sub;
   ({List<String> addrs, String code, String deviceName})? _last;
+  Completer<void>? _skip;
 
   /// The last attempt can be repeated ("Try again").
   bool get canRetry => _last != null;
@@ -145,7 +158,35 @@ class PairFlow extends Notifier<PairStage> {
       state = PairFailed("Couldn't save the computer on this device ($e).");
       return;
     }
-    state = PairDone(computerId: r.deviceId, computerName: r.computerName, access: r.access);
+    final missing = await _prepare(r);
+    if (missing == null) return;
+    state = PairDone(computerId: r.deviceId, computerName: r.computerName, access: r.access, missing: missing);
+  }
+
+  /// The first load, until it ends or is not waited for. The parts missing,
+  /// or null when the screen was left meanwhile.
+  Future<int?> _prepare(PairResult r) async {
+    final start = ref.read(firstLoadProvider);
+    if (start == null) return 0;
+    final load = start(r.deviceId);
+    final skip = _skip = Completer<void>();
+    void show() {
+      if (_skip == skip) state = PairPreparing(computerName: r.computerName, load: load.state.value);
+    }
+
+    show();
+    load.state.addListener(show);
+    await Future.any([load.done, skip.future]);
+    load.state.removeListener(show);
+    if (_skip != skip) return null;
+    _skip = null;
+    return load.state.value.missing;
+  }
+
+  /// Does not wait for the first load: it goes on by itself.
+  void skipPreparing() {
+    final s = _skip;
+    if (s != null && !s.isCompleted) s.complete();
   }
 
   /// Cancel (button, Back): closes the connection so the computer's dialog
@@ -169,6 +210,9 @@ class PairFlow extends Notifier<PairStage> {
   }
 
   void _stop() {
+    final skip = _skip;
+    _skip = null;
+    if (skip != null && !skip.isCompleted) skip.complete();
     final s = _session;
     _session = null;
     unawaited(_sub?.cancel());
@@ -205,6 +249,8 @@ String describeStage(PairStage s) => switch (s) {
   PairIdle() => 'idle',
   PairConnecting(:final addrs) => 'connecting ${addrs.join(',')}',
   PairApprove(:final confirm) => 'approve $confirm',
+  PairPreparing(:final load) =>
+    'preparing ${load.foldersDone}/${load.folders} ${load.sessionsDone}/${load.sessions}',
   PairDone(:final computerName) => 'done $computerName',
   PairFailed(:final text) => 'failed $text',
 };

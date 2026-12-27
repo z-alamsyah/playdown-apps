@@ -2,6 +2,11 @@
 // the message. The design names it but does not draw it (D-3): a v5 sheet
 // with a search field and one row per file (name, folder below in mono).
 //
+// It opens on the project's folder (what this device has of it at once) and
+// goes down one folder at a time. Typing searches all files of the project;
+// their names come in the background, and until they are there the folder on
+// screen is searched. So a big project or a slow network never blocks it.
+//
 // Owner: W3-B (composer).
 
 import 'package:flutter/material.dart';
@@ -10,6 +15,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/icons.dart';
 import '../../app/theme/tokens.dart';
 import '../../ui/chrome/chrome.dart';
+import '../files/ui/files_port.dart' show BrowserEntry;
+import '../files/ui/files_providers.dart';
 import 'composer_texts.dart';
 import 'project_files.dart';
 
@@ -32,15 +39,9 @@ class ProjectFileSheet extends ConsumerStatefulWidget {
 
 class _ProjectFileSheetState extends ConsumerState<ProjectFileSheet> {
   final _query = TextEditingController();
-  ProjectTree? _tree;
-  String? _error;
-  bool _loading = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  /// The folder on screen, from the project's on down.
+  List<String> _at = const [];
 
   @override
   void dispose() {
@@ -48,28 +49,16 @@ class _ProjectFileSheetState extends ConsumerState<ProjectFileSheet> {
     super.dispose();
   }
 
-  Future<void> _load() async {
-    final root = widget.root;
-    if (root == null || root.isEmpty) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final tree = await ref.read(projectTreeLoaderProvider)(widget.computer, root);
-      if (!mounted) return;
-      setState(() {
-        _tree = tree;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = '$e'.replaceFirst(RegExp(r'^(LinkError|Exception): '), '');
-        _loading = false;
-      });
-    }
-  }
+  String get _root => widget.root!;
+  FilesRoot get _project => FilesRoot(widget.computer, _root);
+  FilesDir get _dir =>
+      FilesDir(widget.computer, _root, _at.isEmpty ? _root : '${_root == '/' ? '' : _root}/${_at.join('/')}');
+
+  void _pick(String path) => Navigator.of(context).pop(relativeTo(_root, path));
+
+  void _go(List<String> to) => setState(() => _at = to);
+
+  static const _pad = EdgeInsets.symmetric(horizontal: PdSpace.s24, vertical: PdSpace.s6);
 
   Widget _note(String text, {Widget? action}) => Padding(
     padding: const EdgeInsets.fromLTRB(PdSpace.s24, PdSpace.s16, PdSpace.s24, PdSpace.s8),
@@ -83,71 +72,137 @@ class _ProjectFileSheetState extends ConsumerState<ProjectFileSheet> {
     ),
   );
 
+  Widget _file(ProjectFile f, {bool dir = true}) => PdRow(
+    key: ValueKey('file-${f.rel}'),
+    icon: PdIcons.file,
+    title: f.name,
+    subtitles: [if (dir && f.dir.isNotEmpty) f.dir],
+    monoSubtitle: true,
+    padding: _pad,
+    onTap: () => _pick(f.path),
+  );
+
+  Widget _entry(BrowserEntry e) => e.isDir
+      ? PdRow(
+          key: ValueKey('folder-${relativeTo(_root, e.path)}'),
+          icon: PdIcons.folder,
+          title: e.name,
+          trailing: const Icon(PdIcons.right, size: 18, color: PdColors.faint),
+          padding: _pad,
+          onTap: () => _go([..._at, e.name]),
+        )
+      : _file(ProjectFile(rel: relativeTo(_root, e.path), path: e.path), dir: false);
+
+  Widget _browse() {
+    final f = ref.watch(filesFolderProvider(_dir));
+    final Widget list;
+    if (!f.loaded) {
+      list = f.error == null
+          ? _note(ComposerTexts.filesLoading)
+          : _note(
+              ComposerTexts.filesError(f.error!),
+              action: PdButton.tonal(
+                ComposerTexts.filesRetry,
+                onPressed: () => ref.read(filesFolderProvider(_dir).notifier).refresh(),
+              ),
+            );
+    } else if (f.entries.isEmpty) {
+      list = _note(ComposerTexts.filesEmpty);
+    } else {
+      list = ListView.builder(
+        key: ValueKey('folder-list-${_dir.dir}'),
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
+        itemCount: f.entries.length,
+        itemBuilder: (_, i) => _entry(f.entries[i]),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_at.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: PdSpace.s8, top: PdSpace.s4),
+            child: PdBreadcrumb(parts: [folderName(_root), ..._at], onTap: (i) => _go(_at.sublist(0, i))),
+          ),
+        Flexible(child: list),
+      ],
+    );
+  }
+
+  Widget _search(String query) {
+    final index = ref.watch(projectIndexProvider(_project));
+    final tree = index.tree;
+    final List<ProjectFile> shown;
+    if (tree != null) {
+      shown = filterFiles(tree.files, query);
+    } else {
+      final here = ref.watch(filesFolderProvider(_dir)).entries;
+      shown = filterFiles([
+        for (final e in here)
+          if (!e.isDir) ProjectFile(rel: relativeTo(_root, e.path), path: e.path),
+      ], query);
+    }
+    final Widget? foot;
+    if (tree != null) {
+      foot = shown.isEmpty
+          ? _note(index.loading ? ComposerTexts.filesPreparing : ComposerTexts.filesNone)
+          : tree.truncated
+          ? _note(ComposerTexts.filesTruncated)
+          : null;
+    } else if (index.error case final why?) {
+      foot = _note(
+        '${ComposerTexts.filesOld(why)} ${ComposerTexts.filesHere}',
+        action: PdButton.tonal(
+          ComposerTexts.filesRetry,
+          onPressed: () => ref.read(projectIndexProvider(_project).notifier).refresh(),
+        ),
+      );
+    } else {
+      foot = _note(ComposerTexts.filesPreparing);
+    }
+    return ListView.builder(
+      shrinkWrap: true,
+      padding: EdgeInsets.zero,
+      itemCount: shown.length + (foot == null ? 0 : 1),
+      itemBuilder: (_, i) => i == shown.length ? foot! : _file(shown[i]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final root = widget.root;
+    final known = root != null && root.isNotEmpty;
     final screen = MediaQuery.sizeOf(context);
     final inset = MediaQuery.viewInsetsOf(context).bottom;
-    final List<Widget> body;
-    if (root == null || root.isEmpty) {
-      body = [_note(ComposerTexts.filesNoFolder)];
-    } else if (_error != null) {
-      body = [
-        _note(
-          ComposerTexts.filesError(_error!),
-          action: PdButton.tonal(ComposerTexts.filesRetry, onPressed: _load),
-        ),
-      ];
-    } else if (_loading || _tree == null) {
-      body = [_note(ComposerTexts.filesLoading)];
-    } else {
-      final tree = _tree!;
-      body = [
-        PdSearchField(
-          key: const ValueKey('files-search'),
-          placeholder: ComposerTexts.filesSearch,
-          controller: _query,
-          onChanged: (_) => setState(() {}),
-        ),
-        Flexible(
-          child: ListenableBuilder(
-            listenable: _query,
-            builder: (context, _) {
-              final shown = filterFiles(tree.files, _query.text);
-              if (tree.files.isEmpty) return _note(ComposerTexts.filesEmpty);
-              if (shown.isEmpty) return _note(ComposerTexts.filesNone);
-              return ListView.builder(
-                shrinkWrap: true,
-                padding: EdgeInsets.zero,
-                itemCount: shown.length + (tree.truncated ? 1 : 0),
-                itemBuilder: (context, i) {
-                  if (i == shown.length) return _note(ComposerTexts.filesTruncated);
-                  final f = shown[i];
-                  return PdRow(
-                    key: ValueKey('file-${f.rel}'),
-                    icon: PdIcons.file,
-                    title: f.name,
-                    subtitles: [if (f.dir.isNotEmpty) f.dir],
-                    monoSubtitle: true,
-                    padding: const EdgeInsets.symmetric(horizontal: PdSpace.s24, vertical: PdSpace.s6),
-                    onTap: () => Navigator.of(context).pop(f.rel),
-                  );
-                },
-              );
-            },
-          ),
-        ),
-      ];
+    // The names come while the folders are looked at.
+    if (known) {
+      ref.watch(projectIndexProvider(_project).select((x) => x.loading));
+      // Still there when a search is cleared.
+      ref.watch(filesFolderProvider(_dir).select((x) => x.loaded));
     }
+    final query = _query.text.trim();
     return Padding(
       padding: EdgeInsets.only(bottom: inset),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: (screen.height - inset) * .8),
-        child: PdSheet(
-          title: ComposerTexts.filesTitle,
-          subtitle: root == null || root.isEmpty ? null : ComposerTexts.filesFrom(folderName(root)),
-          children: body,
-        ),
+      child: PdSheet(
+        // One height, so it does not jump from folder to folder.
+        height: known ? (screen.height - inset) * .8 : null,
+        title: ComposerTexts.filesTitle,
+        subtitle: known ? ComposerTexts.filesFrom(folderName(root)) : null,
+        children: [
+          if (!known)
+            _note(ComposerTexts.filesNoFolder)
+          else ...[
+            PdSearchField(
+              key: const ValueKey('files-search'),
+              placeholder: ComposerTexts.filesSearch,
+              controller: _query,
+              onChanged: (_) => setState(() {}),
+            ),
+            Expanded(child: query.isEmpty ? _browse() : _search(query)),
+          ],
+        ],
       ),
     );
   }

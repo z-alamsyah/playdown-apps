@@ -17,7 +17,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+// Always there: it is what file_picker itself uses on Android.
+// ignore: depend_on_referenced_packages
+import 'package:android_file_picker/android_file_picker.dart' show FilePickerAndroid;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -193,6 +197,10 @@ abstract class AttachmentSource {
   /// Any files of this device. Those after the first [limit], and those too
   /// large to send, come without their bytes. Empty when cancelled.
   Future<List<PickedMedia>> files({required int limit});
+
+  /// What was picked while the app was gone: with little memory Android ends
+  /// it while a picker or the camera is open. Empty when nothing was.
+  Future<List<PickedMedia>> lost();
 }
 
 /// Thrown when the phone refuses access (camera / photos).
@@ -205,6 +213,14 @@ class AttachmentDenied implements Exception {
   String toString() => text;
 }
 
+/// The picker calls a shrunk copy `scaled_<name>`, and Android's own gives a
+/// photo only a number: `scaled_1000000033.jpg` is `photo-033.jpg`.
+String photoName(String name) {
+  final n = name.startsWith('scaled_') ? name.substring(7) : name;
+  final m = RegExp(r'^\d*?(\d{1,3})(\.\w+)?$').firstMatch(n);
+  return m == null ? n : 'photo-${m[1]}${m[2] ?? ''}';
+}
+
 /// image_picker: the picker shrinks pictures natively (1600 px, quality 85).
 class ImagePickerSource implements AttachmentSource {
   ImagePickerSource([ImagePicker? picker]) : _picker = picker ?? ImagePicker();
@@ -212,7 +228,7 @@ class ImagePickerSource implements AttachmentSource {
   final ImagePicker _picker;
 
   static Future<PickedMedia> _read(XFile f) async =>
-      PickedMedia(name: f.name, bytes: await f.readAsBytes(), mime: f.mimeType);
+      PickedMedia(name: photoName(f.name), bytes: await f.readAsBytes(), mime: f.mimeType);
 
   /// The copies the pickers made go as soon as the picked bytes are read, or
   /// nothing came of it.
@@ -254,6 +270,29 @@ class ImagePickerSource implements AttachmentSource {
       rethrow;
     }
   });
+
+  @override
+  Future<List<PickedMedia>> lost() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return const [];
+    return _tidy(() async {
+      final out = <PickedMedia>[];
+      try {
+        final r = await _picker.retrieveLostData();
+        for (final f in r.files ?? const <XFile>[]) {
+          out.add(await _read(f));
+        }
+      } catch (_) {} // nothing to be had from it
+      try {
+        final r = await FilePickerAndroid().retrieveLostData();
+        for (final f in r?.files ?? const <PlatformFile>[]) {
+          final size = f.lengthSync() ?? await f.length() ?? 0;
+          final bytes = size <= AttachLimits.maxFile ? await f.readAsBytes() : Uint8List(0);
+          out.add(PickedMedia(name: f.name, bytes: bytes, size: size));
+        }
+      } catch (_) {}
+      return out;
+    });
+  }
 
   @override
   Future<List<PickedMedia>> files({required int limit}) => _tidy(() async {

@@ -933,8 +933,8 @@ class _OlderSpinner extends StatelessWidget {
   );
 }
 
-/// Your message pinned at the top (desktop `.cu-pinned`): at most two lines,
-/// on the right, over a fade so what scrolls under it stays readable.
+/// Your message pinned at the top (desktop `.cu-pinned`): one line, "…" when
+/// there is more, on the right, over a fade so what scrolls under it stays readable.
 class PinnedMessage extends StatelessWidget {
   const PinnedMessage(this.text, {super.key, this.bubbleKey, this.maxWidth, this.side = 16, this.onTap});
 
@@ -947,6 +947,10 @@ class PinnedMessage extends StatelessWidget {
   /// Room left and right of the messages.
   final double side;
   final VoidCallback? onTap;
+
+  /// The message on one line; only its start is ever seen.
+  static String oneLine(String t) =>
+      (t.length > 600 ? t.substring(0, 600) : t).trim().replaceAll(RegExp(r'\s+'), ' ');
 
   static final _back = Color.lerp(PdColors.bg, PdColors.primary, .14)!;
   static final _edge = Color.lerp(PdColors.border, PdColors.primary, .35)!;
@@ -972,7 +976,7 @@ class PinnedMessage extends StatelessWidget {
             ),
             boxShadow: const [BoxShadow(color: PdColors.shadow50, blurRadius: 14, offset: Offset(0, 4))],
           ),
-          child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: MdStyle.chat.text(size: PdFontSize.s13_5)),
+          child: Text(oneLine(text), maxLines: 1, overflow: TextOverflow.ellipsis, style: MdStyle.chat.text(size: PdFontSize.s13_5)),
         ),
       ),
     );

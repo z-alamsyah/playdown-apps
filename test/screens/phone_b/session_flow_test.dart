@@ -86,7 +86,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Photos'));
     await t.pumpAndSettle();
-    expect(find.text(PhoneBMock.photoAttachment), findsOneWidget);
+    expect(find.text('IMG_2041…'), findsOneWidget);
   });
 
   testWidgets('Voice: mic → recording; ■ keeps the text; send posts it', (t) async {

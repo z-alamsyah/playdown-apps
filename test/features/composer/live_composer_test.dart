@@ -20,7 +20,10 @@ import 'package:playdown_mobile/features/composer/live_composer.dart';
 import 'package:playdown_mobile/features/composer/model_sheet.dart';
 import 'package:playdown_mobile/features/composer/project_files.dart';
 import 'package:playdown_mobile/features/composer/voice.dart';
+import 'package:playdown_mobile/features/files/ui/files_providers.dart' show filesPortProvider;
+import 'package:playdown_mobile/features/files/ui/memory_files_port.dart';
 import 'package:playdown_mobile/ui/chat/composer.dart';
+import 'package:playdown_mobile/ui/chat/pictures.dart' show PictureViewer;
 import 'package:playdown_mobile/ui/chrome/chrome.dart' show PdSheet;
 
 import '../../data/support.dart';
@@ -79,8 +82,19 @@ class _Rig {
   DraftStore drafts = MemoryDraftStore();
   late final ChatSyncHub hub = ChatSyncHub(store: _noStore(), linkOf: (_) => link, clock: clock);
 
+  /// The names of all files; null = they do not come.
+  Object? treeError;
+  Completer<void>? treeWait;
+  final folder = MemoryFilesPort()
+    ..dir('/proj')
+    ..dir('/proj/src')
+    ..file('/proj/src/list.ts')
+    ..file('/proj/README.md');
+
   Future<ProjectTree> load(String computer, String root) async {
     loads.add(root);
+    await treeWait?.future;
+    if (treeError != null) throw treeError!;
     return fakeTree(root);
   }
 
@@ -91,6 +105,7 @@ class _Rig {
       voiceEngineProvider.overrideWithValue(voice),
       attachmentSourceProvider.overrideWithValue(photos),
       projectTreeLoaderProvider.overrideWithValue(load),
+      filesPortProvider.overrideWith((ref, _) => folder),
     ],
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -154,14 +169,14 @@ void main() {
     await t.tap(find.text('Photos'));
     await settleSheet(t);
     expect(r.photos.limits, [6], reason: 'the picker may return up to the 6 that fit');
-    expect(find.text('IMG_2041.jpg'), findsOneWidget);
+    expect(find.text('IMG_2041…'), findsOneWidget, reason: 'at most 8 characters of the name');
 
     await t.tap(find.byIcon(PdIcons.up));
     await frames(t);
     final send = r.link.last('ui_send')!;
     expect(send['text'], '');
     expect((send['files'] as List).single, {'name': 'IMG_2041.jpg', 'mime': 'image/jpeg', 'data': isA<String>()});
-    expect(find.text('IMG_2041.jpg'), findsNothing, reason: 'the chips clear once sent');
+    expect(find.text('IMG_2041…'), findsNothing, reason: 'the chips clear once sent');
   });
 
   testWidgets('camera adds a photo; a seventh is refused with the Tauri text; ✕ removes a chip', (t) async {
@@ -206,7 +221,7 @@ void main() {
 
     await add();
     expect(r.photos.limits, [6]);
-    expect(find.text('notes.pdf'), findsOneWidget);
+    expect(find.text('notes.pd…'), findsOneWidget);
     expect(r.loads, isEmpty, reason: 'not the project picker');
 
     r.photos.device = [PickedMedia(name: 'film.mp4', bytes: Uint8List(0), size: 90 * 1024 * 1024)];
@@ -302,14 +317,74 @@ void main() {
     expect(r.loads, ['/proj'], reason: 'the session folder (meta.cwd)');
     expect(find.text('From proj. Inserts @path into your message.'), findsOneWidget);
     expect(find.text('README.md'), findsOneWidget);
-    expect(find.text('list.ts'), findsOneWidget);
+    expect(find.text('list.ts'), findsNothing, reason: 'it is inside src');
 
-    await t.enterText(find.descendant(of: find.byKey(const ValueKey('files-search')), matching: find.byType(TextField)), 'read');
-    await t.pump();
+    Future<void> search(String q) async {
+      await t.enterText(find.descendant(of: find.byKey(const ValueKey('files-search')), matching: find.byType(TextField)), q);
+      await t.pump();
+    }
+
+    await search('lis');
+    expect(find.text('list.ts'), findsOneWidget);
+    await search('read');
     expect(find.text('list.ts'), findsNothing);
     await t.tap(find.text('README.md'));
     await settleSheet(t);
     expect(_field(t), 'look at @README.md ');
+  });
+
+  testWidgets('Project file: folders open one by one, also while the names do not come', (t) async {
+    final r = _Rig()..treeWait = Completer<void>();
+    await r.pump(t);
+    Future<void> open() async {
+      await t.tap(find.byIcon(PdIcons.plus));
+      await settleSheet(t);
+      await t.tap(find.text('Project file'));
+      await settleSheet(t);
+    }
+
+    await open();
+    await t.tap(find.text('src'));
+    await settleSheet(t);
+    expect(find.text('README.md'), findsNothing);
+    await t.tap(find.text('proj'));
+    await settleSheet(t);
+    expect(find.text('README.md'), findsOneWidget);
+
+    // Searching meanwhile: this folder, and it says so.
+    final field = find.descendant(of: find.byKey(const ValueKey('files-search')), matching: find.byType(TextField));
+    await t.enterText(field, 'e');
+    await t.pump();
+    expect(find.text('README.md'), findsOneWidget);
+    expect(find.textContaining('Getting all file names'), findsOneWidget);
+    r.treeError = Exception('the computer did not answer');
+    r.treeWait!.complete();
+    await frames(t);
+    expect(find.text('README.md'), findsOneWidget);
+    expect(find.textContaining('(the computer did not answer)'), findsOneWidget);
+    r.treeError = null;
+    await t.tap(find.text('Try again'));
+    await frames(t);
+    await t.enterText(field, 'list');
+    await t.pump();
+    expect(find.text('list.ts'), findsOneWidget);
+
+    await t.enterText(field, '');
+    await t.pump();
+    await t.tap(find.text('src'));
+    await settleSheet(t);
+    await t.tap(find.text('list.ts'));
+    await settleSheet(t);
+    expect(_field(t), '@src/list.ts ');
+
+    // Offline: what this device has.
+    r.folder.setOnline(false);
+    r.treeError = Exception('not connected');
+    await open();
+    expect(find.text('README.md'), findsOneWidget);
+    await t.enterText(field, 'list');
+    await t.pump();
+    expect(find.text('list.ts'), findsOneWidget);
   });
 
   testWidgets('Project file without a known folder says so', (t) async {
@@ -531,6 +606,53 @@ void main() {
     await frames(t);
     expect(r.link.last('ui_send')!['text'], 'half a thought');
     expect(r.drafts.read(draftKey(_chat)), isNull);
+  });
+
+  testWidgets('what is attached stays with its chat: another tab, a picker that outlives its screen', (t) async {
+    final r = _Rig();
+    await r.pump(t);
+    Future<void> pick() async {
+      await t.tap(find.byIcon(PdIcons.plus));
+      await settleSheet(t);
+      await t.tap(find.text('Photos'));
+      await settleSheet(t);
+    }
+
+    await pick();
+    await t.pumpWidget(r.app(body: const SizedBox()));
+    await t.pumpWidget(r.app());
+    await t.pump();
+    expect(_composer(t).attachments.single.label, 'IMG_2041.jpg');
+
+    // Another chat shows its own; the picked photo goes to the chat it was for.
+    final late = r.photos.wait = Completer<void>();
+    await pick();
+    await t.pumpWidget(r.app(body: const LiveComposer(chat: ChatRef('mac', 'other'))));
+    await t.pump();
+    late.complete();
+    await frames(t);
+    expect(_composer(t).attachments, isEmpty);
+    await t.pumpWidget(r.app());
+    await t.pump();
+    expect(_composer(t).attachments, hasLength(2));
+  });
+
+  testWidgets('a tap on a picture chip shows it; other files have nothing to show', (t) async {
+    final r = _Rig();
+    await r.pump(t);
+    for (final what in ['Photos', 'Device file']) {
+      await t.tap(find.byIcon(PdIcons.plus));
+      await settleSheet(t);
+      await t.tap(find.text(what));
+      await settleSheet(t);
+    }
+    await t.tap(find.text('notes.pd…'));
+    await settleSheet(t);
+    expect(find.byType(PictureViewer), findsNothing);
+    await t.tap(find.text('IMG_2041…'));
+    await settleSheet(t);
+    expect(find.byType(PictureViewer), findsOneWidget);
+    t.takeException(); // the fake picture cannot be drawn
   });
 
   testWidgets('a draft kept from an earlier run fills the field (app restart)', (t) async {

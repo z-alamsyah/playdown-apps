@@ -66,13 +66,26 @@ class ComposerVoice {
 /// An attached image/file chip above the text (`.attach span`).
 @immutable
 class ComposerAttachment {
-  const ComposerAttachment({required this.label, this.icon = PdIcons.photo, this.thumb, this.onRemove});
+  const ComposerAttachment({required this.label, this.icon = PdIcons.photo, this.thumb, this.onRemove, this.onOpen});
+
+  /// The file's name; the chip shows [shortLabel] of it.
   final String label;
   final IconData icon;
 
   /// A picture's bytes: drawn as a small thumbnail in place of [icon].
   final Uint8List? thumb;
   final VoidCallback? onRemove;
+
+  /// Shows what is attached (pictures only).
+  final VoidCallback? onOpen;
+
+  static const maxLabel = 8;
+
+  /// At most [maxLabel] characters of the name, then "…".
+  String get shortLabel {
+    final c = label.characters;
+    return c.length <= maxLabel ? label : '${c.take(maxLabel)}…';
+  }
 }
 
 /// Which composer control is highlighted because its sheet is open (`.open`).
@@ -659,37 +672,57 @@ class _AttachChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 40,
-      padding: EdgeInsets.only(left: 8, right: a.onRemove == null ? 10 : 0),
+      padding: EdgeInsets.only(right: a.onRemove == null ? 10 : 0),
       decoration: BoxDecoration(color: PdColors.highest, borderRadius: BorderRadius.circular(PdRadius.r10)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (a.thumb != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: Image.memory(
-                a.thumb!,
-                width: 26,
-                height: 26,
-                fit: BoxFit.cover,
-                cacheWidth: 78,
-                gaplessPlayback: true,
-                errorBuilder: (_, _, _) => Icon(a.icon, size: 16, color: PdColors.muted),
-              ),
-            )
-          else
-            Icon(a.icon, size: 16, color: PdColors.muted),
-          const SizedBox(width: 6),
           Flexible(
-            child: Text(
-              a.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: PdFonts.sans,
-                fontSize: PdFontSize.s12_5,
-                color: PdColors.text,
-                letterSpacing: 0,
+            child: Semantics(
+              button: a.onOpen != null,
+              label: a.label,
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: a.onOpen,
+                child: SizedBox(
+                  height: 40,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(width: 8),
+                      if (a.thumb != null)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Image.memory(
+                            a.thumb!,
+                            width: 26,
+                            height: 26,
+                            fit: BoxFit.cover,
+                            cacheWidth: 78,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, _, _) => Icon(a.icon, size: 16, color: PdColors.muted),
+                          ),
+                        )
+                      else
+                        Icon(a.icon, size: 16, color: PdColors.muted),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          a.shortLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: PdFonts.sans,
+                            fontSize: PdFontSize.s12_5,
+                            color: PdColors.text,
+                            letterSpacing: 0,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

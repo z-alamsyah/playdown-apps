@@ -7,20 +7,34 @@
 //
 // Owner: W3-B (composer).
 
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show gzip;
+
+import 'package:flutter/foundation.dart' show compute, immutable;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/offline/offline_store.dart';
 import '../../data/providers.dart';
+import '../files/ui/files_providers.dart' show FilesRoot;
+import '../offline_copy/data/copy_source.dart' show copyProto, copySourceProvider;
 
 /// One file of the project, its path relative to the project folder.
 class ProjectFile {
-  const ProjectFile({required this.rel, required this.path});
+  ProjectFile({required this.rel, required this.path, this.size, this.modified});
+
+  late final String _lower = rel.toLowerCase();
 
   /// e.g. `src/chats/list.ts`.
   final String rel;
 
   /// Absolute path on the computer.
   final String path;
+
+  /// When the computer says.
+  final int? size;
+  final DateTime? modified;
 
   String get name {
     final i = rel.lastIndexOf('/');
@@ -39,6 +53,10 @@ class ProjectFile {
 
 /// The files of a project folder (folders themselves are not listed).
 class ProjectTree {
+  /// [rels] relative to [root].
+  ProjectTree.of(this.root, Iterable<String> rels, {this.truncated = false})
+    : files = List.unmodifiable([for (final r in rels) ProjectFile(rel: r, path: '${_trimSlash(root)}/$r')]);
+
   const ProjectTree({required this.root, required this.files, this.truncated = false});
 
   final String root;
@@ -98,7 +116,8 @@ ProjectTree parseProjectTree(String root, Object? result) {
 /// letters of the path in order.
 int fileScore(String q, ProjectFile f) {
   if (q.isEmpty) return 0;
-  final name = f.name.toLowerCase(), rel = f.rel.toLowerCase();
+  final rel = f._lower;
+  final name = rel.substring(rel.lastIndexOf('/') + 1);
   final i = name.indexOf(q);
   if (i == 0) return 0;
   if (i > 0) return 1;
@@ -153,11 +172,144 @@ String folderName(String root) {
 /// Lists a project folder on a computer. Tests override it.
 typedef ProjectTreeLoader = Future<ProjectTree> Function(String computer, String root);
 
-/// Default: the desktop's `list_dir_tree` over the computer's link (20 s).
+/// How long an older companion and the desktop get for the whole tree.
+const projectTreeTimeout = Duration(seconds: 60);
+
 final projectTreeLoaderProvider = Provider<ProjectTreeLoader>((ref) {
   return (computer, root) async {
     final link = ref.read(linkProvider(computer));
-    final result = await link.rpc<Object?>('list_dir_tree', {'path': root}, const Duration(seconds: 20));
-    return parseProjectTree(root, result);
+    if (link.proto >= copyProto && (link.target?.paired ?? false)) {
+      final source = ref.read(copySourceProvider(computer))();
+      try {
+        final all = await source.list(root);
+        final top = _trimSlash(root);
+        return ProjectTree(
+          root: root,
+          files: List.unmodifiable([
+            for (final f in all.files)
+              ProjectFile(
+                rel: f.rel,
+                path: '$top/${f.rel}',
+                size: f.size,
+                modified: DateTime.fromMicrosecondsSinceEpoch(f.changed ~/ 1000),
+              ),
+          ]),
+        );
+      } catch (_) {
+        // Too many files, or not over this address: the desktop is asked.
+      } finally {
+        source.close();
+      }
+    }
+    return parseProjectTree(root, await link.rpc<Object?>('list_dir_tree', {'path': root}, projectTreeTimeout));
   };
 });
+
+/// The names of all files of a project, for searching.
+@immutable
+class ProjectIndex {
+  const ProjectIndex({this.tree, this.loading = false, this.error, this.at});
+
+  final ProjectTree? tree;
+  final bool loading;
+
+  /// Why the names could not be had (an older [tree] may still be there).
+  final String? error;
+  final DateTime? at;
+}
+
+final projectIndexProvider = NotifierProvider.autoDispose.family<ProjectIndexNotifier, ProjectIndex, FilesRoot>(
+  ProjectIndexNotifier.new,
+);
+
+/// Shows the names kept on this device at once, and asks the computer for
+/// new ones when those are older than [fresh].
+class ProjectIndexNotifier extends Notifier<ProjectIndex> {
+  ProjectIndexNotifier(this.project);
+
+  final FilesRoot project;
+
+  static const fresh = Duration(minutes: 1);
+
+  @override
+  ProjectIndex build() {
+    scheduleMicrotask(() => unawaited(_start()));
+    return const ProjectIndex(loading: true);
+  }
+
+  Future<void> _start() async {
+    if (!ref.mounted) return;
+    final kept = await readIndex(ref.read(offlineStoreProvider), project);
+    if (!ref.mounted) return;
+    if (kept != null) {
+      state = ProjectIndex(tree: kept.$1, at: kept.$2);
+      if (DateTime.now().difference(kept.$2) < fresh) return;
+    }
+    await refresh();
+  }
+
+  Future<void> refresh() async {
+    if (!ref.mounted) return;
+    final store = ref.read(offlineStoreProvider);
+    state = ProjectIndex(tree: state.tree, at: state.at, loading: true);
+    try {
+      final tree = await ref.read(projectTreeLoaderProvider)(project.computer, project.root);
+      unawaited(keepIndex(store, project, tree));
+      if (ref.mounted) state = ProjectIndex(tree: tree, at: DateTime.now());
+    } catch (e) {
+      if (!ref.mounted) return;
+      final why = '$e'.replaceFirst(RegExp(r'^(LinkError|Exception): '), '').replaceFirst('list_dir_tree: ', '');
+      state = ProjectIndex(tree: state.tree, at: state.at, error: why);
+    }
+  }
+}
+
+/// More names than this are packed away from the screen's thread.
+const _many = 2000;
+
+/// Keeps the names of [tree] on this device (packed: 25,000 take about 200 KB).
+Future<void> keepIndex(OfflineStore store, FilesRoot at, ProjectTree tree) async {
+  // One line per file: its name, then size and time (seconds) when known.
+  final rels = [
+    for (final f in tree.files)
+      if (!f.rel.contains('\t'))
+        f.size == null ? f.rel : '${f.rel}\t${f.size}\t${(f.modified?.millisecondsSinceEpoch ?? 0) ~/ 1000}',
+  ];
+  final z = rels.length > _many ? await compute(_pack, rels) : _pack(rels);
+  await store.put(at.computer, OfflineKeys.index(_trimSlash(at.root)), {'z': z, 'cut': tree.truncated});
+}
+
+Future<(ProjectTree, DateTime)?> readIndex(OfflineStore store, FilesRoot at) async {
+  final x = await store.get(at.computer, OfflineKeys.index(_trimSlash(at.root)));
+  final j = x?.value;
+  if (j is! Map || j['z'] is! String) return null;
+  final z = j['z'] as String;
+  try {
+    final rels = z.length > 16 * 1024 ? await compute(_unpack, z) : _unpack(z);
+    final top = _trimSlash(at.root);
+    ProjectFile file(String line) {
+      final p = line.split('\t');
+      final s = p.length > 2 ? int.tryParse(p[2]) ?? 0 : 0;
+      return ProjectFile(
+        rel: p[0],
+        path: '$top/${p[0]}',
+        size: p.length > 1 ? int.tryParse(p[1]) : null,
+        modified: s > 0 ? DateTime.fromMillisecondsSinceEpoch(s * 1000) : null,
+      );
+    }
+
+    return (
+      ProjectTree(root: at.root, files: List.unmodifiable(rels.map(file)), truncated: j['cut'] == true),
+      x!.at,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+String _pack(List<String> rels) => base64Encode(gzip.encode(utf8.encode(rels.where((r) => !r.contains('\n')).join('\n'))));
+
+List<String> _unpack(String z) {
+  final text = utf8.decode(gzip.decode(base64Decode(z)));
+  return text.isEmpty ? const [] : text.split('\n');
+}

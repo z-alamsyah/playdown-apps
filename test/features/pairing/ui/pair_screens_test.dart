@@ -9,6 +9,7 @@ import 'package:playdown_mobile/features/computers/ui/wiring.dart';
 import 'package:playdown_mobile/features/computers/data/store.dart';
 import 'package:playdown_mobile/features/computers/data/computer_color.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
+import 'package:playdown_mobile/features/pairing/data/first_load.dart';
 import 'package:playdown_mobile/features/pairing/data/pairing.dart';
 import 'package:playdown_mobile/features/pairing/data/providers.dart';
 import 'package:playdown_mobile/features/pairing/ui/pair_add_screen.dart';
@@ -284,6 +285,17 @@ void main() {
         tester,
         'pair_wait',
         const PairApprove(confirm: '129724', addr: '192.168.1.20:7423', kind: 'lan', computerName: 'MacBook Kerja'),
+      ),
+    );
+    testWidgets(
+      'pair_preparing',
+      (tester) => golden(
+        tester,
+        'pair_preparing',
+        const PairPreparing(
+          computerName: 'MacBook Kerja',
+          load: FirstLoadState(known: true, folders: 4, foldersDone: 4, sessions: 8, sessionsDone: 3, metersDone: true),
+        ),
       ),
     );
     testWidgets('pair_done', (tester) => golden(tester, 'pair_done', const PairDone(computerId: 'x', computerName: 'MacBook Kerja', access: 'full')));

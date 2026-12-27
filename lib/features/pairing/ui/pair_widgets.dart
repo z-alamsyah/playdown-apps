@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
+import '../data/first_load.dart' show FirstLoadState;
 
 /// Texts of the pairing screens, from the Tauri app (TabletApp.svelte).
 abstract final class PairTexts {
@@ -45,6 +46,20 @@ abstract final class PairTexts {
     ('Approve', true),
     (' on the computer only if it shows this same number.', false),
   ];
+  static String preparing(FirstLoadState s) => !s.known
+      ? 'Analyzing…'
+      : s.foldersDone < s.folders
+      ? 'Preparing folders…'
+      : 'Syncing sessions…';
+  static String preparingWhy(String name) =>
+      'Bringing what is open on $name to this device, so everything opens at once.';
+  static const folders = 'Folders and files';
+  static const sessions = 'Sessions';
+  static const meters = 'Meters';
+  static String of(int done, int all) => '$done of $all';
+  static const skip = "Don't wait";
+  static String missing(int n) =>
+      n == 1 ? "One part couldn't be loaded yet. It loads when you open it." : "$n parts couldn't be loaded yet. They load when you open them.";
   static String pairedWith(String name) => 'Paired with $name';
   static String accessDone(String access) => access == 'view' ? 'View only.' : 'Full access.';
   static const done = 'Done';
@@ -125,6 +140,55 @@ class PairPage extends StatelessWidget {
             SizedBox(height: below),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// What of the first load is here: a bar, then one line for each kind.
+class PairLoadList extends StatelessWidget {
+  const PairLoadList(this.load, {super.key});
+
+  final FirstLoadState load;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 360),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(PdRadius.r8),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: load.fraction ?? 0),
+            duration: const Duration(milliseconds: 200),
+            builder: (_, v, _) => LinearProgressIndicator(
+              value: load.known ? v : null,
+              minHeight: 6,
+              color: PdColors.primary,
+              backgroundColor: PdColors.sc,
+            ),
+          ),
+        ),
+        const SizedBox(height: PdSpace.s14),
+        _line(PairTexts.folders, load.foldersDone, load.folders),
+        _line(PairTexts.sessions, load.sessionsDone, load.sessions),
+        _line(PairTexts.meters, load.metersDone ? 1 : 0, 1, count: false),
+      ],
+    ),
+  );
+
+  Widget _line(String text, int done, int all, {bool count = true}) {
+    final ok = load.known && done >= all;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: PdSpace.s6),
+      child: Row(
+        children: [
+          Icon(ok ? Icons.check_circle : Icons.circle_outlined, size: 18, color: ok ? PdColors.ok : PdColors.muted),
+          const SizedBox(width: PdSpace.s12),
+          Expanded(child: Text(text, style: PdText.body)),
+          if (count && load.known) Text(PairTexts.of(done, all), style: PdText.body.copyWith(color: PdColors.muted)),
+        ],
       ),
     );
   }

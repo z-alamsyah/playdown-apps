@@ -24,7 +24,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/providers.dart' show linkHubProvider;
+import '../../data/providers.dart' show linkHubProvider, offScreenProvider;
 import '../computers/ui/providers.dart' show computerLinkStatusProvider, savedListProvider;
 import '../computers/ui/wiring.dart' show computerStoreSeamProvider;
 import '../prefs/prefs_store.dart';
@@ -72,8 +72,14 @@ final backgroundPolicyProvider = Provider<BackgroundPolicy?>((ref) {
   );
   final life = AppLifecycleListener(
     onStateChange: (s) {
-      if (isBackgroundState(s)) policy.appPaused();
-      if (s == AppLifecycleState.resumed) policy.appResumed();
+      if (isBackgroundState(s)) {
+        policy.appPaused();
+        ref.read(offScreenProvider).value = true;
+      }
+      if (s == AppLifecycleState.resumed) {
+        policy.appResumed();
+        ref.read(offScreenProvider).value = false;
+      }
     },
   );
   ref.onDispose(() {

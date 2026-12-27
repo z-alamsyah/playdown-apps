@@ -27,14 +27,14 @@ import '../../data/sync/chat_sync.dart' show ChatRef;
 import '../../features/alerts/ui/on_screen_session.dart' show OnScreenSessionsReporter;
 import '../../features/browser/ui/open_browser.dart' show openBrowser;
 import '../../features/computers/data/computer_color.dart';
-import '../../features/computers/ui/providers.dart' show computerViewProvider;
+import '../../features/computers/ui/providers.dart' show computerViewProvider, computerViewsProvider;
 import '../../features/editor/editor.dart';
 import '../../features/files/data/files_repo.dart' show FsWatch;
 import '../../features/files/data/providers.dart' show filesRepoProvider;
 import '../../features/files/ui/files_panel_live.dart';
 import '../../features/files/ui/files_format.dart' show samePath;
 import '../../features/files/ui/files_providers.dart' show filesRevealProvider;
-import '../../features/meters/meters.dart' show LiveMetersPanel, computerSysProvider;
+import '../../features/meters/meters.dart' show LiveMetersPanel, computerGlanceProvider;
 import '../../features/search/search.dart' show FoldersSearchPanel, LiveSearchPanel, SearchFolder, SearchPanelMode, showQuickOpen;
 import '../../features/sessions/data/sessions.dart';
 import '../../features/sessions/ui/tablet/desk.dart';
@@ -57,6 +57,7 @@ abstract final class DeskTexts {
   static const noSessions = 'No sessions in this folder.';
   static const openFile = 'Open file';
   static const noFolder = 'Tap a folder above first.';
+  static const offline = 'Offline';
   static const pin = 'Stay on this folder';
   static const unpin = 'Follow the tab in front';
   static String onDesk(int n, int of) => '$n of $of on desk';
@@ -465,36 +466,14 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
       case TabletPanel.outline:
         return LiveOutlinePanel(docKey: active == null || !active.file ? null : DocKey(active.computer, active.id));
       case TabletPanel.meters:
-        final ids = {for (final t in d.tabs) t.computer};
-        final cid = active?.computer ?? _tray?.computer;
-        if (cid == null) return _note(DeskTexts.noFolder);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (ids.length > 1)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(PdSpace.s10, PdSpace.s10, PdSpace.s10, 0),
-                child: Column(
-                  children: [
-                    for (final id in ids)
-                      _ComputerLoad(
-                        key: ValueKey('desk-load-$id'),
-                        id: id,
-                        name: _computerName(id),
-                        color: _color(id),
-                        front: id == cid,
-                      ),
-                  ],
-                ),
-              ),
-            Expanded(
-              child: LiveMetersPanel(
-                key: ValueKey('desk-meters-$cid'),
-                computerId: cid,
-                sessionId: active == null || active.file ? null : active.id,
-              ),
-            ),
-          ],
+        return _DeskMeters(
+          // Those with a tab first, then the others that are paired.
+          computers: {
+            for (final t in d.tabs) t.computer,
+            for (final c in ref.watch(computerViewsProvider)) c.id,
+          }.toList(),
+          front: active?.computer ?? _tray?.computer,
+          sessionId: active == null || active.file ? null : active.id,
         );
       case TabletPanel.search:
         return _searchPanel(scope, d);
@@ -763,38 +742,161 @@ class _TrayChip extends StatelessWidget {
   }
 }
 
-/// CPU and memory of one computer on the Desk, in one line.
-class _ComputerLoad extends ConsumerWidget {
-  const _ComputerLoad({super.key, required this.id, required this.name, required this.color, required this.front});
+/// The meters of one computer, and above them every computer as a card to tap:
+/// its name, and how busy it is. The one of the tab in front is shown until
+/// another card is tapped; a tab of another computer brings its own again.
+class _DeskMeters extends ConsumerStatefulWidget {
+  const _DeskMeters({required this.computers, required this.front, required this.sessionId});
+
+  final List<String> computers;
+
+  /// The computer of the tab in front.
+  final String? front;
+  final String? sessionId;
+
+  @override
+  ConsumerState<_DeskMeters> createState() => _DeskMetersState();
+}
+
+class _DeskMetersState extends ConsumerState<_DeskMeters> {
+  String? _picked;
+
+  @override
+  void didUpdateWidget(_DeskMeters old) {
+    super.didUpdateWidget(old);
+    if (old.front != widget.front) _picked = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ids = widget.computers;
+    final shown = ids.contains(_picked) ? _picked : widget.front ?? ids.firstOrNull;
+    if (shown == null) {
+      return Padding(
+        padding: const EdgeInsets.all(PdSpace.s16),
+        child: Text(DeskTexts.noFolder, style: PdText.small, textAlign: TextAlign.center),
+      );
+    }
+    final cards = [
+      for (final id in ids)
+        _ComputerCard(
+          key: ValueKey('desk-load-$id'),
+          id: id,
+          selected: id == shown,
+          onTap: () => setState(() => _picked = id),
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (ids.length > 1)
+            ConstrainedBox(
+              // Many computers scroll in their own part.
+              constraints: BoxConstraints(maxHeight: box.maxHeight * .42),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(PdSpace.s10, PdSpace.s10, PdSpace.s10, 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards),
+              ),
+            ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: PdMeterMotion.duration,
+              layoutBuilder: (now, before) => Stack(fit: StackFit.expand, children: [...before, ?now]),
+              child: LiveMetersPanel(
+                key: ValueKey('desk-meters-$shown'),
+                computerId: shown,
+                sessionId: shown == widget.front ? widget.sessionId : null,
+                sessionless: shown != widget.front || widget.sessionId == null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One computer to pick: its colour and name, CPU and RAM as bars.
+class _ComputerCard extends ConsumerWidget {
+  const _ComputerCard({super.key, required this.id, required this.selected, required this.onTap});
 
   final String id;
-  final String name;
-  final Color color;
-
-  /// The tab in front is on it.
-  final bool front;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sys = ref.watch(computerSysProvider(id));
-    String of(int? v) => v == null ? '–' : '$v%';
-    return Opacity(
-      opacity: sys.online ? 1 : .6,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: PdSpace.s4),
-        padding: const EdgeInsets.symmetric(horizontal: PdSpace.s10, vertical: PdSpace.s6),
-        decoration: BoxDecoration(
-          color: Color.alphaBlend(color.withValues(alpha: .10), PdColors.low),
-          border: Border.all(color: front ? color : const Color(0x00000000)),
-          borderRadius: BorderRadius.circular(PdRadius.r10),
-        ),
-        child: Row(
-          children: [
-            Icon(PdIcons.pc, size: 15, color: color),
-            const SizedBox(width: PdSpace.s8),
-            Expanded(child: Text(name, style: PdText.small, maxLines: 1, overflow: TextOverflow.ellipsis)),
-            Text('CPU ${of(sys.cpu)} · RAM ${of(sys.ram)}', style: PdText.small),
-          ],
+    final view = ref.watch(computerViewProvider(id));
+    final name = view?.name ?? ref.watch(sessionsOfComputerProvider(id))?.name ?? '';
+    final color = (view?.color ?? ComputerColor.iris).of(context);
+    // The one shown is read often anyway.
+    final sys = ref.watch(computerGlanceProvider(id));
+    Widget bar(String label, int? v) => Expanded(
+      child: Row(
+        children: [
+          Text(label, style: PdText.small.copyWith(color: PdColors.faint)),
+          const SizedBox(width: PdSpace.s6),
+          Expanded(child: PdMeterBar(v ?? 0, margin: EdgeInsets.zero)),
+          const SizedBox(width: PdSpace.s4),
+          SizedBox(
+            width: 30,
+            child: Text(v == null ? '–' : '$v%', style: PdText.small, textAlign: TextAlign.right, maxLines: 1),
+          ),
+        ],
+      ),
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: PdSpace.s6),
+        child: Material(
+          color: Color.alphaBlend(color.withValues(alpha: selected ? .18 : .06), PdColors.elev),
+          shape: RoundedRectangleBorder(
+            side: BorderSide(color: selected ? color : PdColors.border, width: selected ? 1.5 : 1),
+            borderRadius: BorderRadius.circular(PdRadius.r12),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Opacity(
+              opacity: sys.online ? 1 : .6,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: PdSpace.s12, vertical: PdSpace.s10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(PdIcons.pc, size: 18, color: color),
+                        const SizedBox(width: PdSpace.s8),
+                        Expanded(
+                          child: Text(
+                            name,
+                            style: PdText.body.copyWith(
+                              fontSize: PdFontSize.s13_5,
+                              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (!sys.online)
+                          Text(DeskTexts.offline, style: PdText.small)
+                        else if (selected)
+                          Icon(PdIcons.check, size: 16, color: color),
+                      ],
+                    ),
+                    const SizedBox(height: PdSpace.s8),
+                    Row(children: [bar('CPU', sys.cpu), const SizedBox(width: PdSpace.s10), bar('RAM', sys.ram)]),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

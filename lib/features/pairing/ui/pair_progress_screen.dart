@@ -136,12 +136,27 @@ class _PairProgressScreenState extends ConsumerState<PairProgressScreen> {
         const SizedBox(height: PdSpace.s18),
         PdButton.text(PairTexts.cancel, onPressed: _cancel),
       ],
+      PairPreparing s => [
+        const PairStageIcon(PdIcons.pc),
+        const SizedBox(height: PdSpace.s16),
+        Text(PairTexts.preparing(s.load), style: headline, textAlign: TextAlign.center),
+        const SizedBox(height: PdSpace.s8),
+        Text(PairTexts.preparingWhy(s.computerName), style: body, textAlign: TextAlign.center),
+        const SizedBox(height: PdSpace.s18),
+        PairLoadList(s.load),
+        const SizedBox(height: PdSpace.s18),
+        PdButton.text(PairTexts.skip, onPressed: flow.skipPreparing),
+      ],
       PairDone s => [
         const PairStageIcon(PdIcons.check, background: Color(0x263FB950), foreground: PdColors.ok),
         const SizedBox(height: PdSpace.s16),
         Text(PairTexts.pairedWith(s.computerName), style: headline, textAlign: TextAlign.center),
         const SizedBox(height: PdSpace.s8),
         Text(PairTexts.accessDone(s.access), style: body, textAlign: TextAlign.center),
+        if (s.missing > 0) ...[
+          const SizedBox(height: PdSpace.s8),
+          Text(PairTexts.missing(s.missing), style: body, textAlign: TextAlign.center),
+        ],
         const SizedBox(height: PdSpace.s18),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
@@ -185,12 +200,14 @@ class _PairProgressScreenState extends ConsumerState<PairProgressScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) return;
         final s = ref.read(pairFlowProvider);
-        if (_running(s)) ref.read(pairFlowProvider.notifier).cancel();
+        if (_running(s) || s is PairPreparing) ref.read(pairFlowProvider.notifier).cancel();
         if (s is PairDone) _saveIdentity(s);
       },
       child: PairPage(
         onBack: () {
           if (_running(stage)) return _cancel();
+          // It is paired already: the rest loads by itself.
+          if (stage is PairPreparing) return flow.skipPreparing();
           if (stage is PairDone) return _done();
           _backToAdd();
         },

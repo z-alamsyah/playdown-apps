@@ -53,6 +53,9 @@ class SysSample {
     );
   }
 
+  SysSample withCpu(double? busy) =>
+      SysSample(cpuBusy: busy, cores: cores, memTotal: memTotal, memUsed: memUsed, pressure: pressure);
+
   /// Share of CPU time busy since the previous reading, 0..1; null on the
   /// first reading (CPU needs two).
   final double? cpuBusy;

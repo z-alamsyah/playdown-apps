@@ -68,6 +68,10 @@ abstract interface class ChatLink {
   void Function() on(String ev, void Function(Json ev) fn);
 }
 
+/// How long [chars] of a message may take to go up: about 25 KB a second is
+/// the slowest that is waited for.
+Duration uploadTime(int chars) => Duration(milliseconds: chars * 1000 ~/ (25 * 1024));
+
 /// 32-bit FNV-1a over UTF-16 code units, base 36 (the desktop's turn hash).
 /// The phone only uses it for turns from an old desktop, which has none.
 String fnv1a36(String s) {
@@ -133,6 +137,7 @@ class ChatSync {
     required this.rowId,
     this.clock = const SyncClock(),
     this.random,
+    this._unseen = false,
   }) : _storeF = store,
        _key = ChatKeys.row(computer, rowId) {
     _view = ChatView(chat: _key, connected: link.online);
@@ -145,6 +150,10 @@ class ChatSync {
   static const pageSize = 20;
   static const reaskEvery = Duration(seconds: 2);
   static const sendTimeout = Duration(seconds: 20);
+
+  /// A message with files whose connection broke this often while it went up
+  /// waits for Retry: it would start over for ever.
+  static const uploadTries = 3;
   static const pageTimeout = Duration(seconds: 10);
 
   /// A turn still being written goes to the store at most this often (each
@@ -180,6 +189,9 @@ class ChatSync {
 
   /// Source of message ids (tests pass a seeded one).
   final Random? random;
+
+  /// Only brought to this device; nobody has looked at it yet.
+  bool _unseen;
 
   ChatStore? _store;
   String _key;
@@ -272,6 +284,7 @@ class ChatSync {
   /// Old desktop: user turns that already confirmed a message.
   final Set<int> _claimed = {};
   final Map<String, Timer> _sendTimers = {};
+  final Map<String, int> _broke = {}; // connections lost while it went up
 
   /// The current view; [views] gives every change after it.
   ChatView get view => _view;
@@ -307,6 +320,7 @@ class ChatSync {
       link.on('ui', (e) => _early.isEmpty && _loaded ? _onUi(e) : _buffer('ui', e)),
       link.on('ui_page', (e) => _early.isEmpty && _loaded ? _onPage(e) : _buffer('ui_page', e)),
       link.on('ui_ack', _onAck),
+      link.on('upload', _onUpload),
       link.on('ui_steps', _onSteps),
       link.on('ui_pic', _onPic),
       link.on('open', (_) => _onOpen()),
@@ -335,8 +349,8 @@ class ChatSync {
         }
         _stepping = _held.length == first && _viewLo! > 0;
       }
-      store.saveChat(_key, computer: computer, rid: rowId);
-      store.touch(_key);
+      store.saveChat(_key, computer: computer, rid: rowId, opened: !_unseen);
+      if (!_unseen) store.touch(_key);
       for (final s in _sends) {
         store.saveSend(_key, s); // typed before the store was open
       }
@@ -424,8 +438,8 @@ class ChatSync {
   }
 
   /// No screen shows the chat: the computer stops sending it, and only its
-  /// newest turns stay.
-  void park() {
+  /// newest turns stay (all of them without [trim]: the list is still there).
+  void park({bool trim = true}) {
     if (_closed || _parked) return;
     _parked = true;
     _keepLive();
@@ -442,7 +456,7 @@ class ChatSync {
     // What the computer has may change unseen from here on.
     _freshLo = null;
     if (_opened && link.online) link.send({'op': 'ui_detach', 'id': rowId});
-    letGo(keep: window);
+    if (trim) letGo(keep: window);
     _emit();
   }
 
@@ -486,6 +500,7 @@ class ChatSync {
       off();
     }
     _offs.clear();
+    if (_settle?.isCompleted == false) _settle!.complete();
     _askTimer?.cancel();
     _fetchTimer?.cancel();
     _pageTimer?.cancel();
@@ -504,6 +519,43 @@ class ChatSync {
     _dropWholes();
     if (_opened && !_parked && link.online) link.send({'op': 'ui_detach', 'id': rowId});
     await _views.close();
+  }
+
+  /// A screen shows it: from now on it counts as opened.
+  void seen() {
+    if (!_unseen) return;
+    _unseen = false;
+    if (_loaded) _store?.touch(_key);
+  }
+
+  bool get unseen => _unseen;
+
+  /// The newest [window] turns are here, as the computer has them.
+  bool get settled {
+    if (!_loaded || _closed || !_seen || _fetching || _stepping || !_connected || _pageBefore != null) return false;
+    if (!_canPage) return true;
+    final fresh = _freshLo;
+    return fresh != null && (fresh <= 0 || _warmTo == null);
+  }
+
+  Completer<void>? _settle;
+
+  /// Waits for [settled]; false when that took longer than [limit].
+  Future<bool> whenSettled(Duration limit) async {
+    if (settled) return true;
+    final c = _settle ??= Completer<void>();
+    final t = clock.timer(limit, () {
+      if (!c.isCompleted) c.complete();
+    });
+    await c.future;
+    t.cancel();
+    if (identical(_settle, c)) _settle = null;
+    return settled;
+  }
+
+  void _checkSettled() {
+    final c = _settle;
+    if (c != null && !c.isCompleted && settled) c.complete();
   }
 
   /// Ask the computer again for whatever this copy lacks.
@@ -682,6 +734,7 @@ class ChatSync {
   void retry(String cid) {
     final p = _sendOf(cid);
     if (p == null || p.state != SendState.failed || _closed) return;
+    _broke.remove(cid);
     _transmit(cid, retry: true);
     _emit();
   }
@@ -706,6 +759,7 @@ class ChatSync {
 
   void _dropSend(String cid) {
     _sendTimers.remove(cid)?.cancel();
+    _broke.remove(cid);
     _sends = List.unmodifiable(_sends.where((s) => s.cid != cid));
     _store?.dropSend(cid);
   }
@@ -750,12 +804,36 @@ class ChatSync {
       return;
     }
     _setSend(cid, (s) => s.copyWith(state: SendState.sending, clearWhy: true));
-    _sendTimers[cid] = clock.timer(sendTimeout, () {
+    // A photo takes its time on a slow network (about 25 KB a second is
+    // still fine). In parts, each one that arrives starts the wait again.
+    final size = p.files.fold<int>(0, (n, f) => n + f.data.length);
+    _waitFor(cid, sendTimeout + (link.proto >= 11 ? Duration.zero : uploadTime(size)));
+  }
+
+  void _waitFor(String cid, Duration wait) {
+    _sendTimers.remove(cid)?.cancel();
+    _sendTimers[cid] = clock.timer(wait, () {
       _sendTimers.remove(cid);
       if (_closed || _sendOf(cid)?.state != SendState.sending) return;
       _setSend(cid, (s) => s.copyWith(state: SendState.failed, why: 'timeout'));
       _emit();
     });
+  }
+
+  /// How far a big message is.
+  void _onUpload(Json ev) {
+    final cid = ev['cid'];
+    if (ev['id'] != rowId || _closed || cid is! String || _sendOf(cid)?.state != SendState.sending) return;
+    if (ev['ok'] == false) {
+      _sendTimers.remove(cid)?.cancel();
+      _setSend(cid, (s) => s.copyWith(state: SendState.failed, why: 'failed'));
+    } else {
+      final done = ev['done'], of = ev['of'];
+      if (done is! int || of is! int || of <= 0) return;
+      _waitFor(cid, sendTimeout);
+      _setSend(cid, (s) => s.copyWith(progress: done / of));
+    }
+    _emit();
   }
 
   void _onAck(Json ev) {
@@ -1024,7 +1102,14 @@ class ChatSync {
         // Unknown whether it went: it goes again on reconnect with the same
         // cid, and the desktop ignores a cid it already sent.
         _sendTimers.remove(s.cid)?.cancel();
-        _setSend(s.cid, (p) => p.copyWith(state: SendState.waiting));
+        final broke = s.files.isEmpty ? 0 : (_broke[s.cid] ?? 0) + 1;
+        _broke[s.cid] = broke;
+        _setSend(
+          s.cid,
+          (p) => broke >= uploadTries
+              ? p.copyWith(state: SendState.failed, why: 'timeout')
+              : p.copyWith(state: SendState.waiting),
+        );
       }
     }
     _emit();
@@ -1112,6 +1197,7 @@ class ChatSync {
       _confirmWin(win);
       _maybeValidate();
     }
+    _checkSettled();
     _sendNext();
   }
 
@@ -1162,6 +1248,7 @@ class ChatSync {
       );
       _emit();
       _afterPage();
+      _checkSettled();
       return;
     }
     _emit();
@@ -1221,10 +1308,10 @@ class ChatSync {
         _emit();
       }, onError: (Object _) {}),
     );
-    store.saveChat(to, computer: computer, rid: rowId, n: _n);
+    store.saveChat(to, computer: computer, rid: rowId, n: _n, opened: !_unseen);
     final n = _n;
     if (n != null) store.truncate(to, n);
-    store.touch(to);
+    if (!_unseen) store.touch(to);
   }
 
   /// Drops held turns at `ix >= n`.
@@ -1519,6 +1606,8 @@ class ChatSyncHub {
     this.clock = const SyncClock(),
   });
 
+  static const offGrace = Duration(seconds: 30);
+
   final Future<ChatStore> store;
   final ChatLink Function(String computer) linkOf;
   final Duration linger;
@@ -1534,13 +1623,52 @@ class ChatSyncHub {
       e.refs++;
       e.timer?.cancel();
       e.timer = null;
-      e.sync.resume();
+      e.sync
+        ..seen()
+        ..resume();
       return e.sync;
     }
-    final sync = ChatSync(link: linkOf(ref.computer), store: store, computer: ref.computer, rowId: ref.rowId, clock: clock);
+    return _open(ref);
+  }
+
+  ChatSync _open(ChatRef ref, {bool unseen = false}) {
+    final sync = ChatSync(
+      link: linkOf(ref.computer),
+      store: store,
+      computer: ref.computer,
+      rowId: ref.rowId,
+      clock: clock,
+      unseen: unseen,
+    );
     _entries[ref] = _HubEntry(sync);
     unawaited(sync.open());
     return sync;
+  }
+
+  /// Brings the newest turns of a chat to this device without showing it, and
+  /// lets go of it again: nothing stays in memory. True once they are here.
+  Future<bool> preload(ChatRef ref, {Duration limit = const Duration(seconds: 25)}) async {
+    if (holds(ref)) return true;
+    final e = _entries[ref];
+    final ChatSync sync;
+    if (e != null && !e.sync.closed) {
+      e.refs++;
+      e.timer?.cancel();
+      e.timer = null;
+      sync = e.sync..resume();
+    } else {
+      sync = _open(ref, unseen: true);
+    }
+    final ok = await sync.whenSettled(limit);
+    final now = _entries[ref];
+    if (now == null || !identical(now.sync, sync)) return ok;
+    if (!sync.unseen || now.refs > 1) {
+      release(ref); // opened meanwhile, or kept from before
+    } else {
+      _entries.remove(ref);
+      await sync.close();
+    }
+    return ok;
   }
 
   /// True while an engine for [ref] follows its chat (held by a screen, or
@@ -1553,6 +1681,40 @@ class ChatSyncHub {
 
   /// Store keys of every chat in memory.
   Set<String> get chatKeys => {for (final e in _entries.values) e.sync.chatKey};
+
+  Timer? _off;
+
+  /// The app is off screen ([on]) or back. After [offGrace] the computer stops
+  /// sending the chats still open: nobody reads them, and every line wakes the
+  /// phone's radio. Back in front they catch up at once.
+  void background(bool on) {
+    _off?.cancel();
+    _off = null;
+    if (on) {
+      _off = clock.timer(offGrace, _sleep);
+      return;
+    }
+    for (final e in _entries.values) {
+      if (!e.asleep) continue;
+      e.asleep = false;
+      if (e.refs > 0) e.sync.resume();
+    }
+  }
+
+  void _sleep() {
+    _off = null;
+    var again = false;
+    for (final e in _entries.values) {
+      if (e.sync.closed || e.sync.parked) continue;
+      if (e.sync.hasUnsent) {
+        again = true;
+        continue;
+      }
+      e.asleep = true;
+      e.sync.park(trim: false);
+    }
+    if (again) _off = clock.timer(offGrace, _sleep);
+  }
 
   /// Closes parked chats, the ones left longest ago first, until [keep] are
   /// left. False when there was none to close.
@@ -1607,6 +1769,7 @@ class ChatSyncHub {
   }
 
   Future<void> dispose() async {
+    _off?.cancel();
     for (final e in _entries.values) {
       e.timer?.cancel();
       await e.sync.close();
@@ -1621,6 +1784,9 @@ class _HubEntry {
   final ChatSync sync;
   int refs = 1;
   Timer? timer;
+
+  /// Parked because the app is off screen.
+  bool asleep = false;
 }
 
 /// Picture types the phone shows (`ui_pic` `mime`).

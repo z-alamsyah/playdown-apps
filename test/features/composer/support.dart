@@ -1,6 +1,7 @@
 // Fakes for the composer tests: a speech recognizer, a photo source and a
 // project folder.
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:playdown_mobile/features/composer/attachments.dart';
@@ -76,9 +77,13 @@ class FakeAttachmentSource implements AttachmentSource {
   final List<int> limits = [];
   int cameras = 0;
 
+  /// The picker stays open until this completes.
+  Completer<void>? wait;
+
   @override
   Future<List<PickedMedia>> photos({required int limit}) async {
     limits.add(limit);
+    await wait?.future;
     if (error != null) throw error!;
     return gallery.take(limit).toList();
   }
@@ -91,6 +96,12 @@ class FakeAttachmentSource implements AttachmentSource {
     if (error != null) throw error!;
     return device;
   }
+
+  /// Picked while the app was gone.
+  List<PickedMedia> missed = const [];
+
+  @override
+  Future<List<PickedMedia>> lost() async => missed;
 
   @override
   Future<PickedMedia?> camera() async {

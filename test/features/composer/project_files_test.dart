@@ -3,7 +3,9 @@
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/data/offline/offline_store.dart';
 import 'package:playdown_mobile/features/composer/project_files.dart';
+import 'package:playdown_mobile/features/files/ui/files_providers.dart' show FilesRoot, folderFromNames;
 
 // As the desktop answers (lib.rs FileNode: folders first, by name).
 final _answer = {
@@ -58,6 +60,49 @@ void main() {
     expect(t.truncated, isFalse);
     expect(parseProjectTree('/x', null).files, isEmpty);
     expect(relativeTo('/proj', '/elsewhere/f'), '/elsewhere/f');
+  });
+
+  test('the names are kept packed, and come back as they were', () async {
+    final store = MemoryOfflineStore();
+    const at = FilesRoot('mac', '/proj/');
+    for (final n in [3, 5000]) {
+      final tree = ProjectTree.of('/proj/', [for (var i = 0; i < n; i++) 'packages/p$i/src/ä b.ts'], truncated: n == 3);
+      await keepIndex(store, at, tree);
+      final (got, _) = (await readIndex(store, const FilesRoot('mac', '/proj')))!;
+      expect(got.files.length, n);
+      expect(got.truncated, n == 3);
+      expect(got.files.last.rel, tree.files.last.rel);
+      expect(got.files.last.path, '/proj/${tree.files.last.rel}');
+      final size = '${((await store.get('mac', OfflineKeys.index('/proj')))!.value as Map)['z']}'.length;
+      expect(size, lessThan(n * 12 + 200));
+    }
+    expect(await readIndex(store, const FilesRoot('mac', '/other')), isNull);
+  });
+
+  test('a folder that was never listed is put together from the names, with size and time', () async {
+    final store = MemoryOfflineStore();
+    const at = FilesRoot('mac', '/proj');
+    final day = DateTime(2026, 12, 27, 9);
+    await keepIndex(
+      store,
+      at,
+      ProjectTree(
+        root: '/proj',
+        files: [
+          for (final r in ['src/b/x.ts', 'src/a.ts', 'srcs/y.ts', 'README.md'])
+            ProjectFile(rel: r, path: '/proj/$r', size: r.length, modified: day),
+        ],
+      ),
+    );
+    final (tree, at0) = (await readIndex(store, at))!;
+    final src = folderFromNames(tree, '/proj/src', at0)!;
+    expect([for (final e in src.entries) (e.name, e.path, e.isDir, e.size)], [
+      ('b', '/proj/src/b', true, null),
+      ('a.ts', '/proj/src/a.ts', false, 8),
+    ]);
+    expect(src.entries.last.modified, day);
+    expect([for (final e in folderFromNames(tree, '/proj', at0)!.entries) e.name], ['src', 'srcs', 'README.md']);
+    expect(folderFromNames(tree, '/proj/gone', at0), isNull);
   });
 
   test('search: name prefix, then name, then path, then letters in order', () {

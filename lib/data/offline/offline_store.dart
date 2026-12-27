@@ -37,6 +37,9 @@ class OfflineItem {
 abstract final class OfflineKeys {
   static String dir(String path) => 'dir:$path';
   static String git(String root) => 'git:$root';
+
+  /// The names of all files of a project.
+  static String index(String root) => 'index:$root';
   static String text(String path) => 'text:$path';
 
   /// Unsaved edits (pinned).

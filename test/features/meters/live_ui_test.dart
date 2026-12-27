@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/data/offline/offline_store.dart';
+import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/link/link.dart' show LinkError;
 import 'package:playdown_mobile/data/sync/clock.dart';
@@ -17,6 +18,7 @@ import 'package:playdown_mobile/features/meters/meters.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:playdown_mobile/features/sessions/data/models.dart';
 import 'package:playdown_mobile/features/sessions/data/providers.dart' show liveSessionProvider;
+import 'package:playdown_mobile/ui/chrome/chrome.dart' show PdMeterBar, PdSegmented;
 
 import 'fakes.dart';
 
@@ -99,6 +101,17 @@ Future<void> big(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 }
 
+/// "Top processes" is closed at first.
+Future<void> openProcesses(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('processes-toggle')));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
+Finder stopOf(String name) =>
+    find.descendant(of: find.ancestor(of: find.text(name), matching: find.byType(Row)).first, matching: find.byIcon(PdIcons.close));
+
 void main() {
   group('P7b live tab', () {
     testWidgets('rings, limits from the terminals, processes', (tester) async {
@@ -120,67 +133,79 @@ void main() {
       expect(find.text('41%'), findsOneWidget);
       expect(find.textContaining('Codex'), findsNothing, reason: 'no limits rpc: Codex hidden');
 
+      expect(find.text('node · pnpm dev'), findsNothing, reason: 'closed at first');
+      expect(port.count('top_processes'), 0, reason: 'and not read');
+      await openProcesses(tester);
       expect(find.text('node · pnpm dev'), findsOneWidget);
       expect(find.text('62%'), findsOneWidget);
-      expect(find.text('CPU'), findsWidgets);
       expect(port.of('top_processes').first.args, {'by': 'cpu', 'limit': 10});
     });
 
-    testWidgets('sort menu: RAM re-reads by mem and is remembered', (tester) async {
+    testWidgets('the switch says CPU or RAM; RAM re-reads by mem and is remembered', (tester) async {
       await big(tester);
       final port = fakeComputer();
+      final asked = port.answers['top_processes']!;
+      port.answers['top_processes'] = (a) {
+        final j = asked(a)! as Map;
+        return {...j, 'rows': a['by'] == 'mem' ? (j['rows'] as List).reversed.toList() : j['rows']};
+      };
       final prefs = MemoryPrefsStore();
       await tester.pumpWidget(
         app(ComputerMetersTab(computer: view()), live(port, extra: [prefsStoreProvider.overrideWithValue(prefs)])),
       );
       await tester.pump(const Duration(milliseconds: 400));
-      // The "CPU ▾" label (the ▾ is painted).
-      await tester.tap(find.text('CPU').last);
-      await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      await tester.tap(find.text('RAM').last);
+      await openProcesses(tester);
+      PdSegmented by() => tester.widget(find.byKey(const ValueKey('processes-by')));
+      expect(by().selected, 0);
+      final segment = find.descendant(of: find.byKey(const ValueKey('processes-by')), matching: find.text('RAM'));
+      await tester.tap(segment);
       await tester.pump(const Duration(milliseconds: 200));
-      expect(port.calls.last.args, {'by': 'mem', 'limit': 10});
+      expect(by().selected, 1);
+      expect(port.of('top_processes').last.args, {'by': 'mem', 'limit': 10});
       expect(prefs.get(MeterPrefs.procsBy), 'mem');
       expect(find.text('claude'), findsOneWidget);
       expect(find.text('9%'), findsOneWidget, reason: '3 of 32 GiB');
+      // Sorted at once, before the computer's answer. Rows slide: claude (3 GiB) is above node (1 GiB) now.
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getTopLeft(find.text('claude')).dy, lessThan(tester.getTopLeft(find.text('node · pnpm dev')).dy));
+
+      // Closed again: no more reads.
+      await tester.tap(find.byKey(const ValueKey('processes-toggle')));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      final n = port.count('top_processes');
+      await tester.pump(const Duration(seconds: 7));
+      expect(port.count('top_processes'), n);
     });
 
-    testWidgets('long press → Stop → kill_process; then Force quit after 2.5 s', (tester) async {
+    testWidgets('✕ asks it to quit at once; still there: the next ✕ force quits', (tester) async {
       await big(tester);
       final port = fakeComputer();
       await tester.pumpWidget(app(ComputerMetersTab(computer: view()), live(port, tester: tester)));
       await tester.pump(const Duration(milliseconds: 400));
+      await openProcesses(tester);
 
-      await tester.longPress(find.text('node · pnpm dev'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      expect(find.text('Stop node?'), findsOneWidget);
-      await tester.tap(find.text('Stop'));
+      // At the far right of its row, after the number.
+      expect(tester.getCenter(stopOf('node · pnpm dev')).dx, greaterThan(tester.getCenter(find.text('62%')).dx));
+      await tester.tap(stopOf('node · pnpm dev'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       expect(port.of('kill_process').single.args, {'pid': 4312, 'started': 1, 'force': false});
       expect(find.text('Asked node to quit.'), findsOneWidget);
 
-      // Still listed after the grace time: the next stop forces.
       await tester.pump(const Duration(seconds: 3));
-      await tester.longPress(find.text('node · pnpm dev'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      expect(find.text('Force quit node?'), findsOneWidget);
-      await tester.tap(find.text('Force quit'));
+      await tester.pump();
+      expect(find.text(MeterTexts.stillRunning('node')), findsOneWidget);
+      await tester.tap(stopOf('node · pnpm dev'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       expect(port.of('kill_process').last.args['force'], isTrue);
       expect(find.text('Force quit node.'), findsOneWidget);
 
-      // Cancel does nothing; an error shows the computer's words.
+      // An error shows the computer's words.
       port.answers['kill_process'] = (_) => throw const LinkError('the process has already ended');
-      await tester.longPress(find.text('claude'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      expect(port.count('kill_process'), 2);
-      await tester.longPress(find.text('claude'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      await tester.tap(find.text('Stop'));
+      await tester.tap(stopOf('claude'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('The process has already ended.'), findsOneWidget);
@@ -188,20 +213,41 @@ void main() {
       expect(find.text('The process has already ended.'), findsNothing, reason: 'the line clears itself');
     });
 
+    testWidgets('a new reading moves the ring there; nothing goes away in between', (tester) async {
+      await big(tester);
+      final port = fakeComputer();
+      await tester.pumpWidget(app(ComputerMetersTab(computer: view()), live(port)));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 100));
+      port.answers['sys_sample'] = (_) => {'cpu_busy': .9, 'cores': 10, 'mem_total': 32 * gib, 'mem_used': 21 * gib, 'pressure': 'normal'};
+      double width() => tester.widget<FractionallySizedBox>(find.descendant(of: find.byType(PdMeterBar).first, matching: find.byType(FractionallySizedBox))).widthFactor!;
+      expect(width(), closeTo(.72, .001));
+      port.answers['limits'] = (_) => {'claude': {'five_hour': {'used_percentage': 92}}};
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('n/a'), findsNothing);
+      expect(find.text('90%'), findsOneWidget);
+      // A computer that starts over with a CPU share of null keeps the number.
+      port.answers['sys_sample'] = (_) => {'cpu_busy': null, 'cores': 10, 'mem_total': 32 * gib, 'mem_used': 21 * gib, 'pressure': 'normal'};
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('90%'), findsOneWidget);
+      expect(find.text('n/a'), findsNothing);
+    });
+
     testWidgets('Playdown itself and a view-only device: no stop', (tester) async {
       await big(tester);
       final port = fakeComputer();
       await tester.pumpWidget(app(ComputerMetersTab(computer: view()), live(port)));
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.longPress(find.text('Playdown'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      expect(find.text('Stop Playdown?'), findsNothing);
+      await openProcesses(tester);
+      expect(stopOf('Playdown'), findsNothing);
+      expect(stopOf('claude'), findsOneWidget);
 
       await tester.pumpWidget(app(ComputerMetersTab(computer: view(viewOnly: true)), live(port)));
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.longPress(find.text('node · pnpm dev'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 50));
-      expect(find.text('Stop node?'), findsNothing);
+      await openProcesses(tester);
+      expect(find.text('node · pnpm dev'), findsOneWidget);
+      expect(find.byIcon(PdIcons.close), findsNothing);
     });
 
     testWidgets('unsupported processes and an offline computer', (tester) async {
@@ -209,6 +255,7 @@ void main() {
       final port = fakeComputer()..answers['top_processes'] = (_) => {'supported': false, 'rows': []};
       await tester.pumpWidget(app(ComputerMetersTab(computer: view()), live(port)));
       await tester.pump(const Duration(milliseconds: 400));
+      await openProcesses(tester);
       expect(find.text(MeterTexts.macOsOnly), findsOneWidget);
 
       // Never read on this device.
@@ -225,6 +272,7 @@ void main() {
       await tester.pumpWidget(app(ComputerMetersTab(computer: view()), live(port, extra: kept)));
       await tester.pump(const Duration(seconds: 3));
       expect(find.text('37%'), findsOneWidget);
+      await openProcesses(tester);
       port.setOnline(false);
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -235,10 +283,9 @@ void main() {
         expect(find.text('66%'), findsOneWidget);
         expect(find.textContaining('72% · '), findsOneWidget, reason: 'Claude limits');
         expect(find.text('41%'), findsOneWidget);
+        await openProcesses(tester);
         expect(find.text('node · pnpm dev'), findsOneWidget);
-        await tester.longPress(find.text('node · pnpm dev'), warnIfMissed: false);
-        await tester.pumpAndSettle(const Duration(milliseconds: 50));
-        expect(find.text('Stop node?'), findsNothing);
+        expect(find.byIcon(PdIcons.close), findsNothing);
       }
     });
 
@@ -404,6 +451,11 @@ void main() {
     expect(find.text('85%'), findsOneWidget);
     expect(find.text('72%'), findsOneWidget);
     expect(find.textContaining('weekly 41%'), findsOneWidget);
+    // CPU / RAM, then the processes, then the session.
+    double y(String t) => tester.getTopLeft(find.text(t)).dy;
+    expect(y('CPU'), lessThan(y('Top processes')));
+    expect(y('Top processes'), lessThan(y('This session')));
+    await openProcesses(tester);
     expect(find.text('node · pnpm dev'), findsOneWidget);
     expect(find.text('Playdown'), findsOneWidget, reason: 'all rows live (up to 10)');
   });
@@ -463,6 +515,7 @@ void main() {
       await tester.pumpWidget(app(ComputerMetersTab(computer: view()), live(port, tester: tester)));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('37%'), findsOneWidget);
+      await openProcesses(tester);
       expect(find.text('node · pnpm dev'), findsOneWidget);
 
       closed = true;
@@ -501,6 +554,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 400));
+      await openProcesses(tester);
       expect(find.text(MeterTexts.playdownClosed('')), findsNWidgets(2), reason: 'CPU / RAM card and processes');
       expect(find.text('n/a'), findsNothing);
     });

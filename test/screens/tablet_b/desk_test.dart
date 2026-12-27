@@ -343,6 +343,27 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Meters: every computer is a card; a tap shows its meters, the tab in front takes over again', (t) async {
+    await pumpTabletApp(
+      t,
+      Routes.tDesk,
+      liveOverrides(twoComputers(studioOnline: false), prefs: _onDesk([_s('t1'), _s('old', folder: _tool)])),
+    );
+    await t.tap(_rail('Meters'));
+    await t.pumpAndSettle();
+    Finder card(String id) => find.byKey(ValueKey('desk-load-$id'));
+    Finder meters(String id) => find.byKey(ValueKey('desk-meters-$id'));
+    expect(card('office'), findsOneWidget);
+    expect(find.descendant(of: card('studio'), matching: find.text(DeskTexts.offline)), findsOneWidget);
+    expect(t.getSize(card('studio')).height, greaterThan(48));
+    final first = meters('office').evaluate().isNotEmpty ? 'office' : 'studio';
+    final other = first == 'office' ? 'studio' : 'office';
+    await t.tap(card(other));
+    await t.pumpAndSettle();
+    expect((meters(other).evaluate().length, meters(first).evaluate().length), (1, 0));
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a terminal that is gone: a new one takes its tab', (t) async {
     final link = FakeSessionLink();
     await pumpTabletApp(

@@ -157,7 +157,7 @@ class PdTerminal extends ChangeNotifier {
 
   // --------------------------------------------------------- attach/resize
   void _attach() {
-    if (_disposed || !link.online) return;
+    if (_disposed || _asleep || !link.online) return;
     link.send({'op': 'attach', 'id': id});
     // The resize after the replay makes a TUI redraw at this width.
     _forceResize = true;
@@ -165,7 +165,20 @@ class PdTerminal extends ChangeNotifier {
   }
 
   /// The app is in front again: start over from a fresh replay.
-  void resumed() => _attach();
+  void resumed() {
+    if (_asleep) link.attachments.hold(id);
+    _asleep = false;
+    _attach();
+  }
+
+  bool _asleep = false;
+
+  /// The app is off screen for a while: no output until [resumed].
+  void sleep() {
+    if (_disposed || _asleep) return;
+    _asleep = true;
+    if (link.attachments.release(id) == 0 && link.online) link.send({'op': 'detach', 'id': id});
+  }
 
   void _scheduleResize() {
     if (_disposed || link.viewOnly) return;
@@ -277,7 +290,7 @@ class PdTerminal extends ChangeNotifier {
     _retire(_terminal);
     // The last view of this terminal on this device: stop its output here
     // and give the desktop its size back (S-C8 / S-D8).
-    if (link.attachments.release(id) == 0 && link.online) link.send({'op': 'detach', 'id': id});
+    if (!_asleep && link.attachments.release(id) == 0 && link.online) link.send({'op': 'detach', 'id': id});
     super.dispose();
   }
 }

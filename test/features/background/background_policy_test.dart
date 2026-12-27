@@ -159,7 +159,7 @@ void main() {
       // Each ping is answered, so the kept links stay on their first socket.
       expect(r.open('a') && r.open('b'), isTrue);
       expect(r.server.opened('a'), 1);
-      expect(r.server.of('a')!.pings, greaterThanOrEqualTo(pingsBefore + 39));
+      expect(r.server.of('a')!.pings, inInclusiveRange(pingsBefore + 19, pingsBefore + 21), reason: 'every 30 s: an old companion');
       // c is not reopened in the background.
       expect(r.server.opened('c'), 1);
     });

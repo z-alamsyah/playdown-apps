@@ -312,6 +312,29 @@ void main() {
     expect(RegExp('prompt').allMatches(_text(_state(tester).session.terminal)), hasLength(1));
   });
 
+  testWidgets('off screen for 30 s: no output until it is back', (tester) async {
+    final env = _Env();
+    await env.pump(tester);
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pump(const Duration(seconds: 29));
+    expect(env.link.ops('detach'), isEmpty);
+    await tester.pump(const Duration(seconds: 2));
+    expect(env.link.ops('detach'), hasLength(1));
+    env.link.close();
+    env.link.open();
+    expect(env.link.ops('attach'), hasLength(1), reason: 'a new connection does not wake it');
+    for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pump();
+    expect(env.link.ops('attach'), hasLength(2));
+    env.show.value = false;
+    await tester.pump();
+    expect(env.link.ops('detach'), hasLength(2));
+  });
+
   testWidgets('leaving the screen detaches', (tester) async {
     final env = _Env();
     await env.pump(tester);

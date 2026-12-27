@@ -3,24 +3,20 @@
 //
 //   P5bLiveScreen            == test/goldens/P5b.png
 //   P7 frame + ComputerMetersTab == test/goldens/P7b.png
-//   LiveMetersPanel          == MetersPanel (side_panels.dart) as drawn in T4
 //
 // Matches only (never writes goldens: do not run with --update-goldens).
 
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
-import 'package:playdown_mobile/app/theme/tokens.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
 import 'package:playdown_mobile/features/computers/ui/computer_view.dart';
 import 'package:playdown_mobile/features/meters/meters.dart';
 import 'package:playdown_mobile/screens/phone_c/widgets/common.dart' show PcPage;
-import 'package:playdown_mobile/screens/tablet_b/widgets/side_panels.dart' show MetersPanel;
 import 'package:playdown_mobile/ui/chrome/chrome.dart';
 
 import '../../support/frames.dart';
@@ -88,35 +84,5 @@ void main() {
 
   testWidgets('ComputerMetersTab in mock mode == P7b golden', (tester) async {
     await _phoneGolden(tester, 'P7b', '14:04', const _P7bWithLiveTab());
-  });
-
-  testWidgets('LiveMetersPanel in mock mode == MetersPanel', (tester) async {
-    tester.view.physicalSize = const Size(240, 700);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    const mq = MediaQueryData(size: Size(240, 700));
-    const key = ValueKey('panel');
-    Widget wrap(Widget child) => RepaintBoundary(
-      key: key,
-      child: _app(Scaffold(backgroundColor: PdColors.low, body: child), mq),
-    );
-
-    await tester.pumpWidget(
-      wrap(
-        const MetersPanel(
-          computer: Mock.macbook,
-          meters: Mock.sessionMeters,
-          limits: Mock.claudeLimits,
-          processes: Mock.processes,
-        ),
-      ),
-    );
-    await tester.pump();
-    final element = find.byKey(key).evaluate().single;
-    final ui.Image before = (await tester.runAsync(() => captureImage(element)))!;
-
-    await tester.pumpWidget(wrap(LiveMetersPanel(computerId: Mock.macbook.id)));
-    await tester.pump();
-    await expectLater(find.byKey(key), matchesReferenceImage(before));
   });
 }

@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/features/pairing/data/first_load.dart';
 import 'package:playdown_mobile/features/pairing/data/pairing.dart';
 import 'package:playdown_mobile/features/pairing/data/providers.dart';
 import 'package:playdown_mobile/features/pairing/ui/pair_flow.dart';
@@ -12,6 +13,7 @@ import 'package:playdown_mobile/platform/device_name.dart';
 import 'package:playdown_mobile/platform/platform.dart';
 
 import '../../computers/ui/support.dart';
+import '../data/first_load_test.dart' show FakeSource, computer;
 
 void main() {
   late FakeStarter starter;
@@ -25,13 +27,14 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
   });
 
-  ProviderContainer container({bool live = true}) {
+  ProviderContainer container({bool live = true, FirstLoadSource? load}) {
     final c = ProviderContainer(
       overrides: [
         pairStarterProvider.overrideWithValue(starter.call),
         if (live) ...liveOverrides(store, FakeLinks()),
         pdPlatformProvider.overrideWithValue(_Platform()),
         appSupportDirProvider.overrideWith((ref) async => dir),
+        if (load != null) firstLoadProvider.overrideWithValue((_) => FirstLoad(load)),
       ],
     );
     addTearDown(c.dispose);
@@ -85,6 +88,41 @@ void main() {
     starter.last.succeed(pairResult(access: 'view'));
     await again;
     expect((c.read(pairFlowProvider) as PairDone).access, 'view');
+  });
+
+  test('paired: the first load is part of it, then done with what is missing', () async {
+    final source = FakeSource()
+      ..set(computer())
+      ..fail['chat s1'] = 9;
+    final c = container(load: source);
+    final seen = <String>[];
+    c.listen(pairFlowProvider, (_, s) => seen.add(describeStage(s)));
+    final run = c.read(pairFlowProvider.notifier).start(addrs: ['a:1'], code: 'C', deviceName: 'P');
+    await pumpEventQueue(times: 1);
+    starter.last.succeed(pairResult());
+    await run;
+    expect(store.all.single.id, 'dev-1', reason: 'saved first: the load goes over its link');
+    expect(seen, containsAllInOrder(['preparing 0/0 0/0', 'preparing 2/2 4/4', 'done Mac mini']));
+    expect((c.read(pairFlowProvider) as PairDone).missing, 1);
+  });
+
+  test("Don't wait: done at once; leaving the screen: it does not come back", () async {
+    for (final leave in [false, true]) {
+      final source = FakeSource()
+        ..set(computer())
+        ..silent.add('chat s0');
+      final c = container(load: source);
+      final flow = c.read(pairFlowProvider.notifier);
+      final run = flow.start(addrs: ['a:1'], code: 'C', deviceName: 'P');
+      await pumpEventQueue(times: 1);
+      starter.last.succeed(pairResult());
+      await pumpEventQueue();
+      expect(c.read(pairFlowProvider), isA<PairPreparing>());
+      leave ? flow.reset() : flow.skipPreparing();
+      await run;
+      expect(c.read(pairFlowProvider), leave ? isA<PairIdle>() : isA<PairDone>());
+      expect(source.asked, contains('chat s3'), reason: 'the rest goes on');
+    }
   });
 
   test('every error code maps to a text (W1-A texts)', () async {

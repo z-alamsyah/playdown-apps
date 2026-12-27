@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
+import 'package:playdown_mobile/features/meters/meters.dart' show LiveMetersPanel;
 import 'package:playdown_mobile/screens/tablet_b/t3.dart';
 import 'package:playdown_mobile/screens/tablet_b/t3b.dart';
 import 'package:playdown_mobile/screens/tablet_b/t3c.dart';
@@ -66,7 +67,7 @@ void main() {
     expect(find.byType(FilesPanel), findsNothing);
     await t.tap(_rail('Meters'));
     await t.pumpAndSettle();
-    expect(find.byType(MetersPanel), findsOneWidget);
+    expect(find.byType(LiveMetersPanel), findsOneWidget);
     await t.tap(_rail('Outline'));
     await t.pumpAndSettle();
     expect(find.byType(OutlinePanel), findsOneWidget);
@@ -188,10 +189,10 @@ void main() {
     await _pump(t, const T4Screen());
     expect(find.byType(WsKeyButton), findsNWidgets(6));
     expect(find.byIcon(PdIcons.up), findsWidgets);
-    expect(find.byType(MetersPanel), findsOneWidget);
+    expect(find.byType(LiveMetersPanel), findsOneWidget);
     await t.tap(_rail('Meters'));
     await t.pumpAndSettle();
-    expect(find.byType(MetersPanel), findsNothing);
+    expect(find.byType(LiveMetersPanel), findsNothing);
   });
 
   testWidgets('A file opened in a narrow split panel (side panel open) lays out', (t) async {

@@ -2,11 +2,12 @@
 // (lib/screens/phone_b/p5b.dart, same constructor and layout, copied so the
 // golden look is kept) that reads the meter providers:
 //
+//   * the computer card: small CPU / RAM rings, "More" → P7b;
+//   * Top processes, closed until tapped (meter_processes.dart);
 //   * "This session": tokens (`meta.tok`), cost (`meta.cost`), running
 //     (`meta.t0`, else the running workflow's time), "Context used N %"
 //     (only with `meta.ctx`, S-D10), the agents line (`wfs` / `bg`); a
 //     terminal reads its status line (`agent_meters`);
-//   * the computer card: small CPU / RAM rings, "More" → P7b;
 //   * Claude limits: 5-hour + Weekly, "resets in …" counting down.
 //
 // Route: /session/:cid/:sid/meters. In mock mode (goldens) the providers
@@ -23,10 +24,12 @@ import '../../../app/theme/tokens.dart';
 import '../../../data/mock/fixtures.dart';
 import '../../../data/mock/providers.dart' show computerProvider, sessionProvider;
 import '../../../ui/chrome/chrome.dart';
+import '../../computers/ui/providers.dart' show computerViewOnlyProvider;
 import '../../sessions/data/sessions.dart' show SessionKey, liveSessionProvider, sessionsOfComputerProvider;
 import '../data/meter_format.dart' show meterNa;
 import '../data/meter_providers.dart';
 import '../meter_texts.dart';
+import 'meter_processes.dart';
 import 'meter_widgets.dart';
 
 class P5bLiveScreen extends ConsumerWidget {
@@ -88,6 +91,36 @@ class P5bLiveScreen extends ConsumerWidget {
                   if (metersLive) MeterOfflineBar(computer: onComputer, at: sys.at, fetching: sys.fetching),
                   ...MeterStill.all(metersLive && !sys.online, [
                     _MeterCard(
+                      title: computerName,
+                      trailing: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => GoRouter.maybeOf(context)?.push('/computers/$onComputer?tab=meters'),
+                        child: Text(
+                          Mock.more,
+                          style: _small.copyWith(color: PdColors.primary, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                      children: [
+                        if (sys.nothing)
+                          Text(MeterTexts.computerOffline, style: _small)
+                        else if (sys.playdownClosed)
+                          // No frozen rings while Playdown is closed (W5V-1).
+                          Text(MeterTexts.playdownClosed(computerName), style: _small)
+                        else
+                          PdRings(
+                            children: [
+                              _SmallGauge(percent: sys.cpu, caption: 'CPU'),
+                              _SmallGauge(percent: sys.ram, caption: 'RAM'),
+                            ],
+                          ),
+                      ],
+                    ),
+                    MeterProcessesCard(
+                      computerId: onComputer,
+                      computerName: computerName,
+                      canStop: metersLive && sys.online && !ref.watch(computerViewOnlyProvider(onComputer)),
+                    ),
+                    _MeterCard(
                       title: Mock.thisSession,
                       children: [
                         if (!m.listed)
@@ -115,31 +148,6 @@ class P5bLiveScreen extends ConsumerWidget {
                               child: Text(m.agentsLine!, style: _small.copyWith(height: 15 / 12)),
                             ),
                         ],
-                      ],
-                    ),
-                    _MeterCard(
-                      title: computerName,
-                      trailing: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => GoRouter.maybeOf(context)?.push('/computers/$onComputer?tab=meters'),
-                        child: Text(
-                          Mock.more,
-                          style: _small.copyWith(color: PdColors.primary, fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                      children: [
-                        if (sys.nothing)
-                          Text(MeterTexts.computerOffline, style: _small)
-                        else if (sys.playdownClosed)
-                          // No frozen rings while Playdown is closed (W5V-1).
-                          Text(MeterTexts.playdownClosed(computerName), style: _small)
-                        else
-                          PdRings(
-                            children: [
-                              _SmallGauge(percent: sys.cpu, caption: 'CPU'),
-                              _SmallGauge(percent: sys.ram, caption: 'RAM'),
-                            ],
-                          ),
                       ],
                     ),
                     _MeterCard(

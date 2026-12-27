@@ -19,6 +19,7 @@ import 'features/computers/data/providers.dart';
 import 'features/background/background_providers.dart' show backgroundPolicyProvider, backgroundServiceProvider;
 import 'data/offline/offline_store.dart';
 import 'features/composer/drafts.dart';
+import 'features/composer/unsent_files.dart';
 import 'features/housekeeping/device.dart';
 import 'features/housekeeping/limits.dart';
 import 'features/housekeeping/providers.dart';
@@ -27,6 +28,7 @@ import 'features/offline_copy/data/copy_store.dart';
 import 'features/offline_copy/data/offline_copies.dart' show offlineCopiesProvider;
 import 'features/computers/ui/wiring.dart';
 import 'features/prefs/prefs_store.dart';
+import 'features/pairing/data/first_load.dart' show firstLoadProvider, liveFirstLoad;
 import 'features/sessions/data/providers.dart' show sessionRootLookupProvider, sessionsIndexProvider;
 import 'platform/platform.dart';
 
@@ -85,12 +87,16 @@ Future<void> main() async {
   // Projects kept for offline.
   final copies = await _openCopies(await supportF);
   unawaited(copies?.keepOnly({for (final c in store.all) c.id}).catchError((Object _) {}));
+  final place = await supportF;
+  final unsent = UnsentFiles(place == null ? null : UnsentFiles.placeIn(place));
+  unawaited(unsent.keepOnly({for (final c in store.all) c.id}).catchError((Object _) {}));
   final ram = await ramF, support = await supportF, cache = await cacheF;
 
   final container = ProviderContainer(
     overrides: [
       prefsStoreProvider.overrideWithValue(prefs),
       draftStoreProvider.overrideWithValue(drafts),
+      unsentFilesProvider.overrideWithValue(unsent),
       offlineStoreProvider.overrideWithValue(offline),
       openFilesStoreProvider.overrideWithValue(openFiles),
       copyStoreProvider.overrideWithValue(copies),
@@ -101,6 +107,7 @@ Future<void> main() async {
       migrationReportProvider.overrideWithValue(migration),
       // Live data on P0, P6, P7, T5 and pairing (null = mock fixtures, tests).
       computerStoreSeamProvider.overrideWith((ref) => ref.watch(computerStoreProvider)),
+      firstLoadProvider.overrideWith(liveFirstLoad),
       // Files, editor and search (wave 4) over one files repo per computer.
       ...liveFilesOverrides(),
       // Wave 6: one `pd/alerts` object (W6-B) posts the system notifications

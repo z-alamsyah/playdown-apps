@@ -1,19 +1,15 @@
-// T4 · Meters side panel of a folder workspace, live (MET-1…3). The live
-// twin of `MetersPanel` (lib/screens/tablet_b/widgets/side_panels.dart, same
-// layout, copied so the golden look is kept):
+// T4 · Meters side panel of a folder workspace, live (MET-1…3):
 //
 //   METERS · <COMPUTER>
 //   CPU / RAM small rings                      (sys_sample, 2 s)
+//   Top processes                              closed until tapped
 //   This session  240k · $0.42 + Context bar   (the session in front)
 //   Claude · 5-hour 72 %, bar, "resets in … · weekly 41 %"
-//   Top processes (long press → Stop, full access only)
 //
 // Readings run only while the panel is on screen. In mock mode (goldens)
 // the providers return the design's numbers.
 //
 // Owner: W5-A (meters).
-
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,10 +23,11 @@ import '../../sessions/data/sessions.dart' show SessionKey, sessionsOfComputerPr
 import '../data/meter_format.dart' show meterNa;
 import '../data/meter_providers.dart';
 import '../meter_texts.dart';
+import 'meter_processes.dart';
 import 'meter_widgets.dart';
 
 class LiveMetersPanel extends ConsumerStatefulWidget {
-  const LiveMetersPanel({super.key, required this.computerId, this.sessionId});
+  const LiveMetersPanel({super.key, required this.computerId, this.sessionId, this.sessionless = false});
 
   /// The computer that owns the folder.
   final String computerId;
@@ -38,11 +35,14 @@ class LiveMetersPanel extends ConsumerStatefulWidget {
   /// The session in front (focused pane's tab); null hides its numbers.
   final String? sessionId;
 
+  /// No "This session" card at all: the computer is looked at, not a session.
+  final bool sessionless;
+
   @override
   ConsumerState<LiveMetersPanel> createState() => _LiveMetersPanelState();
 }
 
-class _LiveMetersPanelState extends ConsumerState<LiveMetersPanel> with MeterFlashState {
+class _LiveMetersPanelState extends ConsumerState<LiveMetersPanel> {
   /// Height of a CSS `line-height: normal` line box in the references
   /// (measured on T4: 12px -> 15, 12.5px -> 15, 13px -> 16).
   static double _lineBox(double fontSize) => (fontSize * 1.19).ceilToDouble();
@@ -97,7 +97,6 @@ class _LiveMetersPanelState extends ConsumerState<LiveMetersPanel> with MeterFla
     final live = ref.watch(metersLiveProvider);
     final sys = ref.watch(computerSysProvider(id));
     final limits = ref.watch(computerLimitsProvider(id));
-    final procs = ref.watch(computerProcessesProvider(id));
     final sid = widget.sessionId;
     // The design's T4 always shows its session (mock mode, no id given).
     final session = sid == null
@@ -108,7 +107,6 @@ class _LiveMetersPanelState extends ConsumerState<LiveMetersPanel> with MeterFla
     final line = PdText.body.copyWith(fontSize: PdFontSize.s12_5, height: 1);
     final cap = PdText.where.copyWith(color: PdColors.text, height: 1);
     final small = PdText.small.copyWith(height: 1);
-    final shown = live ? procs.rows : procs.rows.take(2).toList();
     Widget gauge(int? pct, String label) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -154,7 +152,10 @@ class _LiveMetersPanelState extends ConsumerState<LiveMetersPanel> with MeterFla
                     ),
                   ),
               ]),
-              if (session == null)
+              MeterProcessesCard(computerId: id, computerName: _computerName(), canStop: canStop, bars: false),
+              if (widget.sessionless)
+                const SizedBox()
+              else if (session == null)
                 _card([
                   _h4(Mock.thisSession),
                   Text(MeterTexts.noSession, style: PdText.small),
@@ -200,60 +201,6 @@ class _LiveMetersPanelState extends ConsumerState<LiveMetersPanel> with MeterFla
                     ),
                   ),
                 if (limits.note != null) Text(limits.note!, style: PdText.small),
-              ]),
-              _card([
-                _h4(Mock.topProcesses),
-                if (procs.playdownClosed)
-                  Text(MeterTexts.playdownClosed(_computerName()), style: PdText.small)
-                else if (!procs.supported)
-                  Text(MeterTexts.macOsOnly, style: PdText.small)
-                else if (procs.loading)
-                  Text(MeterTexts.reading, style: PdText.small),
-                for (var i = 0; i < shown.length; i++)
-                  GestureDetector(
-                    key: ValueKey(shown[i].key),
-                    behavior: HitTestBehavior.opaque,
-                    onLongPress: canStop && shown[i].stoppable
-                        ? () => unawaited(confirmStopProcess(context, ref, computer: id, row: shown[i].row!, flash: flash))
-                        : null,
-                    // `.proc`: the value stays muted (`.proc .v` wins over `.t-warn`).
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      decoration: BoxDecoration(
-                        border: i == 0 ? null : const Border(top: BorderSide(color: PdColors.border)),
-                      ),
-                      child: _box(
-                        12.5,
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                shown[i].name,
-                                style: PdText.processName.copyWith(height: 1),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                softWrap: false,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              width: PdSize.processValueWidth,
-                              child: Text(
-                                shown[i].percent == null ? meterNa : '${shown[i].percent}%',
-                                textAlign: TextAlign.right,
-                                style: PdText.where.copyWith(color: PdColors.muted, height: 1),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                if (flashText != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(flashText!, style: PdText.small),
-                  ),
               ]),
             ]),
           ],

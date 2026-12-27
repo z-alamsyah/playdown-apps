@@ -966,12 +966,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
       case SidePanel.search:
         return const SearchPanel();
       case SidePanel.meters:
-        return MetersPanel(
-          computer: _computer,
-          meters: Mock.sessionMeters,
-          limits: Mock.claudeLimits,
-          processes: Mock.processes,
-        );
+        return LiveMetersPanel(computerId: _computer.id);
       case SidePanel.outline:
         final isList = active?.id == WsMock.listTs.id;
         return OutlinePanel(

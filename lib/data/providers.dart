@@ -7,6 +7,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/housekeeping/limits.dart';
@@ -76,13 +77,26 @@ final chatStoreProvider = Provider<Future<ChatStore>>((ref) {
   return store;
 });
 
+/// Whether the app is in the background (set by the background policy).
+final offScreenProvider = Provider<ValueNotifier<bool>>((ref) {
+  final off = ValueNotifier(false);
+  ref.onDispose(off.dispose);
+  return off;
+});
+
 final chatSyncHubProvider = Provider<ChatSyncHub>((ref) {
   final hub = ChatSyncHub(
     store: ref.watch(chatStoreProvider),
     linkOf: (c) => ref.read(linkProvider(c)),
     maxParked: ref.watch(memoryLimitsProvider).chats,
   );
-  ref.onDispose(() => unawaited(hub.dispose()));
+  final off = ref.watch(offScreenProvider);
+  void changed() => hub.background(off.value);
+  off.addListener(changed);
+  ref.onDispose(() {
+    off.removeListener(changed);
+    unawaited(hub.dispose());
+  });
   return hub;
 });
 

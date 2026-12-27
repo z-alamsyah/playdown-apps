@@ -5,12 +5,10 @@
 //
 //   * CPU / RAM rings ("10 cores · Normal", "25.0 / 32 GiB · Busy") + legend,
 //     from sys_sample every 2 s while the tab is on screen;
+//   * Top processes (meter_processes.dart), closed until tapped;
 //   * Claude limits (5-hour + Weekly bars, "resets in …" counting down) from
 //     `limits` (S-D11) else the terminals' status lines (`agent_meters`), the
-//     Codex line when the desktop reports it;
-//   * Top processes with the "CPU ▾" picker (CPU / RAM), long press → Stop
-//     (two steps, full access only, never Playdown itself), Force quit when
-//     a process did not quit when asked.
+//     Codex line when the desktop reports it.
 //
 // In mock mode (goldens) the providers return the design's numbers.
 //
@@ -30,6 +28,7 @@ import '../data/meter_actions.dart';
 import '../data/meter_engine.dart' show MeterError;
 import '../data/meter_providers.dart';
 import '../meter_texts.dart';
+import 'meter_processes.dart';
 import 'meter_widgets.dart';
 
 class ComputerMetersTab extends ConsumerStatefulWidget {
@@ -55,7 +54,6 @@ class _ComputerMetersTabState extends ConsumerState<ComputerMetersTab> with Mete
     }
     final live = ref.watch(metersLiveProvider);
     final limits = ref.watch(computerLimitsProvider(c.id));
-    final procs = ref.watch(computerProcessesProvider(c.id));
     final small = pcCss(PdText.small);
     // Measured: the 13.5px label rows are 17px tall in the reference.
     final line = PdText.body.copyWith(fontSize: PdFontSize.s13_5, height: 17 / 13.5);
@@ -82,6 +80,7 @@ class _ComputerMetersTabState extends ConsumerState<ComputerMetersTab> with Mete
               ],
             ],
           ),
+          MeterProcessesCard(computerId: c.id, computerName: c.name, canStop: canStop),
           PdMeterCard(
             title: Mock.claudeLimitsTitle,
             children: [
@@ -121,39 +120,6 @@ class _ComputerMetersTabState extends ConsumerState<ComputerMetersTab> with Mete
                   ],
                 ),
               ),
-            ],
-          ),
-          PdMeterCard(
-            title: Mock.topProcesses,
-            trailingWidget: Builder(
-              builder: (anchor) => MeterSortLabel(
-                by: procs.by,
-                onTap: live ? () => unawaited(showMeterSortMenu(anchor, ref, c.id, procs.by)) : null,
-              ),
-            ),
-            children: [
-              // Measured: the header line with "CPU ▾" is 1px taller here.
-              const SizedBox(height: 1),
-              if (procs.playdownClosed)
-                MeterNote(MeterTexts.playdownClosed(c.name), top: 0)
-              else if (!procs.supported)
-                const MeterNote(MeterTexts.macOsOnly, top: 0)
-              else if (procs.loading)
-                const MeterNote(MeterTexts.reading, top: 0)
-              else if (procs.rows.isEmpty)
-                const MeterNote(MeterTexts.noProcesses, top: 0),
-              for (var i = 0; i < procs.rows.length; i++)
-                MeterProcessRow(
-                  key: ValueKey(procs.rows[i].key),
-                  name: procs.rows[i].name,
-                  percent: procs.rows[i].percent,
-                  first: i == 0,
-                  onLongPress: canStop && procs.rows[i].stoppable
-                      ? () => unawaited(
-                          confirmStopProcess(context, ref, computer: c.id, row: procs.rows[i].row!, flash: flash),
-                        )
-                      : null,
-                ),
               if (flashText != null) MeterNote(flashText!),
             ],
           ),

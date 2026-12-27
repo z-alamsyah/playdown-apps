@@ -33,6 +33,7 @@ import 'package:go_router/go_router.dart';
 import '../../../data/models.dart' show GitMark;
 import '../../../data/offline/offline_store.dart';
 import '../../../data/providers.dart' show linkProvider, savedComputerProvider;
+import '../../composer/project_files.dart' show ProjectTree, readIndex;
 import '../../offline_copy/data/copy_store.dart' show KeptFolder, copyStoreProvider;
 import 'files_format.dart';
 import 'files_port.dart';
@@ -203,9 +204,22 @@ class FilesGitNotifier extends Notifier<GitView> {
     ref.listen(filesLinkStateProvider(project.computer), (prev, next) {
       if (next.online && prev?.online != true) unawaited(_load(port));
     });
-    scheduleMicrotask(() => unawaited(_load(port)));
+    scheduleMicrotask(() {
+      unawaited(_load(port));
+      unawaited(_showKept());
+    });
     return GitView(branch: port.branchOf(project.root));
   }
+
+  /// The marks this device has, until the computer's answer is there.
+  Future<void> _showKept() async {
+    if (!ref.mounted) return;
+    final kept = _gitOf((await ref.read(offlineStoreProvider).get(project.computer, OfflineKeys.git(trimSep(project.root))))?.value);
+    if (kept == null || !ref.mounted || _answered) return;
+    state = GitView(git: kept, branch: state.branch ?? kept.branch);
+  }
+
+  bool _answered = false;
 
   /// Asks for the marks again (pull to refresh, ⋮ Refresh).
   Future<void> refresh() => _load(ref.read(filesPortProvider(project.computer)));
@@ -217,6 +231,7 @@ class FilesGitNotifier extends Notifier<GitView> {
     final key = OfflineKeys.git(trimSep(project.root));
     final git = await port.gitStatus(project.root);
     if (!ref.mounted || seq != _seq) return;
+    _answered = true;
     if (git != null) {
       unawaited(store.put(project.computer, key, _gitJson(git)));
     } else if (!port.online) {
@@ -230,6 +245,13 @@ class FilesGitNotifier extends Notifier<GitView> {
     state = GitView(git: git, branch: git?.branch ?? port.branchOf(project.root));
   }
 }
+
+/// Keeps the marks of a project / the listing of a folder on this device.
+Future<void> keepGit(OfflineStore store, FilesRoot at, GitSnapshot git) =>
+    store.put(at.computer, OfflineKeys.git(trimSep(at.root)), _gitJson(git));
+
+Future<void> keepFolder(OfflineStore store, String computer, String dir, BrowserListing r) =>
+    store.put(computer, OfflineKeys.dir(trimSep(dir)), _folderJson(r));
 
 Object _gitJson(GitSnapshot g) => {
   'branch': g.branch,
@@ -315,8 +337,24 @@ class FilesFolderNotifier extends Notifier<BrowserFolder> {
     ref.listen(filesLinkStateProvider(at.computer), (prev, next) {
       if (next.online && prev?.online != true) unawaited(refresh());
     });
-    scheduleMicrotask(() => unawaited(refresh()));
+    scheduleMicrotask(() {
+      unawaited(refresh());
+      unawaited(_showKept());
+    });
     return const BrowserFolder(loading: true);
+  }
+
+  /// What this device has is shown until the computer's answer is there.
+  Future<void> _showKept() async {
+    if (!ref.mounted) return;
+    final BrowserFolder? was;
+    try {
+      was = await _kept(ref.read(offlineStoreProvider), OfflineKeys.dir(trimSep(at.dir)));
+    } catch (_) {
+      return;
+    }
+    if (was == null || !ref.mounted || state.loaded || !state.loading) return;
+    state = BrowserFolder(entries: was.entries, loaded: true, loading: true, truncated: was.truncated, at: was.at);
   }
 
   /// What this device has of the folder: the project's offline copy, where
@@ -324,7 +362,12 @@ class FilesFolderNotifier extends Notifier<BrowserFolder> {
   Future<BrowserFolder?> _kept(OfflineStore store, String key) async {
     final copy = await ref.read(copyStoreProvider)?.folderAt(at.computer, at.dir);
     if (copy?.at != null) return _copiedFolder(at.dir, copy!);
-    return _folderOf(await store.get(at.computer, key)) ?? (copy == null ? null : _copiedFolder(at.dir, copy));
+    final was = _folderOf(await store.get(at.computer, key));
+    if (was != null) return was;
+    if (copy != null) return _copiedFolder(at.dir, copy);
+    // Never listed: put together from the names of the project's files.
+    final names = await readIndex(store, at.project);
+    return names == null ? null : folderFromNames(names.$1, at.dir, names.$2);
   }
 
   /// Lists the folder again; the old entries stay until the answer, and while
@@ -359,6 +402,32 @@ class FilesFolderNotifier extends Notifier<BrowserFolder> {
       state = BrowserFolder(error: err.text);
     }
   }
+}
+
+/// Folder [dir] as the names of the project's files give it; null when no
+/// file is inside.
+BrowserFolder? folderFromNames(ProjectTree tree, String dir, DateTime at) {
+  final below = relativeTo(tree.root, dir);
+  final start = below.isEmpty ? '' : '$below/';
+  final dirs = <String>{};
+  final files = <BrowserEntry>[];
+  for (final f in tree.files) {
+    if (!f.rel.startsWith(start)) continue;
+    final rest = f.rel.substring(start.length);
+    final cut = rest.indexOf('/');
+    if (cut >= 0) {
+      dirs.add(rest.substring(0, cut));
+    } else {
+      files.add(BrowserEntry(name: rest, path: joinPath(dir, rest), isDir: false, size: f.size, modified: f.modified));
+    }
+  }
+  if (dirs.isEmpty && files.isEmpty) return null;
+  return BrowserFolder(
+    loaded: true,
+    truncated: tree.truncated,
+    at: at,
+    entries: sortEntries([for (final d in dirs) BrowserEntry(name: d, path: joinPath(dir, d), isDir: true), ...files]),
+  );
 }
 
 BrowserFolder _copiedFolder(String dir, KeptFolder c) => BrowserFolder(

@@ -364,8 +364,9 @@ class ChatStore {
   }
 
   /// Save what is known about the chat (only the given fields change).
-  void saveChat(String chat, {int? n, Json? meta, String? computer, String? rid}) {
-    final now = clock.now().millisecondsSinceEpoch;
+  /// A new one that was not [opened] goes first when room is needed.
+  void saveChat(String chat, {int? n, Json? meta, String? computer, String? rid, bool opened = true}) {
+    final now = opened ? clock.now().millisecondsSinceEpoch : 0;
     final metaText = meta == null ? null : jsonEncode(meta);
     _add((b) {
       b.rawInsert('INSERT OR IGNORE INTO chats(chat, updated) VALUES (?, ?)', [chat, now]);

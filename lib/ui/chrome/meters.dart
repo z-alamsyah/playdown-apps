@@ -13,6 +13,32 @@ import 'package:flutter/material.dart';
 import '../../app/theme/tokens.dart';
 import 'common.dart';
 
+/// From one reading to the next: short, and never empty in between.
+abstract final class PdMeterMotion {
+  static const duration = Duration(milliseconds: 80);
+}
+
+/// Moves a value and its colour to each new reading. The first one is drawn
+/// at once.
+class _Moving extends StatelessWidget {
+  const _Moving({required this.value, required this.color, required this.builder});
+
+  final double value;
+  final Color color;
+  final Widget Function(double value, Color color) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(end: value),
+        duration: PdMeterMotion.duration,
+        builder: (_, v, _) => TweenAnimationBuilder<Color?>(
+          tween: ColorTween(end: color),
+          duration: PdMeterMotion.duration,
+          builder: (_, c, _) => builder(v, c ?? color),
+        ),
+      );
+}
+
 /// `.prog`: 4px progress bar (--highest track, --primary fill).
 class PdProgressBar extends StatelessWidget {
   const PdProgressBar(this.value, {super.key, this.color = PdColors.primary});
@@ -99,13 +125,17 @@ class _Bar extends StatelessWidget {
           height: height,
           color: PdColors.highest,
           alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: value.clamp(0.0, 1.0),
-            heightFactor: 1,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(fillRadius),
+          child: _Moving(
+            value: value.clamp(0.0, 1.0).toDouble(),
+            color: color,
+            builder: (value, color) => FractionallySizedBox(
+              widthFactor: value,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(fillRadius),
+                ),
               ),
             ),
           ),
@@ -143,14 +173,17 @@ class PdRing extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(
-        painter: _RingPainter(
-          fraction: (percent / 100).clamp(0.0, 1.0).toDouble(),
-          stroke: stroke,
-          radius: 42 * size / 100,
-          color: color ?? pdMeterColor(percent),
-        ),
-        child: Center(
+      child: _Moving(
+        value: (percent / 100).clamp(0.0, 1.0).toDouble(),
+        color: color ?? pdMeterColor(percent),
+        builder: (fraction, color) => CustomPaint(
+          painter: _RingPainter(
+            fraction: fraction,
+            stroke: stroke,
+            radius: 42 * size / 100,
+            color: color,
+          ),
+          child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -159,6 +192,7 @@ class PdRing extends StatelessWidget {
               if (label != null) Text(label!, style: PdText.small),
             ],
           ),
+        ),
         ),
       ),
     );

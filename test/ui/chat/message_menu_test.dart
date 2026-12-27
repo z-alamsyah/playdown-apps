@@ -265,6 +265,7 @@ void main() {
       await _pump(t, turns: [_reply('a', long), _reply('b', long)], size: const Size(400, 600));
       final top = t.getTopLeft(find.byType(CustomScrollView)).dy;
       PinnedMessage pin() => t.widget(find.byType(PinnedMessage));
+      expect(PinnedMessage.oneLine(' first\n\nsecond  line '), 'first second line');
       // At the end: the message of the last turn.
       expect(pin().text, 'question of b');
       expect(pinTop(t), top);
