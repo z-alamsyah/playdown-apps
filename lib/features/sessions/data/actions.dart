@@ -28,6 +28,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../../../data/link/link.dart' show LinkError;
+import '../../../data/sync/chat_sync.dart' show newCid;
 import '../../../data/sync/models.dart' show Json;
 import 'format.dart';
 import 'history.dart';
@@ -79,6 +80,14 @@ class DirEntry {
   /// Entries inside a folder, when the desktop counts them.
   final int? items;
 }
+
+/// Why Playdown did not fork (`ui_ack.why`).
+String noForkText(Object? why) => switch (why) {
+  'unloaded' => "What came before this message isn't loaded on the computer. Fork from a later message.",
+  'empty' => 'Nothing was sent in this session yet, so there is nothing to fork.',
+  'gone' => 'This chat or message is no longer open on the computer.',
+  _ => "Couldn't fork from this message.",
+};
 
 /// The longest deny reason the desktop takes.
 const maxDenyMessage = 2000;
@@ -145,13 +154,16 @@ class SessionActions {
 
   /// A new chat that keeps what chat [row] had before the message of turn
   /// [turnKey] (desktop "Fork session from here"). Only when the chat's
-  /// `meta.fork` is true: an older Playdown would open an empty chat.
+  /// `meta.fork` is true: an older Playdown would open an empty chat. Throws
+  /// 'fork' with the reason when Playdown says that it does not.
   Future<SessionKey?> fork(String computer, {String? ws, required String row, required String turnKey}) {
     final link = _writable(computer);
+    final cid = newCid();
     return expectNew(
       computer,
       ws,
-      () => _send(link, {'op': 'ui_open', 'ws': ?ws, 'fork': {'id': row, 'k': turnKey}}),
+      () => _send(link, {'op': 'ui_open', 'ws': ?ws, 'cid': cid, 'fork': {'id': row, 'k': turnKey}}),
+      cid: cid,
     );
   }
 
@@ -161,8 +173,9 @@ class SessionActions {
   /// the computer's own words when it sent an `error` meanwhile, else null.
   ///
   /// An `error` does not end the wait: it names no op, so it can belong to
-  /// something else while the session still opens.
-  Future<SessionKey?> expectNew(String computer, String? ws, void Function() send) async {
+  /// something else while the session still opens. A `ui_ack` with [cid] does:
+  /// the computer says there will be none.
+  Future<SessionKey?> expectNew(String computer, String? ws, void Function() send, {String? cid}) async {
     bool inWs(LiveSession s) => ws == null || s.ws == ws;
     Set<String> ids(SessionsSnapshot snap) => {
       for (final s in snap.computer(computer)?.sessions ?? const <LiveSession>[])
@@ -187,6 +200,10 @@ class SessionActions {
       final m = ev['msg'];
       if (m is String && m.trim().isNotEmpty) said = m.trim();
     });
+    final offAck = link.on('ui_ack', (ev) {
+      if (cid == null || ev['cid'] != cid || ev['ok'] != false || c.isCompleted) return;
+      c.completeError(SessionActionError('fork', noForkText(ev['why'])));
+    });
     try {
       send();
       final now = fresh(snapshot());
@@ -201,6 +218,7 @@ class SessionActions {
       return null;
     } finally {
       offError();
+      offAck();
       // Not awaited: the answer is known, and a fake clock in tests must not
       // wait on the stream's cancel.
       unawaited(sub.cancel());

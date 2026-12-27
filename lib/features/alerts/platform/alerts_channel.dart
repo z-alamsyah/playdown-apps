@@ -10,7 +10,7 @@
 //
 // Dart → Android (arguments in a map):
 //   postAlert {key, kind, title, text, publicTitle, publicText, lockVisible,
-//              computer, ws, session, root, req}   (AlertPost.toArgs, W6-A)
+//              computer, ws, session, root, req, again?}  (AlertPost.toArgs, W6-A)
 //                          -> 'posted' | 'visible' | 'off' | 'bad'
 //   cancelAlert {key}      -> null
 //   cancelAllAlerts        -> null     (the "Watching" notification stays)

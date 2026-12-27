@@ -5,7 +5,7 @@
 // contract the alerts post through.
 //
 //   postAlert   {key, kind, title, text, publicTitle, publicText,
-//                lockVisible, computer, ws, session, root, req}
+//                lockVisible, computer, ws, session, root, req, again?}
 //               -> 'posted' | 'visible' | 'off' | 'bad' (W6-B; ignored here)
 //   cancelAlert {key}                                            -> null
 //

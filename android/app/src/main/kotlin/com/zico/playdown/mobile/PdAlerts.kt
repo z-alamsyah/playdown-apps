@@ -165,7 +165,9 @@ object PdAlerts {
             .setDeleteIntent(dismissed)
             .setGroup(GROUP_ALERTS)
             .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
+            // The same alert again stays silent; another request of a session
+            // that waits already is heard.
+            .setOnlyAlertOnce(a["again"] != true)
             .setShowWhen(true)
             .setWhen(now)
             .setCategory(if (finished) Notification.CATEGORY_STATUS else Notification.CATEGORY_MESSAGE)

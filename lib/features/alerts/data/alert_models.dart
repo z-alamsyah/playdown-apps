@@ -36,7 +36,12 @@ class Alert {
     this.project = '',
     this.root = '',
     this.row = const {},
+    this.again = false,
   });
+
+  /// The session was waiting already, for another request: the alert that is
+  /// out for it is replaced, and heard again.
+  final bool again;
 
   final AlertKind kind;
   final String computer;
@@ -234,7 +239,11 @@ class AlertPost {
     required this.session,
     this.root = '',
     this.req = '',
+    this.again = false,
   });
+
+  /// Heard again although a notification with this [key] is out.
+  final bool again;
 
   /// `"{computer}/{session}"`.
   final String key;
@@ -272,6 +281,7 @@ class AlertPost {
     'session': session,
     'root': root,
     'req': req,
+    if (again) 'again': true,
   };
 
   @override

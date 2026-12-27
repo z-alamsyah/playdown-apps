@@ -284,7 +284,7 @@ class AlertCenter {
           u.req = r;
           // Posted while the request was still read: replace it (same key)
           // with the text and Allow / Deny.
-          if (u.posted) await _post(w, a, computerName, r);
+          if (u.posted) await _post(w, a, computerName, r, again: false);
         }
       }
       return;
@@ -295,13 +295,14 @@ class AlertCenter {
     await _post(w, a, computerName, req);
   }
 
-  Future<void> _post(_Watch w, Alert a, String computerName, PendingRequest? req) async {
+  Future<void> _post(_Watch w, Alert a, String computerName, PendingRequest? req, {bool? again}) async {
     final post = composePost(
       computerName: computerName,
       a: a,
       req: req,
       lockVisible: lockVisible(),
       canAct: !w.link.status.viewOnly,
+      again: again,
     );
     _posts.add(post);
     await poster.post(post);

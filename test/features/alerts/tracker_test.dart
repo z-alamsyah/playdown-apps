@@ -205,6 +205,35 @@ void main() {
       expect([for (final a in b.alerts) (a.session, a.kind)], [('a', AlertKind.finished)]);
     });
 
+    test('another request of a session that still waits alerts again', () {
+      Map<String, Object?> asks(String st, [String? r]) => {
+        'sessions': [
+          {'id': 'a', 'status': st, 'ws': 'main', if (r != null) 'pv': {'r': r, 'n': 'Bash'}},
+        ],
+      };
+      final tr = tracker();
+      tr.sessions(asks('working'), t(1), p);
+      expect(tr.sessions(asks('blocked', 'p1'), t(2), p).alerts.single.again, isFalse);
+      expect(tr.sessions(asks('blocked', 'p1'), t(3), p).alerts, isEmpty, reason: 'the same one');
+      // Within the cooldown, and with nothing taken back in between.
+      final b = tr.sessions(asks('blocked', 'p2'), t(4), p);
+      expect(b.alerts.single.again, isTrue);
+      expect(b.withdrawn, isEmpty);
+      expect(tr.sessions(asks('blocked', 'p2'), t(5), p).alerts, isEmpty);
+      // Answered, and soon after it asks for something else.
+      tr.sessions(asks('working'), t(6), p);
+      expect(tr.sessions(asks('blocked', 'p3'), t(7), p).alerts.single.again, isFalse);
+      tr.sessions(asks('working'), t(8), p);
+      expect(tr.sessions(asks('blocked', 'p3'), t(9), p).alerts, isEmpty, reason: 'the cooldown holds for the same request');
+      // Not said at first: no second alert once it is.
+      tr.sessions(asks('working'), t(60), p);
+      expect(tr.sessions(asks('blocked'), t(61), p).alerts, hasLength(1));
+      expect(tr.sessions(asks('blocked', 'p4'), t(62), p).alerts, isEmpty);
+      // The first was answered while the connection was lost.
+      tr.dropped();
+      expect(tr.sessions(asks('blocked', 'p5'), t(63), p).alerts, hasLength(1));
+    });
+
     test('a dropped alert (closed by hand) is not withdrawn', () {
       final tr = tracker();
       tr.sessions(ev([('a', 'working', 'main')]), t(1), p);

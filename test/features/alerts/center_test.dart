@@ -286,6 +286,24 @@ void main() {
     expect(r.poster.posts.last.key, 'c1/t1');
   });
 
+  testWidgets('background: the next request of a waiting chat replaces the notification, and is heard', (t) async {
+    final r = Rig(foreground: false);
+    await r.connect(t, ['c1']);
+    for (final (req, cmd) in [('q1', 'pnpm test'), ('q2', 'git push')]) {
+      r.link('c1').sessions([
+        row('t1', 'working'),
+        row('t2', 'working'),
+        row('u1', 'blocked', chat: true, pv: {'r': req, 'n': 'Bash', 'cmd': cmd}),
+      ]);
+      await settle(t);
+    }
+    expect([for (final p in r.poster.posts) (p.key, p.req, p.text, p.toArgs()['again'])], [
+      ('c1/u1', 'q1', 'Bash: pnpm test', null),
+      ('c1/u1', 'q2', 'Bash: git push', true),
+    ]);
+    expect(r.poster.cancels, isEmpty);
+  });
+
   testWidgets('reconnect on screen: alerts after a short loss, not for what the opened app shows anyway', (t) async {
     final r = Rig();
     await r.connect(t, ['c1']);

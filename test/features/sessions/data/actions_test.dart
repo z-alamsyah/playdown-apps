@@ -92,6 +92,27 @@ void main() {
     expect(a.handlers('error'), 0);
   });
 
+  test('fork: the new session, or at once the reason why there is none', () async {
+    desktopOpens('c7', chat: true);
+    expect(await actions.fork('A', ws: 'main', row: 'c1', turnKey: 'k3'), const SessionKey('A', 'c7'));
+    final op = a.ops('ui_open').single;
+    expect(op['fork'], {'id': 'c1', 'k': 'k3'});
+    expect(op['cid'], isA<String>());
+
+    a.onSend = (_) {
+      // Another message's answer is not this one's.
+      a.deliver({'ev': 'ui_ack', 'id': 'c1', 'cid': 'other', 'ok': false, 'why': 'busy'});
+      a.deliver({'ev': 'ui_ack', 'id': 'c1', 'cid': a.ops('ui_open').last['cid'], 'ok': false, 'why': 'unloaded'});
+    };
+    final clock = Stopwatch()..start();
+    await expectLater(
+      actions.fork('A', ws: 'main', row: 'c1', turnKey: 'k1'),
+      throwsA(isA<SessionActionError>().having((e) => e.code, 'code', 'fork').having((e) => e.text, 'text', noForkText('unloaded'))),
+    );
+    expect(clock.elapsed, lessThan(actions.expectWait));
+    expect(a.handlers('ui_ack'), 0);
+  });
+
   test('expectNew: the connection is lost while waiting: offline', () async {
     a.onSend = (_) => a.down();
     await expectLater(actions.newChat('A', ws: 'main'), throwsA(SessionActionError.offline));

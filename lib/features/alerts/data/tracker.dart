@@ -12,9 +12,10 @@
 //  - Off screen the companion leaves out lists that change no alert (proto
 //    12); `was` in a list says what a session did just before.
 //  - After that: any → `blocked` is "needs you"; only `working` → `done` is
-//    "finished".
+//    "finished". A session that still waits, but for another request (`pv.r`:
+//    the first of several was answered), is "needs you" again.
 //  - The same session does not alert twice within [AlertTracker.cooldown]
-//    (30 s).
+//    (30 s), unless it is for another request.
 //  - Muted projects (computer + root) and muted sessions are skipped; the
 //    Needs you / Finished toggles apply.
 //
@@ -39,6 +40,10 @@ class AlertTracker {
 
   // Status of every listed row in the last list.
   Map<String, String> _seen = {};
+  // The request each waiting row waits for ('' = not said).
+  Map<String, String> _reqs = {};
+  // The request each row last alerted for.
+  final Map<String, String> _alertReq = {};
   // When each row last alerted.
   final Map<String, DateTime> _lastAlert = {};
   // Row ids with a "needs you" alert out (to withdraw).
@@ -71,6 +76,8 @@ class AlertTracker {
   /// Alerts already out are kept, so that list can withdraw them.
   void reset() {
     _seen = {};
+    _reqs = {};
+    _alertReq.clear();
     _lastAlert.clear();
     _baseline = false;
     _gap = false;
@@ -108,6 +115,7 @@ class AlertTracker {
     final was = ev['was'];
     final out = <Alert>[];
     final next = <String, String>{};
+    final reqs = <String, String>{};
     final rows = <String, Map<String, Object?>>{};
     for (final x in list) {
       if (x is! Map) continue;
@@ -118,9 +126,14 @@ class AlertTracker {
       final before = was is Map && was[id] is String ? was[id] as String : _seen[id];
       next[id] = st;
       rows[id] = row;
+      final pv = row['pv'];
+      final req = st == 'blocked' && pv is Map ? _s(pv, 'r') : '';
+      if (st == 'blocked') reqs[id] = req;
+      final reqBefore = _reqs[id] ?? '';
+      final another = before == 'blocked' && req.isNotEmpty && reqBefore.isNotEmpty && req != reqBefore;
       if (!_baseline && !gap) continue;
       final AlertKind kind;
-      if (st == 'blocked' && before != 'blocked') {
+      if (st == 'blocked' && (before != 'blocked' || another)) {
         kind = AlertKind.needsYou;
       } else if (st == 'done' && (before == 'working' || gap && before != null && before != 'done')) {
         // Across a gap: the work itself may have gone by unseen.
@@ -135,8 +148,11 @@ class AlertTracker {
       if (root.isNotEmpty && p.projectMuted(root)) continue;
       if (p.sessionMuted(id)) continue;
       final last = _lastAlert[id];
-      if (!gap && last != null && now.difference(last) < cooldown) continue;
+      final lastReq = _alertReq[id] ?? '';
+      final newReq = req.isNotEmpty && lastReq.isNotEmpty && req != lastReq;
+      if (!gap && !newReq && last != null && now.difference(last) < cooldown) continue;
       _lastAlert[id] = now;
+      if (kind == AlertKind.needsYou) _alertReq[id] = req;
       out.add(
         Alert(
           kind: kind,
@@ -148,6 +164,7 @@ class AlertTracker {
           project: project,
           root: root,
           row: row,
+          again: another,
         ),
       );
     }
@@ -161,9 +178,11 @@ class AlertTracker {
       if (a.kind == AlertKind.needsYou) _alerted.add(a.session);
     }
     _seen = next;
+    _reqs = reqs;
     _baseline = true;
     _gap = false;
     _lastAlert.removeWhere((k, _) => !_seen.containsKey(k));
+    _alertReq.removeWhere((k, _) => !_seen.containsKey(k));
     return AlertBatch(alerts: List.unmodifiable(out), withdrawn: List.unmodifiable(withdrawn));
   }
 

@@ -32,6 +32,7 @@ AlertPost composePost({
   PendingRequest? req,
   required bool lockVisible,
   required bool canAct,
+  bool? again,
 }) {
   final place = a.project.isEmpty ? computerName : '${a.project} · $computerName';
   final simple = simpleRequest(req);
@@ -58,6 +59,7 @@ AlertPost composePost({
     session: a.session,
     root: a.root,
     req: (canAct && a.kind == AlertKind.needsYou && simple != null) ? simple.req : '',
+    again: again ?? a.again,
   );
 }
 
