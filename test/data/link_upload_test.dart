@@ -120,6 +120,54 @@ void main() {
     expect(link.online, isTrue);
   });
 
+  test('proto 12: off screen is said too, and that it is over', () async {
+    await up(12);
+    hub.paused(keep: {'a'});
+    expect(server.of('a')!.sent.last, '{"op":"ping","every":120,"quiet":true}');
+    // Also on a new connection.
+    server.of('a')!.onClosed();
+    clock.advance(const Duration(seconds: 2));
+    await settle();
+    server.of('a')!.say({'ev': 'hello', 'proto': 12});
+    expect(server.of('a')!.sent.last, '{"op":"ping","every":120,"quiet":true}');
+    hub.resumed();
+    expect(server.of('a')!.sent.last, '{"op":"ping","every":15}');
+  });
+
+  test('back in the background, greeted at once: how often it asks is still said', () async {
+    await up(12);
+    hub.paused(keep: {'a'});
+    server.greeting = {'ev': 'hello', 'proto': 12};
+    server.of('a')!.onClosed();
+    clock.advance(const Duration(seconds: 2));
+    await settle();
+    expect(server.opened('a'), 2);
+    expect(server.of('a')!.sent, ['{"op":"sessions"}', '{"op":"ping","every":120,"quiet":true}']);
+  });
+
+  test('a computer that is off: tried once a minute off screen, at once in front', () async {
+    await up(12);
+    Future<int> tries(Duration d) async {
+      final before = server.attempts;
+      for (var i = 0; i < d.inSeconds; i++) {
+        clock.advance(const Duration(seconds: 1));
+        await settle();
+      }
+      return server.attempts - before;
+    }
+
+    hub.paused(keep: {'a'});
+    server.dead.add('a');
+    server.of('a')!.onClosed();
+    await tries(const Duration(minutes: 3));
+    expect(await tries(const Duration(minutes: 10)), inInclusiveRange(9, 10));
+    final before = server.attempts;
+    hub.resumed();
+    await settle();
+    expect(server.attempts, before + 1);
+    expect(await tries(const Duration(minutes: 2)), greaterThanOrEqualTo(11));
+  });
+
   test('silent in the background: noticed after a while', () async {
     await up(11);
     hub.paused(keep: {'a'});

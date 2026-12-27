@@ -108,6 +108,7 @@ class FakeServer {
   final Set<String> dead = {};
   final Map<String, Completer<void>> hold = {};
   int attempts = 0;
+  Map<String, Object?>? greeting;
 
   Future<LinkSocket> open(
     LinkTarget t,
@@ -124,6 +125,9 @@ class FakeServer {
     if (dead.contains(key)) throw const LinkError('could not connect');
     final s = FakeSock(key, onText, onClosed);
     socks.add(s);
+    // A real computer's hello can be here before the socket is handed over.
+    final hello = greeting;
+    if (hello != null) s.say(hello);
     return s;
   }
 

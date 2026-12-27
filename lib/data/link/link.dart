@@ -530,6 +530,11 @@ class PdLink implements ChatLink {
   static const backoffMin = Duration(seconds: 1);
   static const backoffMax = Duration(seconds: 10);
 
+  /// Off screen a computer that is off or asleep is tried this seldom: every
+  /// try keeps the phone's radio on for seconds. Back in front it is tried
+  /// at once.
+  static const quietBackoffMax = Duration(seconds: 60);
+
   /// An address that is silent this long gets company: the next one is tried
   /// too. (One that is gone, like the Wi-Fi address while away from home,
   /// takes the whole [connectTimeout] to fail.)
@@ -758,7 +763,11 @@ class PdLink implements ChatLink {
 
   Duration get _every => !_quiet ? pingEvery : (proto >= 11 ? quietEvery : quietEveryOld);
 
-  String get _pingText => proto >= 11 ? '{"op":"ping","every":${_every.inSeconds}}' : '{"op":"ping"}';
+  /// From proto 12 on it also says that the app is off screen: session lists
+  /// then come only when one makes or ends an alert, the rest once it is back.
+  String get _pingText => proto >= 11
+      ? '{"op":"ping","every":${_every.inSeconds}${_quiet && proto >= 12 ? ',"quiet":true' : ''}}'
+      : '{"op":"ping"}';
 
   /// The app went to the background: no pings, and the socket closes after
   /// [backgroundGrace] unless the app is back first.
@@ -881,6 +890,9 @@ class PdLink implements ChatLink {
       _notice(LinkOnline(id, at: now, addr: a.addr, kind: a.kind));
       if (!_background) _startHeartbeat();
       sock.send('{"op":"sessions"}');
+      // The hello can be here before the socket is ours: what it asks for in
+      // the background (see 'hello') is said now.
+      if (_quiet && _status.hello != null) sock.send(_pingText);
       _emit({'ev': 'open'});
       return;
     }
@@ -1147,7 +1159,8 @@ class PdLink implements ChatLink {
     if (_background || !_wanted) return;
     final d = _backoff;
     final next = _backoff * 2;
-    _backoff = next > backoffMax ? backoffMax : next;
+    final most = _quiet ? quietBackoffMax : backoffMax;
+    _backoff = next > most ? most : next;
     _reconnect = clock.timer(d + Duration(milliseconds: _random.nextInt(250)), () => unawaited(_open()));
   }
 

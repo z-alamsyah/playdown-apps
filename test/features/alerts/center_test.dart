@@ -261,7 +261,7 @@ void main() {
     expect(r.center.answer(computer: 'c1', session: 'u1', req: 'q8', act: 'allow'), isFalse);
   });
 
-  testWidgets('reconnect: the first list is a baseline; what was answered meanwhile is withdrawn', (t) async {
+  testWidgets('reconnect in the background: what began to wait or finished meanwhile is posted, what was answered is withdrawn', (t) async {
     final r = Rig(foreground: false);
     await r.connect(t, ['c1']);
     r.link('c1').sessions([row('t1', 'blocked'), row('t2', 'blocked'), row('u1', 'working', chat: true)]);
@@ -270,10 +270,52 @@ void main() {
     r.link('c1').down();
     await settle(t);
     r.link('c1').up();
+    r.link('c1').deliver({'ev': 'hello', 'proto': 12, 'playdown': true});
     r.link('c1').sessions([row('t1', 'working'), row('t2', 'blocked'), row('u1', 'blocked', chat: true)]);
     await settle(t);
-    expect(r.poster.posts, hasLength(2), reason: 'u1 blocked while away: baseline, no alert');
+    expect(r.poster.posts, hasLength(3), reason: 'u1 began to wait while away; t2 waited before and is not said twice');
+    expect(r.poster.posts.last.key, 'c1/u1');
     expect(r.poster.cancels, ['c1/t1']);
+    // The connection is lost again, and t1 finishes.
+    r.link('c1').down();
+    await settle(t);
+    r.link('c1').up();
+    r.link('c1').sessions([row('t1', 'done'), row('t2', 'blocked'), row('u1', 'blocked', chat: true)]);
+    await settle(t);
+    expect(r.poster.posts, hasLength(4));
+    expect(r.poster.posts.last.key, 'c1/t1');
+  });
+
+  testWidgets('reconnect on screen: alerts after a short loss, not for what the opened app shows anyway', (t) async {
+    final r = Rig();
+    await r.connect(t, ['c1']);
+    r.link('c1').down();
+    await settle(t);
+    r.link('c1').up();
+    r.link('c1').sessions([row('t1', 'blocked'), row('t2', 'working'), row('u1', 'working', chat: true)]);
+    await settle(t);
+    expect(r.titles, ['Terminal 1 needs you']);
+    // Lost while in the background, back once the app was opened.
+    r.center.setForeground(false);
+    r.link('c1').down();
+    await settle(t);
+    r.center.setForeground(true);
+    r.link('c1').up();
+    r.link('c1').sessions([row('t1', 'blocked'), row('t2', 'blocked'), row('u1', 'working', chat: true)]);
+    await settle(t);
+    expect(r.titles, ['Terminal 1 needs you']);
+  });
+
+  testWidgets('reconnect while Playdown is not running: a baseline', (t) async {
+    final r = Rig(foreground: false);
+    await r.connect(t, ['c1']);
+    r.link('c1').down();
+    await settle(t);
+    r.link('c1').up();
+    r.link('c1').deliver({'ev': 'hello', 'proto': 12, 'playdown': false});
+    r.link('c1').sessions([row('t1', 'blocked')]);
+    await settle(t);
+    expect(r.poster.posts, isEmpty);
   });
 
   testWidgets('Playdown quits (S-C4): a new baseline when it is back', (t) async {

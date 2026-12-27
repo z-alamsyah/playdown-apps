@@ -177,6 +177,34 @@ void main() {
       expect(tr.sessions(ev([('a', 'blocked', 'main')]), t(4), p).alerts, hasLength(1));
     });
 
+    test('dropped: the next list alerts for what happened meanwhile', () {
+      final tr = tracker();
+      tr.dropped();
+      expect(tr.sessions(ev([('a', 'blocked', 'main')]), t(1), p).alerts, isEmpty, reason: 'nothing known before');
+      tr.sessions(ev([('a', 'blocked', 'main'), ('b', 'idle', 'main'), ('c', 'done', 'main'), ('d', 'working', 'main')]), t(2), p);
+      tr.dropped();
+      final b = tr.sessions(
+        ev([('a', 'blocked', 'main'), ('b', 'done', 'main'), ('c', 'done', 'main'), ('d', 'blocked', 'main'), ('e', 'blocked', 'main'), ('f', 'done', 'main')]),
+        t(3),
+        p,
+      );
+      expect([for (final a in b.alerts) (a.session, a.kind)], [
+        ('b', AlertKind.finished),
+        ('d', AlertKind.needsYou),
+        ('e', AlertKind.needsYou),
+      ]);
+      tr.dropped();
+      expect(tr.sessions(ev([('b', 'blocked', 'main')]), t(90), p, catchUp: false).alerts, isEmpty);
+    });
+
+    test('was: finished, though the work was never listed (companion proto 12, off screen)', () {
+      final tr = tracker();
+      tr.sessions(ev([('a', 'idle', 'main'), ('b', 'idle', 'main')]), t(1), p);
+      final list = ev([('a', 'done', 'main'), ('b', 'done', 'main')]);
+      final b = tr.sessions({...list, 'was': {'a': 'working'}}, t(2), p);
+      expect([for (final a in b.alerts) (a.session, a.kind)], [('a', AlertKind.finished)]);
+    });
+
     test('a dropped alert (closed by hand) is not withdrawn', () {
       final tr = tracker();
       tr.sessions(ev([('a', 'working', 'main')]), t(1), p);

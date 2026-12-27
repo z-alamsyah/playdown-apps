@@ -3,9 +3,14 @@
 // `sessions` / `workspaces` events the computer sends, so it is tested
 // without sockets.
 //
-//  - The first `sessions` list after each connect is a baseline and never
-//    alerts (a session that was already waiting before the phone looked is
-//    old news). Call [AlertTracker.reset] when the connection drops.
+//  - The first `sessions` list is a baseline and never alerts (a session
+//    that was already waiting before the phone looked is old news). Also
+//    after [AlertTracker.reset] (Playdown quit).
+//  - After a lost connection ([AlertTracker.dropped]) the first list is
+//    compared with the last one before it, so what began to wait or finished
+//    meanwhile still alerts (`catchUp`).
+//  - Off screen the companion leaves out lists that change no alert (proto
+//    12); `was` in a list says what a session did just before.
 //  - After that: any → `blocked` is "needs you"; only `working` → `done` is
 //    "finished".
 //  - The same session does not alert twice within [AlertTracker.cooldown]
@@ -39,6 +44,8 @@ class AlertTracker {
   // Row ids with a "needs you" alert out (to withdraw).
   final Set<String> _alerted = {};
   bool _baseline = false;
+  // The connection was lost: [_seen] is from before.
+  bool _gap = false;
   // ws → (root, name)
   Map<String, (String, String)> _roots = {};
 
@@ -54,12 +61,19 @@ class AlertTracker {
   /// The folder (root, name) of window [ws]; null when not listed.
   (String, String)? folderOf(String ws) => _roots[ws];
 
-  /// The connection dropped (or Playdown quit): the next list is a baseline.
+  /// The connection was lost: the next list says what happened meanwhile.
+  void dropped() {
+    if (_baseline) _gap = true;
+    _baseline = false;
+  }
+
+  /// Playdown quit: the next list is a baseline.
   /// Alerts already out are kept, so that list can withdraw them.
   void reset() {
     _seen = {};
     _lastAlert.clear();
     _baseline = false;
+    _gap = false;
   }
 
   /// Forget everything, alerts out included (the computer was forgotten).
@@ -85,10 +99,13 @@ class AlertTracker {
   }
 
   /// `{ev:"sessions", sessions:[{id, label, title?, custom?, status, kind?,
-  /// ws?, pv?}]}` at [now].
-  AlertBatch sessions(Map<String, Object?> ev, DateTime now, AlertPrefs p) {
+  /// ws?, pv?}]}` at [now]. [catchUp]: the first list after a lost connection
+  /// alerts for what happened meanwhile (else it is a baseline).
+  AlertBatch sessions(Map<String, Object?> ev, DateTime now, AlertPrefs p, {bool catchUp = true}) {
     final list = ev['sessions'];
     if (list is! List) return AlertBatch.empty;
+    final gap = _gap && catchUp;
+    final was = ev['was'];
     final out = <Alert>[];
     final next = <String, String>{};
     final rows = <String, Map<String, Object?>>{};
@@ -98,14 +115,15 @@ class AlertTracker {
       final id = _s(row, 'id');
       if (id.isEmpty || next.containsKey(id)) continue;
       final st = _s(row, 'status');
-      final before = _seen[id];
+      final before = was is Map && was[id] is String ? was[id] as String : _seen[id];
       next[id] = st;
       rows[id] = row;
-      if (!_baseline) continue;
+      if (!_baseline && !gap) continue;
       final AlertKind kind;
       if (st == 'blocked' && before != 'blocked') {
         kind = AlertKind.needsYou;
-      } else if (before == 'working' && st == 'done') {
+      } else if (st == 'done' && (before == 'working' || gap && before != null && before != 'done')) {
+        // Across a gap: the work itself may have gone by unseen.
         kind = AlertKind.finished;
       } else {
         continue;
@@ -117,7 +135,7 @@ class AlertTracker {
       if (root.isNotEmpty && p.projectMuted(root)) continue;
       if (p.sessionMuted(id)) continue;
       final last = _lastAlert[id];
-      if (last != null && now.difference(last) < cooldown) continue;
+      if (!gap && last != null && now.difference(last) < cooldown) continue;
       _lastAlert[id] = now;
       out.add(
         Alert(
@@ -144,6 +162,7 @@ class AlertTracker {
     }
     _seen = next;
     _baseline = true;
+    _gap = false;
     _lastAlert.removeWhere((k, _) => !_seen.containsKey(k));
     return AlertBatch(alerts: List.unmodifiable(out), withdrawn: List.unmodifiable(withdrawn));
   }

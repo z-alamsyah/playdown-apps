@@ -18,8 +18,10 @@
 //    notification (the banner closes); back to active, the user sees them
 //    (W6V-2).
 //
-// The first `sessions` list after each connect is a baseline (no alerts);
-// a drop (link down, Playdown quit) starts a new baseline.
+// The first `sessions` list is a baseline (no alerts), and again after
+// Playdown quit. After a lost connection the first list alerts for what
+// happened meanwhile, unless the app was opened since: the lists on screen
+// show it then.
 //
 // Owner: W6-A (alerts + banners).
 
@@ -424,15 +426,15 @@ class _Watch {
     _subs.add(
       link.statusChanges.listen((LinkStatus s) {
         final up = s.state == LinkState.up;
-        if (_wasUp && !up) tracker.reset();
+        if (_wasUp && !up) _dropped();
         _wasUp = up;
       }),
     );
     _offs.add(
       link.on('hello', (ev) {
         if (ev['app'] is String) return; // Playdown's own greeting relayed
-        // A new connection's greeting: its lists follow (a new baseline).
-        tracker.reset();
+        // A new connection's greeting: its lists follow.
+        ev['playdown'] == false ? tracker.reset() : _dropped();
       }),
     );
     _offs.add(
@@ -441,7 +443,12 @@ class _Watch {
       }),
     );
     _offs.add(link.on('workspaces', tracker.workspaces));
-    _offs.add(link.on('sessions', (ev) => center._onBatch(this, tracker.sessions(ev, center.clock.now(), center.prefsOf(id)))));
+    _offs.add(
+      link.on('sessions', (ev) {
+        final catchUp = !center._foreground || _droppedOnScreen;
+        center._onBatch(this, tracker.sessions(ev, center.clock.now(), center.prefsOf(id), catchUp: catchUp));
+      }),
+    );
     // Watched late (the link was already up with lists): what it lists now
     // is the baseline, so the next change is seen as a change.
     final st = link.status;
@@ -462,6 +469,12 @@ class _Watch {
   final List<StreamSubscription<Object?>> _subs = [];
   final List<void Function()> _offs = [];
   bool _wasUp = false;
+  bool _droppedOnScreen = false;
+
+  void _dropped() {
+    if (tracker.baselined) _droppedOnScreen = center._foreground;
+    tracker.dropped();
+  }
 
   void cancel() {
     for (final s in _subs) {
