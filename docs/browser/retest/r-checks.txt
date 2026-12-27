@@ -1,0 +1,26 @@
+# debug build
+Running Gradle task 'assembleDebug'...                             10.6s
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+
+# flutter analyze
+No issues found! (ran in 7.1s)
+
+# flutter test
+01:52 +1574 ~10: All tests passed!
+
+# tool/compare_all.sh: identical to docs/browser/merge/compare_all.txt (diff empty)
+
+# release: flutter build apk --release --target-platform android-arm64 (no split)
+✓ Built build/app/outputs/flutter-apk/app-release.apk (30.4MB)
+package: name='com.zico.playdown.mobile' versionCode='1001000' versionName='1.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+native-code: 'arm64-v8a'
+ 10945424  01-01-1981 01:01   lib/arm64-v8a/libapp.so
+  4946720  01-01-1981 01:01   lib/arm64-v8a/libbarhopper_v3.so
+   131976  01-01-1981 01:01   lib/arm64-v8a/libdartjni.so
+ 11581856  01-01-1981 01:01   lib/arm64-v8a/libflutter.so
+    32528  01-01-1981 01:01   lib/arm64-v8a/libimage_processing_util_jni.so
+     4896  01-01-1981 01:01   lib/arm64-v8a/libsurface_util_jni.so
+apksigner: V2 Signer CN=Playdown, SHA-256 e454d730...6f74 (= Tauri key)
+
+# emulators: Android System WebView 124.0.6367.219 on both (no DELETE_BROWSING_DATA, needs 133+)
+# token scan: run token + 2 device keys: 0 hits in both logcats, fake/companion/pair/site logs; 0 FATAL / E/flutter / ANR

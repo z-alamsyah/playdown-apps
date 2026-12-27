@@ -1,0 +1,34 @@
+# flutter build apk --release --target-platform android-arm64 (no --split-per-abi)
+✓ Built build/app/outputs/flutter-apk/app-release.apk (39.8MB)
+package: name='com.zico.playdown.mobile' versionCode='1001000' versionName='1.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+native-code: native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'
+
+# apksigner verify --print-certs (Homebrew openjdk@17 as JAVA_HOME)
+Verified using v2 scheme: true; v3: false (Gradle signing; the 1002036 release was signed by hand with v2 + v3)
+V2 Signer: certificate DN: CN=Playdown
+V2 Signer: certificate SHA-256 digest: e454d730722bf7b1fec6480b126aa61a6523fe74fe8f2ae6b9f5d82bef1e6f74 (= Tauri 1.0.0 key)
+(no 'release key not found' warning in the build log)
+
+# native libs in the APK
+10879888 lib/arm64-v8a/libapp.so
+4946720 lib/arm64-v8a/libbarhopper_v3.so
+131976 lib/arm64-v8a/libdartjni.so
+11581856 lib/arm64-v8a/libflutter.so
+32528 lib/arm64-v8a/libimage_processing_util_jni.so
+4896 lib/arm64-v8a/libsurface_util_jni.so
+3244440 lib/armeabi-v7a/libbarhopper_v3.so
+82076 lib/armeabi-v7a/libdartjni.so
+24448 lib/armeabi-v7a/libimage_processing_util_jni.so
+3460 lib/armeabi-v7a/libsurface_util_jni.so
+5909280 lib/x86_64/libbarhopper_v3.so
+117288 lib/x86_64/libdartjni.so
+49416 lib/x86_64/libimage_processing_util_jni.so
+4912 lib/x86_64/libsurface_util_jni.so
+
+NOTE: armeabi-v7a and x86_64 folders carry plugin libs only (barhopper/ML Kit, dartjni, camera utils) and no libflutter.so / libapp.so.
+
+# downgrade check on emulator-5554 (installed release before):
+    versionCode=1002036 minSdk=24 targetSdk=36
+# adb install -r (no -d) of the new 1001000 release:
+Failure [INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 1001000 is older than current 1002036] (expected, D-11 note; nothing changed)
+    versionCode=1002036 minSdk=24 targetSdk=36

@@ -1,0 +1,63 @@
+BEFORE (Tauri 1.0.0, paired), both emulators:
+  data root: app_textures app_webview(4.4M) cache code_cache computers.json files shared_prefs
+  shared_prefs: AwOriginVisitLoggerPrefs.xml WebViewChromiumPrefs.xml
+
+AFTER (adb install -r of release 1000035, first start):
+== emulator-5554
+/data/data/com.zico.playdown.mobile:  /data/data/com.zico.playdown.mobile:
+total  76
+drwx------ 4096 .
+drwxrwx--x 16384 ..
+drwxrwx--x 4096 app_flutter
+drwxrwx--x 4096 app_textures
+drwxrws--x 4096 cache
+drwxrws--x 4096 code_cache
+drwxrwx--x 4096 files
+drwxrwx--x 4096 shared_prefs
+  
+/data/data/com.zico.playdown.mobile/files:  /data/data/com.zico.playdown.mobile/files:
+total  88
+drwxrwx--x 4096 .
+drwx------ 4096 ..
+-rw------- 459 computers.json
+-rw------- 16384 playdown_drafts.db
+-rw------- 0 playdown_drafts.db-journal
+-rw------- 16384 playdown_prefs.db
+-rw------- 0 playdown_prefs.db-journal
+-rw------- 24 profileInstalled
+-rw------- 8 profileinstaller_profileWrittenFor_lastUpdateTime.dat
+  
+/data/data/com.zico.playdown.mobile/shared_prefs:  /data/data/com.zico.playdown.mobile/shared_prefs:
+total  16
+drwxrwx--x 4096 .
+drwx------ 4096 ..
+sealed lines: 1
+== emulator-5556
+/data/data/com.zico.playdown.mobile:  /data/data/com.zico.playdown.mobile:
+total  76
+drwx------ 4096 .
+drwxrwx--x 16384 ..
+drwxrwx--x 4096 app_flutter
+drwxrwx--x 4096 app_textures
+drwxrws--x 4096 cache
+drwxrws--x 4096 code_cache
+drwxrwx--x 4096 files
+drwxrwx--x 4096 shared_prefs
+  
+/data/data/com.zico.playdown.mobile/files:  /data/data/com.zico.playdown.mobile/files:
+total  88
+drwxrwx--x 4096 .
+drwx------ 4096 ..
+-rw------- 459 computers.json
+-rw------- 16384 playdown_drafts.db
+-rw------- 0 playdown_drafts.db-journal
+-rw------- 16384 playdown_prefs.db
+-rw------- 0 playdown_prefs.db-journal
+-rw------- 24 profileInstalled
+-rw------- 8 profileinstaller_profileWrittenFor_lastUpdateTime.dat
+  
+/data/data/com.zico.playdown.mobile/shared_prefs:  /data/data/com.zico.playdown.mobile/shared_prefs:
+total  16
+drwxrwx--x 4096 .
+drwx------ 4096 ..
+sealed lines: 1

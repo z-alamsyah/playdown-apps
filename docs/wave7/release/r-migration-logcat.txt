@@ -1,0 +1,5 @@
+== first start after adb install -r (release 1.1.0, versionCode 1002036)
+12-25 17:15:25.598 28454 28454 I flutter : migration: MigrationReport(done, imported 1, already 0, lost 0, invalid 0, dropped [computers.json, app_webview, shared_prefs/WebViewChromiumPrefs.xml, shared_prefs/AwOriginVisitLoggerPrefs.xml])
+== second start (force-stop + start)
+migration lines: 0
+FATAL/ANR/E-flutter lines: 0

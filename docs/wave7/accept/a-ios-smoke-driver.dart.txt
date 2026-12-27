@@ -1,0 +1,136 @@
+// Throwaway iOS smoke driver (device lane, wave 7 acceptance). Not part of the app.
+// Talks to a host watcher through files in BUS (the simulator shares the host file system).
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:playdown_mobile/main.dart' as app;
+
+const bus = String.fromEnvironment('BUS');
+
+Future<String> ask(String req, {Duration timeout = const Duration(seconds: 90)}) async {
+  final id = DateTime.now().microsecondsSinceEpoch;
+  final ack = File('$bus/ack-$id.txt');
+  File('$bus/req-$id.tmp').writeAsStringSync(req);
+  File('$bus/req-$id.tmp').renameSync('$bus/req-$id.txt');
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    if (ack.existsSync()) return ack.readAsStringSync().trim();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+  }
+  throw 'no ack for $req';
+}
+
+void log(String s) => File('$bus/log.txt').writeAsStringSync('$s\n', mode: FileMode.append);
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+
+  Future<void> waitFor(WidgetTester t, Finder f, {int secs = 30}) async {
+    final end = DateTime.now().add(Duration(seconds: secs));
+    while (DateTime.now().isBefore(end)) {
+      await t.pump(const Duration(milliseconds: 200));
+      if (f.evaluate().isNotEmpty) return;
+    }
+    throw 'not found: $f';
+  }
+
+  Future<void> settle(WidgetTester t, [int ms = 1500]) async {
+    for (var i = 0; i < ms ~/ 100; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> shot(WidgetTester t, String name) async {
+    await settle(t, 800);
+    await ask('shot $name');
+    log('shot $name');
+  }
+
+  testWidgets('iOS smoke: pair, chat, terminal', (t) async {
+    await app.main();
+    await waitFor(t, find.text('Pair a computer'), secs: 60);
+    await shot(t, 'a-ios-02-welcome');
+    await t.tap(find.text('Pair a computer'));
+    await waitFor(t, find.text('Enter code manually'));
+    await t.tap(find.text('Enter code manually'));
+    await settle(t);
+    final code = await ask('pair');
+    log('code received');
+    final fields = find.byType(TextField);
+    await waitFor(t, fields);
+    await t.enterText(fields.at(0), '127.0.0.1:7502');
+    await t.enterText(fields.at(1), code);
+    await settle(t, 500);
+    await shot(t, 'a-ios-03-pair-filled');
+    await t.tap(find.text('Connect'));
+    await waitFor(t, find.text('Paired with iOS Mac'), secs: 60);
+    await shot(t, 'a-ios-04-paired');
+    await t.tap(find.text('Done'));
+    await settle(t, 4000);
+    await shot(t, 'a-ios-05-after-pair');
+
+    await t.tap(find.text('Sessions').last);
+    await settle(t, 2000);
+    await shot(t, 'a-ios-05b-sessions');
+    // Chat
+    final chat = find.textContaining('Fix the discount bug');
+    await waitFor(t, chat, secs: 40);
+    await t.tap(chat.first);
+    final composer = find.widgetWithText(TextField, 'Message Claude…');
+    await waitFor(t, composer, secs: 30);
+    await settle(t, 2000);
+    await t.enterText(composer, 'ios smoke ping');
+    await settle(t, 500);
+    await t.tap(find.bySemanticsLabel('Send').last);
+    await settle(t, 3000);
+    await shot(t, 'a-ios-06-chat-sent');
+    log('chat: ${find.textContaining('you said').evaluate().length} echo widgets');
+
+    // Back to the list, then the terminal
+    await t.pageBack();
+    await settle(t, 2000);
+    final term = find.textContaining('Terminal 1');
+    await waitFor(t, term, secs: 20);
+    await t.tap(term.first);
+    await settle(t, 3000);
+    await shot(t, 'a-ios-07-terminal-open');
+    // Focus the terminal and type through the test text input; then the keys row.
+    await t.tapAt(t.getCenter(find.byType(Scaffold).last));
+    await settle(t, 800);
+    try {
+      t.testTextInput.enterText('echo ios');
+      await settle(t, 300);
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      log('terminal: typed via testTextInput');
+    } catch (e) {
+      log('terminal: testTextInput failed $e');
+    }
+    await settle(t, 1000);
+    final tab = find.text('tab');
+    if (tab.evaluate().isNotEmpty) {
+      await t.tap(tab.first);
+      log('terminal: tapped tab key');
+    }
+    await settle(t, 2000);
+    await shot(t, 'a-ios-08-terminal-typed');
+    // Settings (REL-2: no battery / wallpaper rows on iOS)
+    await t.pageBack();
+    await settle(t, 1500);
+    await waitFor(t, find.byTooltip('Settings'), secs: 15); await t.tap(find.byTooltip('Settings').first);
+    await settle(t, 2500);
+    await shot(t, 'a-ios-10-settings');
+    log('settings: battery=${find.textContaining('battery').evaluate().length} '
+        'wallpaper=${find.textContaining('Wallpaper').evaluate().length} '
+        'build=${find.textContaining('1000033').evaluate().length}');
+    await t.scrollUntilVisible(find.textContaining('Build'), 300, scrollable: find.byType(Scrollable).first);
+    await settle(t, 800);
+    await shot(t, 'a-ios-11-settings-about');
+    log('settings after scroll: battery=${find.textContaining('battery').evaluate().length} '
+        'wallpaper=${find.textContaining('Wallpaper').evaluate().length} '
+        'build=${find.textContaining('1000033').evaluate().length}');
+    await ask('done');
+  }, timeout: const Timeout(Duration(minutes: 8)));
+}

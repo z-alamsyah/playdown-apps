@@ -1,0 +1,4 @@
+paired text: 1 view-only widgets
+sessions: Allow=0 Deny=0
+chat: viewOnlyNote=1 Yes=0
+chat: textfields=1 enabled=[false] readOnly=[false]

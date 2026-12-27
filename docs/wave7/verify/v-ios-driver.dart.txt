@@ -1,0 +1,97 @@
+// Throwaway iOS check (device lane, wave 7 verification): view-only pairing on iOS.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:playdown_mobile/main.dart' as app;
+
+const bus = String.fromEnvironment('BUS');
+
+Future<String> ask(String req, {Duration timeout = const Duration(seconds: 90)}) async {
+  final id = DateTime.now().microsecondsSinceEpoch;
+  final ack = File('$bus/ack-$id.txt');
+  File('$bus/req-$id.tmp').writeAsStringSync(req);
+  File('$bus/req-$id.tmp').renameSync('$bus/req-$id.txt');
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    if (ack.existsSync()) return ack.readAsStringSync().trim();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+  }
+  throw 'no ack for $req';
+}
+
+void log(String s) => File('$bus/log.txt').writeAsStringSync('$s\n', mode: FileMode.append);
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+
+  Future<void> waitFor(WidgetTester t, Finder f, {int secs = 30}) async {
+    final end = DateTime.now().add(Duration(seconds: secs));
+    while (DateTime.now().isBefore(end)) {
+      await t.pump(const Duration(milliseconds: 200));
+      if (f.evaluate().isNotEmpty) return;
+    }
+    throw 'not found: $f';
+  }
+
+  Future<void> settle(WidgetTester t, [int ms = 1500]) async {
+    for (var i = 0; i < ms ~/ 100; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> shot(WidgetTester t, String name) async {
+    await settle(t, 800);
+    await ask('shot $name');
+  }
+
+  testWidgets('iOS view-only', (t) async {
+    await app.main();
+    await waitFor(t, find.text('Pair a computer'), secs: 60);
+    await t.tap(find.text('Pair a computer'));
+    await waitFor(t, find.text('Enter code manually'));
+    await t.tap(find.text('Enter code manually'));
+    await settle(t);
+    final code = await ask('pair');
+    final fields = find.byType(TextField);
+    await waitFor(t, fields);
+    await t.enterText(fields.at(0), '127.0.0.1:7502');
+    await t.enterText(fields.at(1), code);
+    await settle(t, 500);
+    await t.tap(find.text('Connect'));
+    await waitFor(t, find.text('Paired with iOS Mac'), secs: 60);
+    log('paired text: ${find.textContaining('View only').evaluate().length} view-only widgets');
+    await shot(t, 'v-ios-03-paired-view');
+    await t.tap(find.text('Done'));
+    await settle(t, 4000);
+    await t.tap(find.text('Sessions').last);
+    await settle(t, 3000);
+    await shot(t, 'v-ios-04-sessions-view');
+    log('sessions: Allow=${find.text('Allow').evaluate().length} Deny=${find.text('Deny').evaluate().length}');
+    final chat = find.textContaining('Fix the discount bug');
+    await waitFor(t, chat, secs: 40);
+    await t.tap(chat.first);
+    await settle(t, 3000);
+    log('chat: viewOnlyNote=${find.textContaining('View only').evaluate().length} '
+        'Yes=${find.text('Yes').evaluate().length}');
+    final composer = find.byType(TextField);
+    log('chat: textfields=${composer.evaluate().length} '
+        'enabled=${composer.evaluate().map((e) => (e.widget as TextField).enabled).toList()} '
+        'readOnly=${composer.evaluate().map((e) => (e.widget as TextField).readOnly).toList()}');
+    if (composer.evaluate().isNotEmpty) {
+      try {
+        await t.enterText(composer.last, 'ios viewonly leak');
+        await settle(t, 300);
+        final send = find.bySemanticsLabel('Send');
+        if (send.evaluate().isNotEmpty) await t.tap(send.last, warnIfMissed: false);
+      } catch (e) {
+        log('chat: enterText failed ${e.runtimeType}');
+      }
+    }
+    await settle(t, 2000);
+    await shot(t, 'v-ios-05-chat-view');
+    await ask('done');
+  }, timeout: const Timeout(Duration(minutes: 8)));
+}

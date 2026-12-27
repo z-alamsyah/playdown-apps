@@ -1,0 +1,18 @@
+== logcat emulator-5554 after the Tauri -> 1001000 upgrade + browser (release build)
+12-25 19:20:51.129  5893  5893 I flutter : migration: MigrationReport(done, imported 1, already 0, lost 0, invalid 0, dropped [computers.json, app_webview, shared_prefs/WebViewChromiumPrefs.xml, shared_prefs/AwOriginVisitLoggerPrefs.xml])
+FATAL: 1 — "FATAL EXCEPTION: UiAutomation" in pid 6186 = the adb `uiautomator dump` tool (Bad file descriptor), not the app (app pid 5893); app FATAL: 0
+E/flutter: 0
+ANR: 0
+ClassNotFound/NoSuchMethod/MissingPlugin (R8 signs): 0
+
+== Mac test site log (127.0.0.1:61071; the first GET / was a curl from the Mac)
+127.0.0.1 - - [25/Dec/2026 19:21:28] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [25/Dec/2026 19:22:04] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [25/Dec/2026 19:22:04] "GET /dot.png HTTP/1.1" 200 -
+127.0.0.1 - - [25/Dec/2026 19:22:05] code 404, message File not found
+127.0.0.1 - - [25/Dec/2026 19:22:05] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [25/Dec/2026 19:22:18] "GET /page2.html HTTP/1.1" 200 -
+
+== companion TCP to example.com during the https load
+playdown-remote (fake companion) 192.168.1.129:60610->172.66.147.243:443 ESTABLISHED
+Android back on page two -> localhost:61071 home (address bar shows localhost:61071)

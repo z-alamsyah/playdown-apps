@@ -1,0 +1,59 @@
+BEFORE (Tauri 1.0.0 versionCode 1000001, paired to Release Mac, emulator-5554)
+/data/data/com.zico.playdown.mobile:  /data/data/com.zico.playdown.mobile:
+total  84
+drwx------ 4096 .
+drwxrwx--x 16384 ..
+drwxrwx--x 4096 app_textures
+drwx------ 4096 app_webview
+drwxrws--x 4096 cache
+drwxrws--x 4096 code_cache
+-rw------- 269 computers.json
+drwxrwx--x 4096 files
+drwxrwx--x 4096 shared_prefs
+  
+/data/data/com.zico.playdown.mobile/files:  /data/data/com.zico.playdown.mobile/files:
+total  32
+drwxrwx--x 4096 .
+drwx------ 4096 ..
+-rw------- 24 profileInstalled
+-rw------- 8 profileinstaller_profileWrittenFor_lastUpdateTime.dat
+  
+/data/data/com.zico.playdown.mobile/shared_prefs:  /data/data/com.zico.playdown.mobile/shared_prefs:
+total  32
+drwxrwx--x 4096 .
+drwx------ 4096 ..
+-rw-rw---- 369 AwOriginVisitLoggerPrefs.xml
+-rw-rw---- 127 WebViewChromiumPrefs.xml
+computers.json entries (names only):
+[('Release Mac', 'full', 'token present')]
+
+AFTER (release 1002036, first start)
+/data/data/com.zico.playdown.mobile:  /data/data/com.zico.playdown.mobile:
+total  76
+drwx------ 4096 .
+drwxrwx--x 16384 ..
+drwxrwx--x 4096 app_flutter
+drwxrwx--x 4096 app_textures
+drwxrws--x 4096 cache
+drwxrws--x 4096 code_cache
+drwxrwx--x 4096 files
+drwxrwx--x 4096 shared_prefs
+  
+/data/data/com.zico.playdown.mobile/files:  /data/data/com.zico.playdown.mobile/files:
+total  88
+drwxrwx--x 4096 .
+drwx------ 4096 ..
+-rw------- 461 computers.json
+-rw------- 16384 playdown_drafts.db
+-rw------- 0 playdown_drafts.db-journal
+-rw------- 16384 playdown_prefs.db
+-rw------- 0 playdown_prefs.db-journal
+-rw------- 24 profileInstalled
+-rw------- 8 profileinstaller_profileWrittenFor_lastUpdateTime.dat
+  
+/data/data/com.zico.playdown.mobile/shared_prefs:  /data/data/com.zico.playdown.mobile/shared_prefs:
+total  16
+drwxrwx--x 4096 .
+drwx------ 4096 ..
+files/computers.json: entries / sealed tokens:
+True sealed lines: 1

@@ -1,0 +1,2 @@
+V2 Signer: certificate DN: CN=Playdown
+V2 Signer: certificate SHA-256 digest: e454d730…6f74

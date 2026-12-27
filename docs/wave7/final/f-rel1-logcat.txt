@@ -1,0 +1,6 @@
+== emulator-5554
+12-25 17:05:38.546 27122 27122 I flutter : migration: MigrationReport(done, imported 1, already 0, lost 0, invalid 0, dropped [computers.json, app_webview, shared_prefs/WebViewChromiumPrefs.xml, shared_prefs/AwOriginVisitLoggerPrefs.xml])
+== emulator-5556
+12-25 17:05:41.334  3106  3106 I flutter : migration: MigrationReport(done, imported 1, already 0, lost 0, invalid 0, dropped [computers.json, app_webview, shared_prefs/WebViewChromiumPrefs.xml, shared_prefs/AwOriginVisitLoggerPrefs.xml])
+== emulator-5554 second start: 0 migration lines
+== emulator-5556 second start: 0 migration lines

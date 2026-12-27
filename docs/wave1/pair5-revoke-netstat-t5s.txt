@@ -1,0 +1,7 @@
+tcp4       0      0  100.73.91.102.7499     100.73.91.102.61718    ESTABLISHED
+tcp4       0      0  100.73.91.102.61718    100.73.91.102.7499     ESTABLISHED
+tcp4       0      0  127.0.0.1.63251        127.0.0.1.7499         TIME_WAIT  
+tcp4       0      0  127.0.0.1.63252        127.0.0.1.7499         TIME_WAIT  
+tcp4       0      0  127.0.0.1.63321        127.0.0.1.7499         TIME_WAIT  
+tcp4       0      0  127.0.0.1.63323        127.0.0.1.7499         TIME_WAIT  
+(TIME_WAIT entries above are the revoke handshake; the 40 s snapshot pair5-revoke-netstat-t40s.txt shows no new phone connections)

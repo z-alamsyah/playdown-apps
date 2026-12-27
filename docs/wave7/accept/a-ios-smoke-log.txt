@@ -1,0 +1,16 @@
+shot a-ios-02-welcome
+code received
+shot a-ios-03-pair-filled
+shot a-ios-04-paired
+shot a-ios-05-after-pair
+shot a-ios-05b-sessions
+shot a-ios-06-chat-sent
+chat: 1 echo widgets
+shot a-ios-07-terminal-open
+terminal: typed via testTextInput
+terminal: tapped tab key
+shot a-ios-08-terminal-typed
+shot a-ios-10-settings
+settings: battery=0 wallpaper=0 build=1
+shot a-ios-11-settings-about
+settings after scroll: battery=0 wallpaper=0 build=1

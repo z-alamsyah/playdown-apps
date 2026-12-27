@@ -1,0 +1,9 @@
+Building com.zico.playdown.mobile for simulator (ios)...
+Running Xcode build...                                          
+Xcode build done.                                           14.2s
+✓ Built build/ios/iphonesimulator/Runner.app
+/opt/homebrew/bin/flutter build ios --simulator --debug 2>&1  4.74s user 4.51s system 38% cpu 24.072 total
+tail -4  0.00s user 0.00s system 0% cpu 24.072 total
+  "CFBundleIdentifier" => "com.zico.playdown.mobile"
+  "CFBundleVersion" => "1000034"
+  "MinimumOSVersion" => "14.0"

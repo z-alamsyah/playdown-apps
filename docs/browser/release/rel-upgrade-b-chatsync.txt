@@ -1,0 +1,18 @@
+== before: builds/chat-sync-v2/playdown-mobile-1.1.0.apk (opens on 'Connect (debug)', no pairing / saved computers)
+    versionCode=1000002 minSdk=24 targetSdk=36
+    versionName=1.1.0
+    lastUpdateTime=2026-12-25 19:23:33
+      firstInstallTime=2026-12-25 19:23:33
+
+== adb install -r playdown-mobile-1.1.0-1001000-arm64.apk
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1008 ms
+
+== after
+    versionCode=1001000 minSdk=24 targetSdk=36
+    versionName=1.1.0
+    lastUpdateTime=2026-12-25 19:23:59
+      firstInstallTime=2026-12-25 19:23:33

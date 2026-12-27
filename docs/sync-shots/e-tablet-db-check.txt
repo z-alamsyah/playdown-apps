@@ -1,0 +1,2 @@
+c2 tablet after restart|196
+turns|116|distinct|116|80|195

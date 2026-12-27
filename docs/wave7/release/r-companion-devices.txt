@@ -1,0 +1,4 @@
+devices before upgrade: 1
+pair request events before upgrade: 2 (pid 1 asked + pid 1 approved = the one Tauri pairing)
+devices after upgrade: 1
+pair request events after upgrade: 2 (no new request)

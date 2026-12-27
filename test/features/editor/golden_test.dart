@@ -1,0 +1,83 @@
+// P8 live against the design: LiveP8Screen with the mock's file, tabs and
+// outline (providers overridden as the integrator's goldens will), Outline
+// open. Writes test/goldens/W4C_P8.png.
+// Update: flutter test --update-goldens test/features/editor/golden_test.dart
+// Compare: python3 tool/compare.py test/goldens/W4C_P8.png design/reference/19-P8.png
+// Owner: W4-C (editor).
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/theme/theme.dart';
+import 'package:playdown_mobile/data/mock/fixtures.dart';
+import 'package:playdown_mobile/features/editor/editor.dart';
+import 'package:playdown_mobile/features/prefs/prefs_store.dart';
+
+import '../../support/frames.dart';
+import 'fixtures.dart' show FakeEditorLink, root;
+
+const _boundary = ValueKey('w4c-golden');
+
+/// The mock's list.ts as text (its tokens joined).
+String get mockListTs => [for (final l in Mock.codeListTs) l.tokens.map((t) => t.text).join()].join('\n');
+
+/// Every override a golden of the live editor needs (mock data in).
+List<Override> editorGoldenOverrides({required String path}) {
+  final docs = EditorDocs.offline()..seed(path, mockListTs, root: root, head: mockListTs);
+  final selected = Mock.outlineP8.indexWhere((s) => s.selected);
+  return [
+    prefsStoreProvider.overrideWithValue(MemoryPrefsStore()),
+    editorLinkProvider.overrideWith((ref, c) => FakeEditorLink()),
+    editorDocsProvider.overrideWith((ref, c) => docs),
+    editorSettingsProvider.overrideWith((ref) => EditorSettings.mockup),
+    openFilesProvider.overrideWithBuild(
+      (ref, n) => OpenFiles([for (final t in Mock.editorTabs) t == 'list.ts' ? path : '$root/$t'], path),
+    ),
+    editorOutlineProvider.overrideWithBuild(
+      (ref, n) => OutlineData([
+        for (final s in Mock.outlineP8) OutlineEntry(s.name, s.line ?? 0, depth: s.depth),
+      ], selected),
+    ),
+  ];
+}
+
+void main() {
+  testWidgets('W4C_P8 golden (live P8, Outline open)', (tester) async {
+    const metrics = FrameMetrics.phone;
+    tester.view.physicalSize = metrics.size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    goldenFileComparator = LocalFileComparator(Uri.file('${Directory.current.path}/test/goldens/golden_test.dart'));
+    const path = '$root/src/chats/list.ts';
+    debugDisableShadows = false;
+    try {
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: _boundary,
+          child: PhoneFrame(
+            time: '14:05',
+            statusScrim: 0,
+            child: ProviderScope(
+              overrides: editorGoldenOverrides(path: path),
+              child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: buildPdTheme(),
+                home: const LiveP8Screen(computerId: 'pc', root: root, path: path),
+                builder: (context, child) => MediaQuery(data: metrics.mediaQuery(), child: child!),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('p8-outline')));
+      await tester.pump(const Duration(milliseconds: 500));
+      await expectLater(find.byKey(_boundary), matchesGoldenFile('W4C_P8.png'));
+    } finally {
+      debugDisableShadows = true;
+    }
+  });
+}

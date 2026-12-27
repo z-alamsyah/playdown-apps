@@ -1,0 +1,15 @@
+secrets checked: 2 (run token + device key fields of devices.json); values not printed
+logcat-a.txt: 0 hits
+logcat-b.txt: 0 hits
+fake.log: 0 hits
+companion.log: 0 hits
+pair1.out: 0 hits
+site.log: 0 hits
+rel-companion-build.txt: 0 hits
+rel-upgrade-b-chatsync.txt: 0 hits
+rel-token-scan.txt: 0 hits
+rel-upgrade-a-tauri.txt: 0 hits
+rel-build-release.txt: 0 hits
+rel-browser-release.txt: 0 hits
+rel-companion-devices-a.txt: 0 hits
+rel-apk-checks.txt: 0 hits

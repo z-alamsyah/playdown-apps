@@ -1,0 +1,33 @@
+== new release
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=Playdown
+V3.0 Signer: certificate SHA-256 digest: e454d730722bf7b1fec6480b126aa61a6523fe74fe8f2ae6b9f5d82bef1e6f74
+V3.0 Signer: certificate SHA-1 digest: 85c98400533f111817f6de3abfba10b25eee962e
+V3.0 Signer: certificate MD5 digest: ef0eb8d7f31042b23a66e443b34c1b0b
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 4096
+V3.0 Signer: public key SHA-256 digest: c249e7c57a7ceaea63c2dff4c81b10f6d138c5e8633dc6b4bfcbed0a6fe898b9
+V3.0 Signer: public key SHA-1 digest: 9755747cbcc3576d5182c2e3c6218ea75f4633b6
+V3.0 Signer: public key MD5 digest: 422edf061b8b6903af2edc0686fd9f09
+
+== Tauri 1.0.0
+V3.0 Signer: certificate DN: CN=Playdown
+V3.0 Signer: certificate SHA-256 digest: e454d730722bf7b1fec6480b126aa61a6523fe74fe8f2ae6b9f5d82bef1e6f74
+V3.0 Signer: certificate SHA-1 digest: 85c98400533f111817f6de3abfba10b25eee962e
+V3.0 Signer: certificate MD5 digest: ef0eb8d7f31042b23a66e443b34c1b0b
+
+== zipalign check
+aligned OK
+
+== badging
+package: name='com.zico.playdown.mobile' versionCode='1002036' versionName='1.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+launchable-activity: name='com.zico.playdown.mobile.MainActivity'  label='' icon=''
+native-code: 'arm64-v8a'

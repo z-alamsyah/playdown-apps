@@ -1,0 +1,6 @@
+** TEST SUCCEEDED **
+Test case 'RunnerTests.testAlertsChannelAnswersWithoutPosting()' passed on 'Clone 1 of iPhone 17 - Runner (86120)' (0.001 seconds)
+Test case 'RunnerTests.testFixedAnswersInAppOnly()' passed on 'Clone 1 of iPhone 17 - Runner (86120)' (0.001 seconds)
+Test case 'RunnerTests.testNotifyAnswers()' passed on 'Clone 1 of iPhone 17 - Runner (86120)' (0.000 seconds)
+Test case 'RunnerTests.testSealedBoxRejectsWhatIsNotOurs()' passed on 'Clone 1 of iPhone 17 - Runner (86120)' (0.004 seconds)
+Test case 'RunnerTests.testSealedBoxRoundTripAndLayout()' passed on 'Clone 1 of iPhone 17 - Runner (86120)' (0.000 seconds)

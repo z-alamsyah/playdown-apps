@@ -1,0 +1,20 @@
+00:00 +0: loading /Volumes/Projects/PLAYDOWN/tmp-fakes/w7a/ios-smoke/integration_test/ios_smoke_test.dart
+Running Xcode build...                                          
+Xcode build done.                                           47.4s
+00:00 +0: iOS smoke: pair, chat, terminal
+PDSYNC 1798190588007 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798190588053 store-read c1 held=0 lo=null n=null ms=64
+PDSYNC 1798190588089 ui c1 turns=50 changed=50 n=232
+PDSYNC 1798190588104 view 182..231 len=50 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798190588191 first-content turns=50 tap+-1ms
+PDSYNC 1798190591272 view 182..231 len=50 sends=1 ok=true atTop=false loading=false
+PDSYNC 1798190591291 bubble cid=Q0Lu1-x6MzEvKmxnaPSHCd send-tap+-1ms
+PDSYNC 1798190591578 ui c1 turns=1 changed=1 n=233
+PDSYNC 1798190591578 send-confirmed c1 cid=Q0Lu1-x6MzEvKmxnaPSHCd ms=316
+PDSYNC 1798190591589 view 182..232 len=51 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798190592086 ui c1 turns=1 changed=1 n=233
+PDSYNC 1798190592089 view 182..232 len=51 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798190592596 ui c1 turns=1 changed=1 n=233
+PDSYNC 1798190592606 view 182..232 len=51 sends=0 ok=true atTop=false loading=false
+00:54 +1: (tearDownAll)
+00:55 +1: All tests passed!

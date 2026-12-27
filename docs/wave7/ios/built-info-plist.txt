@@ -1,0 +1,11 @@
+# Built app Info.plist (lanes/ios/wip, flutter build ios --simulator --debug)
+CFBundleName = Playdown
+CFBundleDisplayName = Playdown
+MinimumOSVersion = 14.0
+NSCameraUsageDescription = Scan the pairing QR code shown on your computer, and take photos to send to a session.
+NSLocalNetworkUsageDescription = Connect to the computers you pair with on your Wi-Fi network.
+NSMicrophoneUsageDescription = Dictate messages to your sessions by voice.
+NSSpeechRecognitionUsageDescription = Turn your voice into text for messages to your sessions.
+NSPhotoLibraryUsageDescription = Attach photos to messages you send to a session.
+UIBackgroundModes = Print: Entry, ":UIBackgroundModes", Does Not Exist
+ITSAppUsesNonExemptEncryption = Print: Entry, ":ITSAppUsesNonExemptEncryption", Does Not Exist

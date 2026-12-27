@@ -1,0 +1,9 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 247 ms
+    versionCode=1002036 minSdk=24 targetSdk=36
+    versionName=1.1.0
+    lastUpdateTime=2026-12-25 17:15:24
+      firstInstallTime=2026-12-25 17:14:00

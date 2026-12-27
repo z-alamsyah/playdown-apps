@@ -1,0 +1,33 @@
+[
+ {
+  "id": "5e73f68fba19a6c5",
+  "name": "Office Mac",
+  "addrs": [
+   {
+    "addr": "100.73.91.102:7499",
+    "kind": "tailscale"
+   },
+   {
+    "addr": "192.168.1.129:7499",
+    "kind": "lan"
+   },
+   {
+    "addr": "10.0.2.2:1",
+    "kind": "lan"
+   },
+   {
+    "addr": "10.0.2.2:7499",
+    "kind": "lan"
+   }
+  ],
+  "access": "full",
+  "added": 1798138486,
+  "keepConnected": true,
+  "lastOnline": 1798138487,
+  "lastAddr": "10.0.2.2:7499",
+  "version": "0.7.0",
+  "proto": 4,
+  "token": "sealed:\u2026(127 chars, redacted)"
+ }
+]
+token starts with sealed: True

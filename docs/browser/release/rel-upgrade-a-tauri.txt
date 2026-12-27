@@ -1,0 +1,18 @@
+== before (Tauri 1.0.0, paired to Release Mac by code, full access)
+    versionCode=1000001 minSdk=24 targetSdk=35
+    versionName=1.0.0
+    lastUpdateTime=2026-12-25 19:18:41
+      firstInstallTime=2026-12-25 19:18:41
+
+== adb install -r playdown-mobile-1.1.0-1001000-arm64.apk
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 810 ms
+
+== after
+    versionCode=1001000 minSdk=24 targetSdk=36
+    versionName=1.1.0
+    lastUpdateTime=2026-12-25 19:20:47
+      firstInstallTime=2026-12-25 19:18:41

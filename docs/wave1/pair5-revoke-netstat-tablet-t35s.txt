@@ -1,0 +1,1 @@
+(no TCP connections to :7499 from the tablet 35 s after the revoke: the removed computer is not retried)

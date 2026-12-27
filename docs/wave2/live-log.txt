@@ -1,0 +1,15 @@
+# Wave 2 live acceptance log (2026-12-25), fakes: Office Mac 10.0.2.2:7499, Studio 10.0.2.2:7500 (/tmp/pdr-mob)
+SESS-1 status t1 idle -> screen changed after 0.56 s; status t1 blocked -> 1.19 s (screencap poll; fake reads its cmd file every 0.5 s)
+SESS-3 Allow tapped on Office Mac c1: fake.log 'UI ui_allow req=p1 {"op":"ui_allow","id":"c1","req":"p1"}'; screenshot 0.8 s after tap shows c1 under Working (sess3-1s-after-allow-phone.png)
+SESS-7 rename: fake B log 'RENAME t1 'verifier'' then 'RENAME t1 ''' (header back to 'Terminal 1')
+SESS-7 Stop: c2 working, Stop tapped in P5 at +0.08 s, sessions row c2 -> idle at +0.11 s; fake log 'UI ui_interrupt c2'
+SESS-5 Start agent in proj2 (win-1): fake 'UI_OPEN new c3 win-1', P4 'New chat · Office Mac · proj2' seen 4.75 s after the tap (including ~2 s per screen read)
+SESS-5 Start terminal in proj2: fake 'OPEN win-1 t5 shell', P4 'Terminal 2 · Office Mac · proj2'
+SESS-5 history off: P3 showed 'The computer did not answer. / Try again' after the 10 s timeout; history on + Try again loads the list
+SESS-5 P3b Another folder: list_dir browser ~ -> code -> side-project; Resume list via cwd; Start agent: fake 'WORKSPACE_OPEN /tmp/pdr-fake.w2A/code/side-project', 'UI_OPEN new c4 win-3', P4 'New chat · Office Mac · side-project'
+SESS-2 tablet: T1 card 'Fix the discount bug · Office Mac' opened T3 on Office Mac proj with that tab active (sess2-t1-card-opens-t3-tab-active-tablet.png)
+SESS-8 Keep running on 'build': tab hidden, no close sent, build still on Home. Stop session on 'Terminal 1': fake A 'CLOSE t1', tab gone
+SESS-8 reorder: long-press drag 'Live stream demo' before 'Fix the discount bug'; after force-stop + relaunch the order is kept (sess8-reorder-survives-restart-tablet.png)
+SESS-5 tablet T2: open row 'Fix the discount bug' navigates (no ui_open); Studio proj3 Start agent -> fake B 'UI_OPEN new c3 win-2'; Start terminal (Office Mac proj) -> fake A open, tab 'Terminal 2'
+SESS-3/SESS-7 view-only: companion access view for the phone on Studio -> P6 'View only'; Studio needs-you card has no Allow/Deny while Office Mac's has; P5 on Studio build lists only Meters + Mute alerts
+S-C4 (build 1000007): fake bridge A killed -> P1/T1 'Playdown is closed on Office Mac.' and no Office Mac rows; P6 card 'Playdown is closed' (was stale '6 sessions …' before the fix); T5 projects empty; restart -> rows back

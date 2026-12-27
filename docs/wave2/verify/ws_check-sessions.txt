@@ -1,0 +1,27 @@
+PASS hello proto=5
+PASS v2 attach, empty have: n=230, 50 turns ix 180..229, win=50
+PASS v2 attach diff: have 48 pairs -> got ix 200..229 (from=20)
+PASS v2 attach holding everything: no turns, n and win only
+PASS paging: 4 pages, store holds ix 0..229, before=0 -> empty page
+PASS cid echo: turn ix 230 with cid after 307 ms, reply rows=2
+PASS repeated cid ignored: no new turn
+PASS busy ack: {"ev": "ui_ack", "id": "c1", "cid": "cid-1798150899641-busy", "ok": false, "why": "busy"}
+PASS gone ack, and a malformed cid is not sent
+PASS streaming chat: n 127 -> 128, win=50
+PASS hello: playdown=True home=/tmp/w2v/fA
+PASS rows: since on all, t4 agent in win-2, c1 pv={"r": "p1", "n": "Bash", "v": "Run", "d": "cargo test", "cmd": "cargo test --lib cart"}, branches={'main': 'main', 'win-1': 'feat/projects', 'win-2': None}
+PASS status t1 blocked/done/idle: each in a sessions frame within 2 s, since moved
+PASS c2 streamer: working -> done in the lists
+PASS pend question (pv.q 1 of 1) / question2 (2 in ui, one multi-select) / plan (pv.plan) / bash (req p5)
+PASS ui_allow stale req ignored; req p5: c1 working within 1 s, then done
+PASS wf c2 on: {"nm": "ship-release", "cur": 3, "of": 7, "el": 3720000}; off
+PASS ui_history main: 60 + 15 rows (before=1795338927), q/ws/cwd echoed, f/c/br on rows, rid c1
+PASS ui_history win-1: 3, cwd side-project: 4 (ws null), find 'heap profile': 7 (body only), unknown ws and 'history off': no answer
+PASS ui_open title -> c3 in win-1; resume of c1's session focuses it; resume of another -> c4 (its rid now)
+PASS open agent:true -> t5 (agent true), open -> t6
+PASS rename a chat (cleaned to 'Renamed chat', empty restores), close chats and terminals
+PASS list_dir: home has 17 entries (folders first), proj/README.md size 44; view-only refused outside the open folders
+PASS ui_history cwd: refused by the companion for view-only, answered for full; ws for view-only
+PASS fake Playdown stopped: up:false to everyone, a newcomer has playdown=false and no lists
+PASS fake Playdown started again (pid 2416 in fake.pid): up:true, then the lists
+ALL PASS

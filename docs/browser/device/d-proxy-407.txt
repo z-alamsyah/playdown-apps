@@ -1,0 +1,7 @@
+# Another app (adb shell, uid 2000) to the app's local proxy without the password (emulator-5554)
+listen 0100007F:9949 uid 10211
+listen 0100007F:A8EB uid 10211
+
+== CONNECT example.com:443 to 127.0.0.1:39241
+HTTP/1.1 407 Proxy Authentication Required
+(the realm in Proxy-Authenticate is a separate random value, not the password: lib/features/browser/data/local_proxy.dart:25-26)

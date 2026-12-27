@@ -1,0 +1,10 @@
+    Finished `release` profile [optimized] target(s) in 0.36s
+exit=0
+--- companion
+HEAD ff56979 Apps: open web pages over this computer's network (GET /tunnel, proto 7)
+worktree clean: 0 changed files
+no source newer than the binary (cargo: Finished, nothing to rebuild)
+-rwxr-xr-x@ 1 nov.edot  staff  3968384 Dec 25 18:47 target/release/playdown-remote
+f26aa50efc8a1ace5a3827fb4021b7a2a7c99a14da5e197d62d7404d86ad2297  target/release/playdown-remote
+target/release/playdown-remote: Mach-O 64-bit executable arm64
+contains /tunnel route strings: 3

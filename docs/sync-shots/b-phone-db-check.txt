@@ -1,0 +1,2 @@
+chat|10.0.2.2:7611/s:8f0c2a5e-1b7d-4c39-9a51-0d6e2f4b7a10|n|230
+turns|230|distinct ix|230|min|0|max|229

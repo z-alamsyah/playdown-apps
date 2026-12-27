@@ -1,0 +1,15 @@
+Got dependencies!
+30 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Running Gradle task 'assembleRelease'...                        
+Expected to find fonts for (packages/cupertino_icons/CupertinoIcons, MaterialIcons), but found (MaterialIcons). This usually means you are referring to font families in an IconData class but not including them in the assets section of your pubspec.yaml, are missing the package that would include them, or are missing "uses-material-design: true".
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 7652 bytes (99.5% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Running Gradle task 'assembleRelease'...                           87.1s
+✓ Built build/app/outputs/flutter-apk/app-release.apk (83.1MB)
+/opt/homebrew/bin/flutter build apk --release 2>&1  1.95s user 0.38s system 2% cpu 1:28.53 total
+grep -v -i 'pass\|password'  0.04s user 0.06s system 0% cpu 1:28.54 total
+tail -8  0.00s user 0.00s system 0% cpu 1:28.54 total
+V2 Signer: certificate DN: CN=Playdown
+V2 Signer: certificate SHA-256 digest: e454d730722bf7b1fec6480b126aa61a6523fe74fe8f2ae6b9f5d82bef1e6f74
+tauri: V3.0 Signer: certificate SHA-256 digest: e454d730722bf7b1fec6480b126aa61a6523fe74fe8f2ae6b9f5d82bef1e6f74
+package: name='com.zico.playdown.mobile' versionCode='1000034' versionName='1.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'

@@ -1,0 +1,4 @@
+# REL-1 live, phone (emulator-5554) and tablet (emulator-5556), 2026-12-25
+phone  12-25 16:38:08.211 25321 25321 I flutter : migration: MigrationReport(done, imported 1, already 0, lost 0, invalid 0, prefs, dropped [computers.json, prefs.json])
+phone second start: 0 migration lines
+tablet 12-25 16:40:57.615  1438  1438 I flutter : migration: MigrationReport(done, imported 1, already 0, lost 0, invalid 0, dropped [computers.json])

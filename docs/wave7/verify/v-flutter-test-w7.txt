@@ -1,0 +1,3 @@
+ok 67 checks
+ok 12 interop checks (swift <-> android javax.crypto)
+00:05 +69: All tests passed!

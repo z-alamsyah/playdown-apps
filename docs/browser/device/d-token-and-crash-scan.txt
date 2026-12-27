@@ -1,0 +1,24 @@
+# Token check (run tokens of the live fakes + device keys of every paired device; values not printed)
+9 secrets
+    0 hits  logcat-phone-bg.txt
+    0 hits  logcat-tablet.txt
+    0 hits  office/fake.log
+    0 hits  office/companion.log
+    0 hits  studio/fake.log
+    0 hits  studio/companion.log
+    0 hits  old/fake.log
+    0 hits  old/companion.log
+    0 hits  office/pair.log
+    0 hits  studio/pair.log
+    0 hits  old/pair.log
+    0 hits  web/serve.log
+    0 hits  evidence/d-build-install.txt
+    0 hits  evidence/d-mac-server-requests.txt
+    0 hits  evidence/d-proxy-407.txt
+    0 hits  evidence/d-release-build.txt
+    0 hits  evidence/d-token-and-crash-scan.txt
+    0 hits  evidence/d-tunnel-lsof.txt
+
+logcat-phone-bg.txt: lines=5266 E/flutter=0 FATAL/ANR=0
+logcat-tablet.txt: lines=29702 E/flutter=0 FATAL/ANR=0
+(phone logcat was cleared at 18:20:49 before the background check by mistake; covers 18:20:49 onwards. Tablet logcat covers the whole run from 17:46.)

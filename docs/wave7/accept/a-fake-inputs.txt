@@ -1,0 +1,29 @@
+A/fake.log:UI ui_send {"op":"ui_send","id":"c1","text":"w7 acceptance ping","cid":"Lt7TdSnQ42yuJ3y7_cxFGW"}
+A/fake.log:TERM input t3 b'e'
+A/fake.log:TERM input t3 b'c'
+A/fake.log:TERM input t3 b'h'
+A/fake.log:TERM input t3 b'o'
+A/fake.log:TERM input t3 b' '
+A/fake.log:TERM input t3 b'w'
+A/fake.log:TERM input t3 b'7'
+A/fake.log:TERM input t3 b'\r'
+A/fake.log:TERM input t3 b't'
+A/fake.log:TERM input t3 b'a'
+A/fake.log:TERM input t3 b'b'
+A/fake.log:TERM input t3 b' '
+A/fake.log:TERM input t3 b'w'
+A/fake.log:TERM input t3 b'7'
+A/fake.log:TERM input t3 b'\r'
+A/fake.log:UI ui_send {"op":"ui_send","id":"c1","text":"w7 tablet ping","cid":"BmK3v90vqQHICdO3UDzneh"}
+I/fake.log:UI ui_send {"op":"ui_send","id":"c1","text":"ios smoke ping","cid":"k798ZU6GkeC8XuyNmp9Dza"}
+I/fake.log:TERM input t3 b'echo ios'
+I/fake.log:TERM input t3 b'\r'
+I/fake.log:TERM input t3 b'\t'
+I/fake.log:UI ui_send {"op":"ui_send","id":"c1","text":"ios smoke ping","cid":"u9h3F2aVK8so3T7PB9Cm5M"}
+I/fake.log:TERM input t3 b'echo ios'
+I/fake.log:TERM input t3 b'\r'
+I/fake.log:TERM input t3 b'\t'
+I/fake.log:UI ui_send {"op":"ui_send","id":"c1","text":"ios smoke ping","cid":"Q0Lu1-x6MzEvKmxnaPSHCd"}
+I/fake.log:TERM input t3 b'echo ios'
+I/fake.log:TERM input t3 b'\r'
+I/fake.log:TERM input t3 b'\t'

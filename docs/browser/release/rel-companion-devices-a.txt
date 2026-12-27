@@ -1,0 +1,3 @@
+== companion (Release Mac, release binary) after the Tauri -> 1001000 upgrade
+paired devices: [{'name': 'sdk_gphone64_arm64', 'access': 'full'}]
+pair requests seen (all of the run): [{'pid': 1, 'name': 'sdk_gphone64_arm64', 'platform': 'android', 'via': 'lan'}, {'pid': 1, 'end': 'approved'}]

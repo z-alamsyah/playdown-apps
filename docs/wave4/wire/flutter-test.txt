@@ -1,0 +1,5 @@
++1070 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: wave 3: actions, slash commands, steps, pictures ui_pic: the answer resolves; another type is refused
++1071 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: wave 3: actions, slash commands, steps, pictures ui_pic: asked again after 5 s, given up after 10 s; offline fails at once
++1077 ~10: 10 skipped tests.
++1077 ~10: All other tests passed!
+EXIT 0

@@ -1,0 +1,45 @@
+== badging
+package: name='com.zico.playdown.mobile' versionCode='1001000' versionName='1.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+targetSdkVersion:'36'
+native-code: 'arm64-v8a'
+
+== zipalign -c
+aligned OK
+
+== native libraries
+ 10945424  01-01-1981 01:01   lib/arm64-v8a/libapp.so
+  4946720  01-01-1981 01:01   lib/arm64-v8a/libbarhopper_v3.so
+   131976  01-01-1981 01:01   lib/arm64-v8a/libdartjni.so
+ 11581856  01-01-1981 01:01   lib/arm64-v8a/libflutter.so
+    32528  01-01-1981 01:01   lib/arm64-v8a/libimage_processing_util_jni.so
+     4896  01-01-1981 01:01   lib/arm64-v8a/libsurface_util_jni.so
+
+== new release
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=Playdown
+V3.0 Signer: certificate SHA-256 digest: e454d730722bf7b1fec6480b126aa61a6523fe74fe8f2ae6b9f5d82bef1e6f74
+V3.0 Signer: certificate SHA-1 digest: 85c98400533f111817f6de3abfba10b25eee962e
+V3.0 Signer: certificate MD5 digest: ef0eb8d7f31042b23a66e443b34c1b0b
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 4096
+V3.0 Signer: public key SHA-256 digest: c249e7c57a7ceaea63c2dff4c81b10f6d138c5e8633dc6b4bfcbed0a6fe898b9
+V3.0 Signer: public key SHA-1 digest: 9755747cbcc3576d5182c2e3c6218ea75f4633b6
+V3.0 Signer: public key MD5 digest: 422edf061b8b6903af2edc0686fd9f09
+
+== Tauri 1.0.0
+V3.0 Signer: certificate DN: CN=Playdown
+V3.0 Signer: certificate SHA-256 digest: e454d730722bf7b1fec6480b126aa61a6523fe74fe8f2ae6b9f5d82bef1e6f74
+V3.0 Signer: certificate SHA-1 digest: 85c98400533f111817f6de3abfba10b25eee962e
+V3.0 Signer: certificate MD5 digest: ef0eb8d7f31042b23a66e443b34c1b0b
+
+== sizes / sha256
+-rw-r--r--@ 1 nov.edot  staff  30398400 Dec 25 19:17 /Volumes/Projects/PLAYDOWN/tmp-fakes/relb/signed.apk
+ff5d9419f12c5635dd666f75e23596cae25303d3c8789ba1f39c001a71dd9f46  /Volumes/Projects/PLAYDOWN/tmp-fakes/relb/signed.apk

@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playdown mobile: redesign mockup v5</title>
+<style>
+  :root {
+    --bg: #0d1117; --low: #11161d; --elev: #161b22; --high: #1c2229; --highest: #21262d;
+    --border: #30363d; --outline: #4b535d;
+    --text: #e6edf3; --muted: #8d96a0; --faint: #6e7681;
+    --primary: #58a6ff; --on-primary: #08213f; --pc: #15304f; --on-pc: #a8d0ff; --sc: #172433;
+    --ok: #3fb950; --warn: #d29922; --warn-c: #2b230f; --danger: #f85149;
+    --font: Roboto, "Google Sans Text", system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #05070a; color: var(--text); font-family: var(--font); padding: 32px 28px 80px; }
+  .doc { max-width: 1180px; margin: 0 auto 26px; }
+  .doc h1 { font-size: 26px; font-weight: 500; margin-bottom: 8px; }
+  .doc p, .doc li { color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+  .doc ul { margin: 8px 0 0 18px; }
+  .doc b { color: var(--text); font-weight: 600; }
+  h2.part { max-width: 1180px; margin: 46px auto 18px; font-size: 21px; font-weight: 500; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  h2.part small { color: var(--muted); font-size: 14px; font-weight: 400; margin-left: 10px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 40px 30px; justify-content: center; max-width: 1240px; margin: 0 auto; }
+  figure { width: 360px; }
+  figure.wide { width: 100%; max-width: 1180px; }
+  figcaption { margin-top: 14px; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+  figcaption > b:first-child { color: var(--text); font-weight: 600; display: block; font-size: 15px; margin-bottom: 4px; }
+  figcaption ol { margin: 6px 0 0 18px; padding: 0; }
+  figcaption li::marker { color: var(--warn); font-weight: 700; }
+  .new { color: #7ee787; font-weight: 600; }
+
+  /* numbered callouts */
+  .co { position: absolute; z-index: 9; width: 20px; height: 20px; border-radius: 50%; background: var(--warn); color: #1b1300; font: 700 11.5px/20px var(--font); text-align: center; box-shadow: 0 0 0 2px #05070a; }
+
+  /* ---- device ---- */
+  .phone { position: relative; width: 360px; height: 760px; border-radius: 34px; border: 8px solid #20252c; background: var(--bg); overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.55); display: flex; flex-direction: column; }
+  .status { height: 30px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 12.5px; }
+  .gesture { height: 18px; flex: none; display: flex; justify-content: center; align-items: center; }
+  .gesture i { width: 108px; height: 4px; border-radius: 2px; background: #c9d1d9; opacity: .7; }
+  .abs-bottom { position: absolute; bottom: 0; left: 0; right: 0; }
+
+  /* ---- M3 bits ---- */
+  .appbar { height: 60px; flex: none; display: flex; align-items: center; padding: 0 8px 0 16px; gap: 2px; }
+  .appbar.back { padding-left: 4px; }
+  .appbar h2 { font-size: 22px; font-weight: 400; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appbar .tt { flex: 1; min-width: 0; }
+  .appbar .tt div:first-child { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+  .appbar .tt div:last-child { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .appbar .tt svg { width: 13px; height: 13px; }
+  .ib { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--muted); flex: none; position: relative; }
+  .ib svg { width: 22px; height: 22px; }
+  .ib.on { background: var(--sc); color: var(--on-pc); }
+  .search { margin: 2px 16px 10px; height: 48px; border-radius: 24px; background: var(--high); display: flex; align-items: center; gap: 12px; padding: 0 6px 0 16px; color: var(--muted); font-size: 15px; flex: none; }
+  .search svg { width: 20px; height: 20px; }
+  .search .sp { flex: 1; }
+  .search .fb { height: 36px; border-radius: 18px; padding: 0 12px; display: flex; align-items: center; gap: 6px; background: var(--sc); color: var(--on-pc); font-size: 13.5px; font-weight: 500; }
+  .search .fb svg { width: 18px; height: 18px; }
+  .chips { display: flex; gap: 8px; padding: 0 16px 10px; overflow: hidden; flex: none; flex-wrap: nowrap; }
+  .chips.wrap { flex-wrap: wrap; }
+  .chip { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--outline); display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 500; white-space: nowrap; flex: none; }
+  .chip.on { background: var(--sc); border-color: transparent; color: var(--on-pc); }
+  .chip svg { width: 16px; height: 16px; }
+  .chip .x { margin-left: 2px; opacity: .8; }
+  .d { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; display: inline-block; }
+  .d.off { background: var(--faint); } .d.run { background: var(--primary); } .d.ask { background: var(--warn); }
+  .scroll { flex: 1; overflow: hidden; padding: 0 12px; }
+  .sec { display: flex; align-items: center; gap: 8px; padding: 14px 6px 8px; font-size: 13.5px; font-weight: 600; color: var(--primary); }
+  .sec .n { color: var(--muted); font-weight: 500; }
+  .sec.warn { color: var(--warn); }
+  .sec .tg { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 12.5px; }
+
+  .card { background: var(--elev); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; display: flex; gap: 12px; align-items: flex-start; position: relative; }
+  .card.ask { background: var(--warn-c); }
+  .card.cur { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .av { width: 40px; height: 40px; border-radius: 20px; background: var(--pc); color: var(--on-pc); display: grid; place-items: center; flex: none; position: relative; }
+  .av svg { width: 20px; height: 20px; }
+  .av.term { background: var(--highest); color: var(--muted); }
+  .av .st { position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--elev); background: var(--faint); }
+  .card.ask .av .st { border-color: var(--warn-c); background: var(--warn); }
+  .av .st.run { background: var(--primary); } .av .st.ok { background: var(--ok); }
+  .body { flex: 1; min-width: 0; }
+  .t { font-size: 15.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+  .badge { font-size: 10.5px; font-weight: 700; padding: 1px 5px; border-radius: 5px; background: #1f6feb; color: #fff; flex: none; }
+  .where { font-size: 12.5px; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; }
+  .where svg { width: 13px; height: 13px; flex: none; }
+  .sep { color: var(--faint); }
+  .pv { font-size: 13.5px; margin-top: 6px; line-height: 1.4; }
+  .pv code, code.k { font-family: var(--mono); font-size: 12.5px; background: rgba(255,255,255,.07); padding: 1px 5px; border-radius: 4px; }
+  .pv.m { color: var(--muted); }
+  .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .btn { height: 36px; padding: 0 16px; border-radius: 18px; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--outline); color: var(--primary); background: none; }
+  .btn svg { width: 18px; height: 18px; }
+  .btn.fill { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+  .btn.tonal { background: var(--sc); color: var(--on-pc); border-color: transparent; }
+  .btn.text { border-color: transparent; }
+  .btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
+  .time { font-size: 12px; color: var(--faint); flex: none; margin-top: 2px; }
+  .prog { margin-top: 8px; height: 4px; border-radius: 2px; background: var(--highest); overflow: hidden; }
+  .prog i { display: block; height: 100%; background: var(--primary); border-radius: 2px; }
+
+  .fab { position: absolute; right: 16px; bottom: 98px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; background: var(--pc); color: var(--on-pc); display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  .fab svg { width: 24px; height: 24px; }
+  .nav { height: 80px; flex: none; background: var(--low); display: flex; justify-content: space-around; align-items: center; padding-bottom: 4px; }
+  .nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 500; color: var(--muted); width: 96px; }
+  .nav .pill { width: 64px; height: 32px; border-radius: 16px; display: grid; place-items: center; position: relative; }
+  .nav .pill svg { width: 22px; height: 22px; }
+  .nav a.on { color: var(--text); }
+  .nav a.on .pill { background: var(--sc); color: var(--on-pc); }
+  .bdg { position: absolute; top: 1px; right: 12px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--danger); color: #fff; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+
+  /* sheets */
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--elev); border-radius: 28px 28px 0 0; padding: 10px 0 26px; }
+  .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--outline); margin: 4px auto 14px; }
+  .sheet h3 { font-size: 22px; font-weight: 400; padding: 0 24px 4px; display: flex; align-items: center; }
+  .sheet h3 .r { margin-left: auto; font-size: 14px; color: var(--primary); font-weight: 500; }
+  .sheet .sub { font-size: 13.5px; color: var(--muted); padding: 0 24px 10px; }
+  .lbl { font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 12px 24px 8px; letter-spacing: .3px; text-transform: uppercase; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 9px 24px; font-size: 15px; position: relative; }
+  .row .ic { width: 40px; height: 40px; border-radius: 20px; background: var(--highest); display: grid; place-items: center; color: var(--muted); flex: none; }
+  .row .ic svg { width: 20px; height: 20px; }
+  .row .rt { flex: 1; min-width: 0; }
+  .row .rs { font-size: 12.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .rs.mono { font-family: var(--mono); }
+  .row.sel { background: var(--sc); }
+  .row.sel .ic { background: var(--pc); color: var(--on-pc); }
+  .radio, .check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--outline); flex: none; }
+  .check { border-radius: 4px; }
+  .row.sel .radio { border-color: var(--primary); box-shadow: inset 0 0 0 4px var(--elev); background: var(--primary); }
+  .check.on { background: var(--primary); border-color: var(--primary); position: relative; }
+  .check.on::after { content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid var(--on-primary); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+  .seg { display: flex; margin: 4px 24px 0; border: 1px solid var(--outline); border-radius: 20px; overflow: hidden; }
+  .seg div { flex: 1; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13.5px; font-weight: 500; border-left: 1px solid var(--outline); }
+  .seg div:first-child { border-left: none; }
+  .seg div.on { background: var(--sc); color: var(--on-pc); }
+  .seg svg { width: 16px; height: 16px; }
+  .full { display: flex; flex-direction: column; gap: 8px; padding: 18px 24px 0; }
+  .full .btn { width: 100%; height: 48px; border-radius: 24px; font-size: 15px; }
+  .full.two { flex-direction: row; } .full.two .btn { flex: 1; }
+
+  /* session screen */
+  .tabs { display: flex; gap: 6px; padding: 0 12px 8px; overflow: hidden; flex: none; position: relative; }
+  .tab { height: 30px; padding: 0 10px; border-radius: 15px; background: var(--high); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap; color: var(--muted); flex: none; }
+  .tab.on { background: var(--sc); color: var(--on-pc); }
+  .tab svg { width: 14px; height: 14px; }
+  .chat { flex: 1; overflow: hidden; padding: 6px 16px; font-size: 14.5px; line-height: 1.5; position: relative; }
+  .chat p { margin: 0 0 8px; }
+  .ububble { margin: 4px 0 4px auto; width: fit-content; max-width: 80%; background: #1f3a5f; padding: 9px 14px; border-radius: 18px 18px 4px 18px; }
+  .utime { text-align: right; font-size: 12px; color: var(--faint); margin-bottom: 8px; }
+  .tool { border: 1px solid var(--border); background: var(--elev); border-radius: 10px; padding: 8px 10px; font-size: 13px; margin: 8px 0; display: flex; gap: 8px; align-items: center; }
+  .tool b { font-weight: 600; }
+  .tool span { color: var(--muted); font-family: var(--mono); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tool .dd { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+  table.md { border-collapse: collapse; width: 100%; font-size: 13px; margin: 2px 0 10px; }
+  table.md th, table.md td { border: 1px solid var(--border); padding: 6px 9px; text-align: left; vertical-align: top; }
+  table.md th { background: var(--highest); font-weight: 700; }
+  .meta { color: var(--faint); font-size: 12px; }
+  .composer { margin: 0 12px 6px; border: 1px solid var(--border); border-radius: 22px; padding: 10px 14px 8px; flex: none; position: relative; }
+  .composer .ph { color: var(--faint); font-size: 15px; margin-bottom: 8px; }
+  .composer .cr { display: flex; gap: 8px; align-items: center; }
+  .composer .cb { width: 36px; height: 36px; border-radius: 18px; background: var(--highest); display: grid; place-items: center; color: var(--muted); flex: none; }
+  .composer .cb svg { width: 18px; height: 18px; }
+  .composer .model { height: 36px; border-radius: 18px; background: var(--highest); padding: 0 12px; display: flex; align-items: center; font-size: 13.5px; font-weight: 600; }
+  .composer .send { margin-left: auto; background: var(--primary); color: var(--on-primary); }
+  .menu { position: absolute; right: 10px; top: 76px; width: 230px; background: var(--high); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: 6px 0; z-index: 8; }
+  .menu div { height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 14px; font-size: 14.5px; }
+  .menu div svg { width: 20px; height: 20px; color: var(--muted); }
+  .menu hr { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
+  .menu .red { color: var(--danger); } .menu .red svg { color: var(--danger); }
+
+  /* computer detail */
+  .stat { display: flex; gap: 8px; padding: 0 16px 12px; }
+  .stat div { flex: 1; background: var(--elev); border-radius: 12px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 20px; font-weight: 500; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .ptabs { display: flex; border-bottom: 1px solid var(--border); margin: 0 0 4px; flex: none; }
+  .ptabs div { flex: 1; text-align: center; height: 46px; line-height: 46px; font-size: 14px; font-weight: 500; color: var(--muted); position: relative; }
+  .ptabs div.on { color: var(--primary); }
+  .ptabs div.on::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); }
+  .mcard { background: var(--elev); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; }
+  .mcard h4 { font-size: 13px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .mcard h4 span { color: var(--text); font-weight: 500; }
+  .bar { height: 8px; border-radius: 4px; background: var(--highest); overflow: hidden; margin: 6px 0 2px; }
+  .bar i { display: block; height: 100%; background: var(--primary); }
+  .bar i.w { background: var(--warn); }
+  .small { font-size: 12px; color: var(--muted); }
+  .proc { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 6px 0; border-top: 1px solid var(--border); }
+  .proc:first-of-type { border-top: none; }
+  .proc .nm { flex: 1; font-family: var(--mono); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proc .v { color: var(--muted); width: 54px; text-align: right; font-size: 12.5px; }
+
+  /* files */
+  .tree { padding: 0 8px; font-size: 14px; }
+  .tree div { height: 38px; display: flex; align-items: center; gap: 8px; padding-left: calc(10px + var(--l, 0) * 18px); border-radius: 19px; }
+  .tree div.sel { background: var(--sc); color: var(--on-pc); }
+  .tree svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+  .tree .fo svg { color: #6ca4f8; }
+  .tree .gs { margin-left: auto; margin-right: 12px; font-size: 11.5px; font-weight: 700; color: var(--warn); }
+  .code { flex: 1; overflow: hidden; font: 12.5px/1.65 var(--mono); padding: 8px 0; }
+  .code div { padding: 0 12px; white-space: pre; }
+  .code i { display: inline-block; font-style: normal; color: var(--faint); width: 28px; text-align: right; margin-right: 12px; flex: none; }
+  .code .hl { background: rgba(88,166,255,.12); }
+  .kw { color: #ff7b72; } .str { color: #a5d6ff; } .fn { color: #d2a8ff; } .cm { color: var(--faint); }
+  .ftabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); flex: none; overflow: hidden; }
+  .ftab { height: 38px; padding: 0 12px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); border-right: 1px solid var(--border); white-space: nowrap; }
+  .ftab.on { color: var(--text); background: var(--elev); box-shadow: inset 0 2px var(--primary); }
+  .ftab svg { width: 14px; height: 14px; }
+
+  /* settings */
+  .set { padding: 0 0 10px; }
+  .set h5 { font-size: 13.5px; font-weight: 600; color: var(--primary); padding: 16px 16px 6px; }
+  .srow { display: flex; align-items: center; gap: 14px; padding: 10px 16px; min-height: 56px; }
+  .srow svg.li { width: 22px; height: 22px; color: var(--muted); flex: none; }
+  .srow .rt { flex: 1; min-width: 0; font-size: 15px; }
+  .srow .rs { font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+  .sw { width: 52px; height: 32px; border-radius: 16px; background: var(--highest); border: 2px solid var(--outline); position: relative; flex: none; }
+  .sw::after { content: ""; position: absolute; left: 6px; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--outline); }
+  .sw.on { background: var(--primary); border-color: var(--primary); }
+  .sw.on::after { left: 22px; top: 2px; width: 24px; height: 24px; background: var(--on-primary); }
+  .themes { display: flex; gap: 10px; padding: 4px 16px 8px; }
+  .th { flex: 1; border-radius: 14px; border: 2px solid var(--border); padding: 8px; text-align: center; font-size: 12.5px; }
+  .th.on { border-color: var(--primary); color: var(--on-pc); }
+  .th .pv2 { height: 46px; border-radius: 8px; margin-bottom: 6px; display: flex; flex-direction: column; gap: 4px; padding: 6px; }
+  .th .pv2 i { height: 6px; border-radius: 3px; display: block; }
+  .note2 { margin: 4px 16px 6px; background: var(--warn-c); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+
+  /* tablet */
+  .tablet { position: relative; width: 100%; max-width: 1180px; height: 720px; border-radius: 26px; border: 10px solid #20252c; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.55); }
+  .tablet .status { padding: 0 24px; }
+  .tbar { height: 50px; flex: none; display: flex; align-items: flex-end; gap: 2px; padding: 0 8px 0 4px; background: var(--low); border-bottom: 1px solid var(--border); position: relative; }
+  .tbar .home { height: 50px; width: 52px; display: grid; place-items: center; color: var(--muted); flex: none; }
+  .tbar .home.on { color: var(--primary); }
+  .tbar .home svg { width: 22px; height: 22px; }
+  .ttab { height: 42px; max-width: 220px; padding: 0 10px 0 12px; border-radius: 10px 10px 0 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); flex: none; position: relative; }
+  .ttab.on { background: var(--bg); color: var(--text); box-shadow: inset 0 2px var(--primary); }
+  .ttab .tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ttab .tx small { display: block; font-size: 11px; color: var(--faint); }
+  .ttab .cl { color: var(--faint); font-size: 14px; margin-left: 2px; }
+  .ttab svg { width: 15px; height: 15px; flex: none; }
+  .tbar .tsp { flex: 1; }
+  .tbar .ti { height: 42px; width: 40px; display: grid; place-items: center; color: var(--muted); flex: none; margin-bottom: 4px; border-radius: 20px; }
+  .tbar .ti svg { width: 21px; height: 21px; }
+  .tbar .ti.on { background: var(--sc); color: var(--on-pc); }
+  .tbody { flex: 1; display: flex; min-height: 0; }
+  .act { width: 52px; background: var(--low); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 10px; flex: none; }
+  .act div { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--muted); position: relative; }
+  .act div.on { background: var(--sc); color: var(--on-pc); }
+  .act svg { width: 21px; height: 21px; }
+  .act .btm { margin-top: auto; margin-bottom: 10px; }
+  .side { width: 280px; border-right: 1px solid var(--border); background: var(--low); display: flex; flex-direction: column; flex: none; }
+  .side h6 { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .6px; padding: 12px 14px 8px; display: flex; align-items: center; }
+  .side h6 span { margin-left: auto; display: flex; gap: 10px; }
+  .side h6 svg { width: 16px; height: 16px; }
+  .split { flex: 1; display: flex; min-width: 0; }
+  .pane { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .pane + .pane { border-left: 1px solid var(--border); }
+  .phead { height: 40px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .phead b { color: var(--text); font-weight: 500; }
+  .phead .sp { flex: 1; }
+  .phead svg { width: 17px; height: 17px; }
+  .dialog { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 460px; background: var(--elev); border-radius: 28px; padding: 22px 0 22px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+  .dialog h3 { font-size: 22px; font-weight: 400; padding: 0 24px 6px; }
+  .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 16px; }
+  .cards3 .card { margin: 0; }
+  .twopane { flex: 1; display: flex; min-height: 0; }
+  .twopane .lp { width: 340px; border-right: 1px solid var(--border); display: flex; flex-direction: column; flex: none; }
+  .twopane .rp { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .navitem { height: 52px; margin: 2px 12px; border-radius: 26px; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 15px; }
+  .navitem.on { background: var(--sc); color: var(--on-pc); }
+  .navitem svg { width: 22px; height: 22px; color: var(--muted); }
+  .navitem.on svg { color: var(--on-pc); }
+  .navitem small { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+  .spark { width: 100%; height: 44px; display: block; }
+
+  /* ---- v3 additions ---- */
+  .ring { position: relative; width: 124px; height: 124px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 11; }
+  .ring .tr { stroke: var(--highest); }
+  .ring .fg { stroke-linecap: round; }
+  .ring .fg.ok { stroke: var(--ok); } .ring .fg.warn { stroke: var(--warn); } .ring .fg.danger { stroke: var(--danger); }
+  .ring .rv { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring .rv b { font-size: 26px; font-weight: 500; }
+  .ring .rv span { font-size: 12px; color: var(--muted); }
+  .ring.sm { width: 84px; height: 84px; } .ring.sm .rv b { font-size: 18px; } .ring.sm circle { stroke-width: 10; }
+  .rings { display: flex; justify-content: space-around; padding: 6px 0 4px; }
+  .rcap { text-align: center; font-size: 12.5px; margin-top: 6px; }
+  .rcap small { display: block; color: var(--muted); font-size: 11.5px; }
+  .legend { display: flex; gap: 12px; justify-content: center; font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .t-ok { color: var(--ok); } .t-warn { color: var(--warn); } .t-danger { color: var(--danger); }
+  .bar i.ok { background: var(--ok); } .bar i.danger { background: var(--danger); }
+  .minibar { width: 54px; height: 6px; border-radius: 3px; background: var(--highest); overflow: hidden; flex: none; }
+  .minibar i { display: block; height: 100%; }
+
+  .composer .model.mode { font-weight: 500; display: flex; gap: 5px; align-items: center; }
+  .composer .model svg { width: 15px; height: 15px; }
+  .composer .model.open, .composer .cb.open { background: var(--sc); color: var(--on-pc); }
+  .composer .cb.rec { background: var(--danger); color: #fff; }
+  .composer .sp { flex: 1; }
+  .wave { display: flex; align-items: center; gap: 3px; height: 26px; flex: 1; }
+  .wave i { width: 3px; border-radius: 2px; background: var(--danger); display: block; }
+  .attach { display: flex; gap: 6px; margin-bottom: 8px; }
+  .attach span { height: 30px; border-radius: 8px; background: var(--highest); display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 12.5px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 4px 20px 6px; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12.5px; }
+  .tile div { width: 60px; height: 60px; border-radius: 18px; background: var(--highest); display: grid; place-items: center; color: var(--on-pc); }
+  .tile svg { width: 26px; height: 26px; }
+  .slider { position: relative; margin: 18px 30px 8px; height: 4px; border-radius: 2px; background: var(--highest); }
+  .slider .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--primary); }
+  .slider .stop { position: absolute; top: -4px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--outline); }
+  .slider .stop.p { background: var(--primary); }
+  .slider .stop.sel { top: -9px; width: 22px; height: 22px; margin-left: -11px; background: var(--primary); box-shadow: 0 0 0 4px rgba(88,166,255,.25); }
+  .slider-l { display: flex; justify-content: space-between; padding: 6px 18px 0; font-size: 11.5px; color: var(--muted); }
+  .slider-l b { color: var(--text); font-weight: 600; }
+  .row .chk { color: var(--primary); font-size: 18px; }
+  .row.danger { color: var(--danger); } .row.danger .ic { background: #3a1416; color: var(--danger); }
+
+  .crumbs { display: flex; gap: 4px; align-items: center; padding: 0 16px 8px; font-size: 13px; color: var(--muted); flex: none; }
+  .crumbs b { color: var(--text); font-weight: 500; }
+  .crumbs svg { width: 14px; height: 14px; }
+  .flist .fr { height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 16px; font-size: 15px; }
+  .flist .fr svg { width: 22px; height: 22px; color: var(--muted); flex: none; }
+  .flist .fr.fo svg { color: #6ca4f8; }
+  .flist .fr .rt { flex: 1; min-width: 0; }
+  .flist .fr .rs { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .flist .fr .gs { font-size: 12px; font-weight: 700; color: var(--warn); }
+  .flist .fr .gs.u { color: var(--ok); }
+  .fabmenu { position: absolute; right: 16px; bottom: 96px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; z-index: 5; }
+  .fabmenu .mi { height: 48px; border-radius: 16px; background: var(--high); display: flex; align-items: center; gap: 10px; padding: 0 18px 0 14px; font-size: 14.5px; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  .fabmenu .mi svg { width: 20px; height: 20px; color: var(--on-pc); }
+  .fab.x { width: 56px; padding: 0; justify-content: center; background: var(--primary); color: var(--on-primary); }
+
+  .sysdlg { position: absolute; left: 24px; right: 24px; top: 210px; background: #2a2f36; border-radius: 28px; padding: 24px 22px 18px; text-align: center; z-index: 6; }
+  .sysdlg svg.bi { width: 26px; height: 26px; color: var(--on-pc); }
+  .sysdlg h4 { font-size: 20px; font-weight: 400; line-height: 1.35; margin: 12px 0 20px; }
+  .sysdlg .sb { height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 14.5px; font-weight: 500; margin-top: 8px; background: var(--highest); color: var(--on-pc); }
+  .sysdlg .sb.p { background: var(--primary); color: var(--on-primary); }
+  .hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 30px; text-align: center; gap: 12px; }
+  .logo { width: 84px; height: 84px; border-radius: 26px; background: linear-gradient(135deg, #1f6feb, #58a6ff); display: grid; place-items: center; color: #fff; font-size: 40px; font-weight: 700; }
+  .offcard { margin: 4px 16px 6px; background: var(--warn-c); border-radius: 16px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; }
+  .offcard .rt { flex: 1; font-size: 13.5px; line-height: 1.4; }
+  .offcard b { display: block; font-size: 14.5px; font-weight: 500; margin-bottom: 2px; }
+  .dim { opacity: .45; }
+
+  /* tablet v3: project tabs + session tabs + resizable panels */
+  .tbar3 { height: 56px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 6px; background: var(--low); border-bottom: 1px solid var(--border); position: relative; }
+  .tbar3 .home { height: 44px; width: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--muted); flex: none; }
+  .tbar3 .home.on { background: var(--sc); color: var(--on-pc); }
+  .tbar3 .home svg { width: 22px; height: 22px; }
+  .tbar3 .tsp { flex: 1; }
+  .tbar3 .ti { height: 44px; width: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--muted); flex: none; position: relative; }
+  .tbar3 .ti svg { width: 21px; height: 21px; }
+  .tbar3 .ti.on { background: var(--sc); color: var(--on-pc); }
+  .vsep { width: 1px; height: 28px; background: var(--border); margin: 0 6px; flex: none; }
+  /* chosen: project tab = tonal container */
+  .ptab { height: 42px; border-radius: 12px; padding: 0 12px; display: flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--muted); flex: none; position: relative; }
+  .ptab svg { width: 17px; height: 17px; color: #6ca4f8; flex: none; }
+  .ptab .tx { line-height: 1.2; white-space: nowrap; }
+  .ptab .tx small { display: block; font-size: 11px; color: var(--faint); }
+  .ptab.on { background: var(--highest); color: var(--text); }
+  .ptab .nb { min-width: 18px; height: 18px; border-radius: 9px; background: var(--warn); color: #1b1300; font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 5px; }
+  /* chosen: session tab = underline */
+  .stabs { height: 44px; flex: none; display: flex; align-items: stretch; gap: 2px; padding: 0 6px 0 8px; border-bottom: 1px solid var(--border); }
+  .stab { display: flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 13px; color: var(--muted); position: relative; white-space: nowrap; flex: none; }
+  .stab svg { width: 15px; height: 15px; flex: none; }
+  .stab.on { color: var(--text); font-weight: 500; }
+  .stab.on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); }
+  .stabs .sp { flex: 1; }
+  .stabs .ib { width: 36px; height: 36px; align-self: center; }
+  .stabs .ib svg { width: 19px; height: 19px; }
+  .panel { display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .rz { width: 12px; flex: none; display: grid; place-items: center; background: var(--bg); position: relative; }
+  .rz::before { content: ""; position: absolute; top: 0; bottom: 0; left: 5.5px; width: 1px; background: var(--border); }
+  .rz i { width: 6px; height: 40px; border-radius: 3px; background: var(--outline); position: relative; }
+  .tree .inp { background: var(--bg); border: 2px solid var(--primary); border-radius: 8px; height: 34px; margin: 2px 8px 2px calc(4px + var(--l, 0) * 18px); padding-left: 8px; }
+  .tree .inp .cur { width: 1.5px; height: 16px; background: var(--primary); display: inline-block; }
+  .zoompair { display: flex; gap: 24px; justify-content: center; }
+  .zoompair .z { zoom: .485; }
+  .zoompair .tablet { width: 1180px; }
+  .zcap { font-size: 13px; color: var(--text); font-weight: 600; margin-top: 8px; text-align: center; }
+  .mini-chip { position: absolute; right: 18px; bottom: 18px; height: 44px; border-radius: 14px; background: var(--high); box-shadow: 0 8px 22px rgba(0,0,0,.5); display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 13.5px; }
+  .tabopt { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; }
+  .tabopt h4 { font-size: 14px; font-weight: 600; margin-bottom: 10px; display: flex; gap: 10px; align-items: baseline; }
+  .tabopt h4 small { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+  .tabopt .strip { display: flex; gap: 6px; align-items: center; background: var(--low); border-radius: 10px; padding: 6px; height: 56px; }
+  .opt-chip { height: 36px; border-radius: 18px; border: 1px solid var(--outline); padding: 0 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .opt-chip.on { background: var(--sc); color: var(--on-pc); border-color: transparent; }
+  .pick { font-size: 11.5px; font-weight: 700; color: #1b1300; background: #7ee787; border-radius: 6px; padding: 1px 7px; }
+  .kbd { display: inline-flex; height: 30px; min-width: 34px; padding: 0 8px; border: 1px solid var(--outline); border-radius: 8px; align-items: center; justify-content: center; font-size: 12.5px; color: var(--primary); }
+  .seg.sm { margin: 0; width: 260px; } .seg.sm div { height: 34px; font-size: 12.5px; }
+  .composer { padding: 10px 10px 8px 14px; }
+  .composer .cr { gap: 6px; }
+  .composer .model { padding: 0 11px; }
+
+  /* ---- v4 additions ---- */
+  .tb { height: 34px; padding: 0 12px; border-radius: 17px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); flex: none; align-self: center; white-space: nowrap; }
+  .tb svg { width: 17px; height: 17px; }
+  .tb.on { background: var(--sc); color: var(--on-pc); }
+  .tb.out { border: 1px solid var(--outline); color: var(--text); }
+  .etb { height: 46px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px; border-bottom: 1px solid var(--border); }
+  .etb .sp { flex: 1; }
+  .etb .seg.sm { width: 170px; }
+  .findbar { height: 46px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--low); border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .finp { width: 220px; height: 32px; border: 1.5px solid var(--primary); border-radius: 8px; padding: 0 10px; display: flex; align-items: center; color: var(--text); font-family: var(--mono); font-size: 12.5px; }
+  .finp.o { border: 1px solid var(--outline); color: var(--faint); font-family: var(--font); }
+  .code .ga { box-shadow: inset 3px 0 var(--ok); }
+  .code .gm { box-shadow: inset 3px 0 var(--primary); }
+  .code .an { background: rgba(210,153,34,.14); box-shadow: inset 3px 0 var(--warn); }
+  .code .fm { background: rgba(210,153,34,.45); border-radius: 2px; }
+  .code .fm2 { outline: 1px solid var(--warn); border-radius: 2px; }
+  .note { margin: 2px 14px 6px 52px; background: var(--warn-c); border-radius: 10px; padding: 8px 12px; font-family: var(--font); font-size: 13px; white-space: normal; line-height: 1.4; }
+  .note b { color: var(--warn); font-weight: 600; margin-right: 6px; }
+  .sendbar { position: absolute; left: 14px; right: 14px; bottom: 14px; height: 52px; border-radius: 16px; background: var(--high); box-shadow: 0 8px 22px rgba(0,0,0,.5); display: flex; align-items: center; gap: 10px; padding: 0 8px 0 16px; font-size: 13.5px; }
+  .sendbar .sp { flex: 1; }
+  .dropline { width: 3px; align-self: center; height: 28px; border-radius: 2px; background: var(--primary); flex: none; margin: 0 2px; }
+  .stab.drag { position: absolute; top: 4px; height: 36px; background: var(--highest); border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.6); color: var(--text); transform: rotate(-2deg); z-index: 4; }
+  .pulltab { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 64px; height: 20px; border-radius: 10px; background: var(--high); display: grid; place-items: center; color: var(--muted); z-index: 5; }
+  .pulltab svg { width: 18px; height: 18px; }
+  .prev { flex: 1; overflow: hidden; padding: 18px 26px; font-size: 14.5px; line-height: 1.6; }
+  .prev h1 { font-size: 24px; font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 12px; }
+  .prev h2 { font-size: 18px; font-weight: 600; margin: 16px 0 8px; }
+  .prev ul { padding-left: 20px; margin: 0 0 8px; }
+  .prev p { margin: 0 0 10px; }
+  .act div.none { background: none; }
+
+  /* ---- v5 additions ---- */
+  .trow { flex: 1; display: flex; min-height: 0; }
+  .rail { width: 60px; background: var(--low); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 10px; flex: none; position: relative; }
+  .rail .ri { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: var(--muted); position: relative; flex: none; }
+  .rail .ri svg { width: 22px; height: 22px; }
+  .rail .ri.on { background: var(--sc); color: var(--on-pc); }
+  .rail .ri.tg { background: var(--primary); color: var(--on-primary); }
+  .rail .rsep { width: 28px; height: 1px; background: var(--border); margin: 4px 0; flex: none; }
+  .rail .rsp { flex: 1; }
+  .rail .ri .rb { position: absolute; top: 3px; right: 3px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--warn); color: #1b1300; font-size: 10px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+  .tcol { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .fbar { height: 54px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px; background: var(--low); border-bottom: 1px solid var(--border); position: relative; }
+  .fbar .ti { height: 40px; width: 40px; border-radius: 20px; display: grid; place-items: center; color: var(--muted); flex: none; }
+  .fbar .ti svg { width: 21px; height: 21px; }
+  .sic { width: 24px; height: 24px; border-radius: 8px; background: var(--pc); color: var(--on-pc); display: grid; place-items: center; position: relative; flex: none; }
+  .sic svg { width: 14px !important; height: 14px !important; }
+  .sic.term { background: var(--highest); color: var(--text); }
+  .sic i { position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--bg); background: var(--faint); }
+  .sic i.run { background: var(--primary); } .sic i.ask { background: var(--warn); } .sic i.ok { background: var(--ok); }
+  .ext { font: 700 9.5px/1 var(--mono); padding: 4px 4px; border-radius: 4px; flex: none; letter-spacing: .2px; }
+  .ext.ts { color: #58a6ff; background: rgba(88,166,255,.13); }
+  .ext.md { color: #c9d1d9; background: rgba(201,209,217,.12); }
+  .ext.json { color: #e3b341; background: rgba(227,179,65,.13); }
+  .stab .x { width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; color: var(--faint); font-size: 12px; margin-left: 0; flex: none; }
+  .stab.on .x { color: var(--muted); background: var(--high); }
+  .stab .x.dirty { color: var(--primary); font-size: 15px; background: none; }
+  .stab.fil { font-family: var(--mono); font-size: 12.5px; }
+  .stabs .more { align-self: center; height: 30px; padding: 0 8px; border-radius: 15px; background: var(--high); color: var(--muted); font-size: 12px; display: flex; align-items: center; flex: none; margin-left: 4px; }
+  .legend2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .legend2 > div { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .legend2 .stabs { border: none; padding: 0; height: 40px; margin-bottom: 8px; }
+
+  /* v5b rail labels */
+  .rail { width: 68px; gap: 2px; }
+  .rail .ri { width: 64px; height: 52px; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: none !important; }
+  .rail .ri .pill { width: 44px; height: 30px; border-radius: 15px; display: grid; place-items: center; position: relative; }
+  .rail .ri .pill svg { width: 21px; height: 21px; }
+  .rail .ri .rl { font-size: 10.5px; font-weight: 500; white-space: nowrap; }
+  .rail .ri.on { color: var(--text); } .rail .ri.on .pill { background: var(--sc); color: var(--on-pc); }
+  .rail .ri.tg { color: var(--primary); } .rail .ri.tg .pill { background: var(--primary); color: var(--on-primary); }
+  .rail .ri .rb { top: -4px; right: -2px; background: var(--danger); color: #fff; }
+  /* v6 in-app notifications */
+  .toast { position: absolute; z-index: 7; background: var(--high); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 12px 32px rgba(0,0,0,.6); padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; overflow: visible; }
+  .toast .body { min-width: 0; }
+  .toast .timer { position: absolute; left: 14px; right: 14px; bottom: 5px; height: 3px; border-radius: 2px; background: var(--highest); overflow: hidden; }
+  .toast .timer i { display: block; height: 100%; background: var(--ok); }
+  .toast-more { position: absolute; z-index: 7; height: 30px; border-radius: 15px; background: var(--high); border: 1px solid var(--border); box-shadow: 0 6px 16px rgba(0,0,0,.5); padding: 0 14px; display: flex; align-items: center; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .legend2 b { color: var(--text); font-weight: 600; display: block; margin-bottom: 2px; font-size: 13px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-chat" viewBox="0 0 24 24"><path fill="currentColor" d="M3 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7l-4 4V6a2 2 0 0 1 2-2Zm3 5v2h10V9H6Zm0 4v2h7v-2H6Z"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></symbol>
+  <symbol id="i-pc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5h16v11H4zM2 19h20"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1l-.4-2.6h-4l-.4 2.6a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L4.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H6m6-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4.5 17a8.5 8.5 0 1 1 15 0M12 13l4-4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5h16v14H4zM12 5v14"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4M12 8v4l3 2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.4-1.1-1.4-1.1-2.6 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-kbd" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6h18v12H3zM7 10h1M11 10h1M15 10h2M7 14h10"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 16V11a6 6 0 0 1 9-5.2M18 11v5l2 2H8M10 21h4M3 3l18 18"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="19" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 7v10M18 10c0 4-6 3-12 7" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-newfile" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M13 3H6v18h12V8zM13 3v5h5M12 11v6M9 14h6"/></symbol>
+  <symbol id="i-newfolder" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M3 6h6l2 2h10v11H3zM12 11v5M9.5 13.5h5"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.5 6.9"/></symbol>
+  <symbol id="i-slash" viewBox="0 0 24 24"><path d="M15 4 9 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z"/></symbol>
+  <symbol id="i-chevup" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-comment" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 4h16v12H9l-5 4zM8 9h8M8 12h5"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-diff" viewBox="0 0 24 24"><path d="M8 4v8M4 8h8M4 17h8M16 4v16M13 17l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5h16v14H4zM9 5v14"/></symbol>
+  <symbol id="i-topbar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 4h16v16H4zM4 9h16"/><path d="M10 14.5l2-2 2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="doc">
+  <h1>Playdown mobile: redesign (mockup v5)</h1>
+  <p>Revisi dari masukan v4. Titik <span class="co" style="position:static;display:inline-block">1</span> di layar menunjuk ke penjelasan bernomor di bawahnya. Teks di layar berbahasa Inggris, sama dengan app sekarang. Nama komputer dan project hanya contoh. Layar yang <span class="new">baru</span> / <span class="new">berubah</span> ditandai di judulnya.</p>
+  <ul>
+    <li><b>HP:</b> tombol + tinggal Photos, Camera, File (P4b). Strip sesi tidak tampil terus: muncul saat judul sesi (⌄) diketuk (P4, P4a).</li>
+    <li><b>Tablet:</b> toolbar kiri sekarang berisi Home (atas), Files / Search / Meters / Outline, lalu Split, Hide folder bar, Computers, Settings (bawah). Baris atas hanya tab folder. Tab sesi dan file dibedakan dengan ikon, dan setiap tab punya ✕ (T0).</li>
+  </ul>
+</header>
+
+<h2 class="part">HP <small>pertama buka → Sessions → New session → di dalam sesi → Computers → Files → Settings</small></h2>
+<div class="grid">
+
+<!-- P0 first open -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:00</span><span>▼ ◢ ▮</span></div>
+    <div class="hero">
+      <div class="logo">P</div>
+      <div style="font-size:24px;margin-top:8px">Welcome to Playdown</div>
+      <div style="color:var(--muted);font-size:14.5px;line-height:1.5">Watch and answer your Claude and terminal sessions from your phone.</div>
+    </div>
+    <div class="full" style="padding-bottom:30px"><span class="btn fill">Pair a computer</span></div>
+    <div class="scrim"></div>
+    <div class="sysdlg" style="position:absolute">
+      <svg class="bi"><use href="#i-bell"/></svg>
+      <h4>Allow <b style="font-weight:600">Playdown</b> to send you notifications?</h4>
+      <div class="sb p">Allow</div>
+      <div class="sb">Don't allow</div>
+      <span class="co" style="right:10px;top:10px">1</span>
+    </div>
+    <div class="gesture abs-bottom"><i></i></div>
+  </div>
+  <figcaption><b>P0 · Pertama buka <span class="new">baru</span></b>
+    <ol><li>Dialog izin notifikasi Android langsung muncul saat app pertama dibuka, sebelum pairing. Kalau ditolak, app tetap jalan dan izin bisa diaktifkan lagi dari Settings (P9).</li></ol>
+    Setelah dialog ditutup: Pair a computer (QR / kode, seperti sekarang).
+  </figcaption>
+</figure>
+
+<!-- P1 Sessions home -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:02</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar"><h2>Sessions</h2><div class="ib"><svg><use href="#i-gear"/></svg></div></div>
+    <div class="search"><svg><use href="#i-search"/></svg><span class="sp">Search sessions</span><span class="fb"><svg><use href="#i-filter"/></svg>Filter · 2</span></div>
+    <div class="chips">
+      <span class="chip on"><svg><use href="#i-pc"/></svg>MacBook Kerja<span class="x">✕</span></span>
+      <span class="chip on"><svg><use href="#i-folder"/></svg>web-app<span class="x">✕</span></span>
+    </div>
+    <div class="scroll">
+      <div class="sec warn">Needs you <span class="n">1</span></div>
+      <div class="card ask">
+        <div class="av"><svg><use href="#i-chat"/></svg><span class="st"></span></div>
+        <div class="body">
+          <div class="t">Project module revamp <span class="badge">UI</span></div>
+          <div class="where"><svg><use href="#i-pc"/></svg>MacBook Kerja <span class="sep">·</span> web-app</div>
+          <div class="pv">Allow Bash: <code>pnpm test</code>?</div>
+          <div class="acts"><span class="btn fill" style="flex:1">Allow</span><span class="btn" style="flex:1">Deny</span></div>
+        </div>
+      </div>
+      <div class="sec">Working <span class="n">2</span></div>
+      <div class="card">
+        <div class="av"><svg><use href="#i-chat"/></svg><span class="st run"></span></div>
+        <div class="body">
+          <div class="t">Wave 2 build <span class="badge">UI</span></div>
+          <div class="where"><svg><use href="#i-pc"/></svg>MacBook Kerja <span class="sep">·</span> web-app</div>
+          <div class="pv m">Workflow dg-wave · phase 3 of 7 · 1h 2m</div>
+          <div class="prog"><i style="width:43%"></i></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="av term"><svg><use href="#i-term"/></svg><span class="st run"></span></div>
+        <div class="body"><div class="t">pnpm dev</div><div class="where"><svg><use href="#i-pc"/></svg>MacBook Kerja <span class="sep">·</span> web-app</div></div>
+        <span class="time">now</span>
+      </div>
+      <div class="sec">Idle <span class="n">1</span><span class="tg">Show</span></div>
+    </div>
+    <div class="fab"><svg><use href="#i-plus"/></svg>New session</div>
+    <div class="nav">
+      <a class="on"><span class="pill"><svg><use href="#i-chat"/></svg><span class="bdg">2</span></span>Sessions</a>
+      <a><span class="pill"><svg><use href="#i-pc"/></svg></span>Computers</a>
+    </div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P1 · Sessions (beranda)</b>Sama seperti v2: semua sesi dari semua komputer, tombol Filter yang membuka sheet (P2), Allow/Deny langsung di kartu "Needs you".</figcaption>
+</figure>
+
+<!-- P1b in-app notification -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:03</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back">
+      <div class="ib"><svg><use href="#i-back"/></svg></div>
+      <div class="tt"><div>Wave 2 build <span class="badge">UI</span><svg style="width:18px;height:18px;color:var(--muted)"><use href="#i-down"/></svg></div><div><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div></div>
+      <div class="ib"><svg><use href="#i-folder"/></svg></div><div class="ib"><svg><use href="#i-more"/></svg></div>
+    </div>
+    <div class="chat">
+      <div class="ububble">udah sampe mana?</div><div class="utime">14:00</div>
+      <div class="tool"><span class="dd"></span><b>Bash</b><span>Check workflow progress</span></div>
+      <p>Checked at 14:01: <b>phase 4 (Chats)</b> is being checked.</p>
+      <table class="md"><tr><th>Step</th><th>Status</th></tr><tr><td>Code review</td><td>✅</td></tr><tr><td>Tests</td><td>🔄 running</td></tr></table>
+      <div class="meta">14:01 · 28s · $0.42 total</div>
+    </div>
+    <div class="composer"><div class="ph">Message Claude…</div><div class="cr"><span class="cb"><svg><use href="#i-plus"/></svg></span><span class="model mode">Manual</span><span class="model">Opus 5.5</span><span class="sp"></span><span class="cb"><svg><use href="#i-mic"/></svg></span><span class="cb send"><svg><use href="#i-up"/></svg></span></div></div>
+    <div class="toast" style="left:8px;right:8px;top:36px">
+      <div class="av" style="width:36px;height:36px;border-radius:18px"><svg style="width:18px;height:18px"><use href="#i-chat"/></svg><span class="st" style="border-color:var(--high);background:var(--warn)"></span></div>
+      <div class="body" style="flex:1"><div class="t" style="font-size:14.5px;white-space:normal">Project module revamp needs you</div><div class="where" style="font-size:12px"><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div><div class="pv" style="font-size:13px;margin-top:4px">Allow Bash: <code>pnpm test</code>?</div></div>
+      <span style="color:var(--faint);font-size:15px;margin-left:auto;padding:2px 4px">✕</span>
+      <span class="co" style="right:-6px;top:-8px">1</span>
+    </div>
+    <div class="toast-more" style="left:50%;transform:translateX(-50%);top:142px">+1 more · Release notes finished<span class="co" style="right:-24px;top:4px">2</span></div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P1b · Notifikasi di dalam app <span class="new">baru</span></b>Saat app sedang terbuka tidak ada push notification; yang muncul banner di <b>atas</b> layar. Push notification hanya saat app di background atau tertutup.
+    <ol><li>Tanpa tombol: ketuk banner = buka sesi itu (izin dijawab di dalam sesi). ✕ atau swipe ke atas = tutup. "Needs you" tetap tampil sampai dijawab atau ditutup; "Finished" hilang sendiri setelah 4 detik.</li><li>Kalau lebih dari satu: yang terbaru di atas, sisanya jadi baris kecil "+1 more" (ketuk untuk membuka semuanya).</li></ol>
+    Tidak ada banner untuk sesi yang sedang kamu lihat. Toggle Needs you / Finished di Settings berlaku untuk banner dan push.
+  </figcaption>
+</figure>
+
+<!-- P2 Filter -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:02</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar"><h2>Sessions</h2></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="handle"></div>
+      <h3>Filter<span class="r">Reset</span></h3>
+      <div class="lbl">Status</div>
+      <div class="chips wrap" style="padding:0 24px 2px"><span class="chip on">Needs you</span><span class="chip on">Working</span><span class="chip">Idle</span></div>
+      <div class="lbl">Computers and folders</div>
+      <div class="row" style="padding-top:4px;padding-bottom:4px"><span class="check on"></span><div class="rt"><b style="font-weight:500">MacBook Kerja</b></div><span class="d"></span><svg style="width:20px;height:20px;color:var(--muted)"><use href="#i-down"/></svg></div>
+      <div class="row" style="padding:4px 24px 4px 58px"><span class="check on"></span><div class="rt">web-app<div class="rs mono">~/work/web-app · 4</div></div></div>
+      <div class="row" style="padding:4px 24px 4px 58px"><span class="check"></span><div class="rt">playdown<div class="rs mono">~/oss/playdown · 1</div></div></div>
+      <div class="row" style="padding:4px 24px 4px 58px"><span class="check"></span><div class="rt">api-gateway<div class="rs mono">~/work/api-gateway · 0</div></div></div>
+      <div class="row" style="padding-top:6px;padding-bottom:4px"><span class="check"></span><div class="rt"><b style="font-weight:500">Mac mini</b></div><span class="d"></span><svg style="width:20px;height:20px;color:var(--muted)"><use href="#i-right"/></svg></div>
+      <div class="row" style="padding-top:4px;padding-bottom:4px;opacity:.6"><span class="check"></span><div class="rt"><b style="font-weight:500">Linux box</b> <span style="font-size:12px;color:var(--muted)">offline</span></div><span class="d off"></span><svg style="width:20px;height:20px;color:var(--muted)"><use href="#i-right"/></svg></div>
+      <div class="full"><span class="btn fill">Show 3 sessions</span></div>
+    </div>
+    <div class="gesture abs-bottom"><i></i></div>
+  </div>
+  <figcaption><b>P2 · Filter (sheet)</b>Tidak berubah dari v2.</figcaption>
+</figure>
+
+<!-- P3 New session -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:02</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar"><h2>Sessions</h2></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="handle"></div>
+      <h3>New session</h3>
+      <div class="lbl">Where</div>
+      <div class="row sel"><div class="ic"><svg><use href="#i-folder"/></svg></div><div class="rt">web-app<div class="rs">MacBook Kerja · ~/work/web-app</div></div><span class="btn text sm">Change</span><span class="co" style="right:6px;top:4px">1</span></div>
+      <div class="lbl" style="position:relative">What do you need?<span class="co" style="right:20px;top:8px">2</span></div>
+      <div class="seg"><div class="on"><svg><use href="#i-chat"/></svg>Agent</div><div><svg><use href="#i-term"/></svg>Terminal</div></div>
+      <div class="lbl" style="display:flex;position:relative">Resume in web-app<span style="margin-left:auto;text-transform:none;color:var(--primary)">All</span><span class="co" style="right:46px;top:8px">3</span></div>
+      <div class="row"><div class="ic"><svg><use href="#i-history"/></svg></div><div class="rt">Project module revamp<div class="rs">Yesterday 21:40 · 142 messages</div></div></div>
+      <div class="row"><div class="ic"><svg><use href="#i-history"/></svg></div><div class="rt">Fix pagination on chats list<div class="rs">Mon · 38 messages</div></div></div>
+      <div class="row"><div class="ic"><svg><use href="#i-history"/></svg></div><div class="rt">Wave 1 release notes<div class="rs">Dec 19 · 12 messages</div></div></div>
+      <div class="full"><span class="btn fill">Start agent</span></div>
+    </div>
+    <div class="gesture abs-bottom"><i></i></div>
+  </div>
+  <figcaption><b>P3 · New session (sheet)</b>
+    <ol><li><i>Change</i> membuka pilihan komputer dan folder (P3b).</li><li>Judul bagian jadi <b>What do you need?</b>: Agent atau Terminal.</li><li>Daftar Resume <b>selalu milik folder yang dipilih</b> ("Resume in web-app"). Ganti folder = daftarnya ikut ganti. Kalau pilih Terminal, bagian Resume disembunyikan. <i>All</i> membuka P3c.</li></ol>
+  </figcaption>
+</figure>
+
+<!-- P3b Where picker -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:02</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar"><h2>Sessions</h2></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="handle"></div>
+      <h3>Where</h3>
+      <div class="lbl">Computer</div>
+      <div class="chips" style="padding:0 24px 4px"><span class="chip"><span class="d"></span>MacBook Kerja</span><span class="chip on"><span class="d"></span>Mac mini</span><span class="chip" style="opacity:.5"><span class="d off"></span>Linux box</span></div>
+      <div class="lbl">Open on Mac mini</div>
+      <div class="row sel"><span class="radio"></span><div class="rt">playdown<div class="rs mono">~/oss/playdown</div></div><span class="small">2 sessions</span></div>
+      <div class="row"><span class="radio"></span><div class="rt">playdown-remote<div class="rs mono">~/oss/playdown-remote</div></div><span class="small">1 session</span></div>
+      <div class="lbl">Recent</div>
+      <div class="row"><span class="radio"></span><div class="rt">dotfiles<div class="rs mono">~/dotfiles</div></div></div>
+      <div class="row" style="color:var(--primary)"><div class="ic" style="width:20px;height:20px;background:none;color:var(--primary)"><svg><use href="#i-folder"/></svg></div><div class="rt">Another folder…</div></div>
+      <div class="full" style="position:relative"><span class="btn fill">Use playdown</span><span class="co" style="right:14px;top:8px">1</span></div>
+    </div>
+    <div class="gesture abs-bottom"><i></i></div>
+  </div>
+  <figcaption><b>P3b · Pilih komputer dan folder <span class="new">baru</span></b>Chip komputer di atas, folder yang terbuka dan yang baru dipakai di bawahnya. "Another folder…" membuka penjelajah folder di komputer itu.
+    <ol><li>Kembali ke New session, dan daftar Resume berganti jadi "Resume in playdown".</li></ol>
+  </figcaption>
+</figure>
+
+<!-- P3c Resume all -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:02</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back"><div class="ib"><svg><use href="#i-back"/></svg></div><div class="tt"><div>Resume a session</div><div><svg><use href="#i-folder"/></svg>MacBook Kerja · web-app</div></div></div>
+    <div class="search" style="position:relative"><svg><use href="#i-search"/></svg><span class="sp">Search messages</span><span class="co" style="right:8px;top:14px">1</span></div>
+    <div class="scroll" style="padding:0">
+      <div class="sec" style="padding-left:18px">Yesterday</div>
+      <div class="row"><div class="ic"><svg><use href="#i-chat"/></svg></div><div class="rt">Project module revamp<div class="rs">"bikin modul project baru sesuai PRD…"</div><div class="rs">21:40 · 142 messages · feat/projects</div></div></div>
+      <div class="sec" style="padding-left:18px">This week</div>
+      <div class="row"><div class="ic"><svg><use href="#i-chat"/></svg></div><div class="rt">Fix pagination on chats list<div class="rs">"page 2 kosong padahal ada 40 chat"</div><div class="rs">Mon · 38 messages · fix/chats-page</div></div></div>
+      <div class="row"><div class="ic"><svg><use href="#i-chat"/></svg></div><div class="rt">Wave 2 build<div class="rs">"jalankan dg-wave untuk wave 2"</div><div class="rs">Sun · 410 messages · feat/chats</div></div><span class="small" style="color:var(--primary)">open</span></div>
+      <div class="sec" style="padding-left:18px">Earlier</div>
+      <div class="row"><div class="ic"><svg><use href="#i-chat"/></svg></div><div class="rt">Wave 1 release notes<div class="rs">"rangkum perubahan wave 1"</div><div class="rs">Dec 19 · 12 messages · main</div></div></div>
+      <div class="row"><div class="ic"><svg><use href="#i-chat"/></svg></div><div class="rt">Set up Playwright<div class="rs">"pasang playwright dan 1 test login"</div><div class="rs">Dec 12 · 64 messages · main</div></div></div>
+    </div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P3c · Resume "All" <span class="new">baru</span></b>Semua sesi agent lama di folder ini, dikelompokkan per waktu. Tiap baris: judul, pesan pertama, jam, jumlah pesan, dan branch git saat itu. Ketuk = lanjutkan sesi itu. Sesi yang masih terbuka diberi tanda <i>open</i> dan langsung dibuka, bukan diduplikasi.
+    <ol><li>Cari berdasarkan isi pesan. Ganti folder lewat Back ke New session.</li></ol>
+  </figcaption>
+</figure>
+
+<!-- P4 In a session -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:03</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back">
+      <div class="ib"><svg><use href="#i-back"/></svg></div>
+      <div class="tt"><div style="position:relative">Wave 2 build <span class="badge">UI</span><svg style="width:18px;height:18px;color:var(--muted)"><use href="#i-down"/></svg><span class="co" style="left:156px;top:1px">1</span></div><div><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div></div>
+      <div class="ib"><svg><use href="#i-folder"/></svg></div>
+      <div class="ib"><svg><use href="#i-more"/></svg></div>
+    </div>
+    <div class="chat">
+      <div class="ububble">udah sampe mana?</div>
+      <div class="utime">14:00</div>
+      <div class="tool"><span class="dd"></span><b>Bash</b><span>Check workflow progress</span></div>
+      <p>Checked at 14:01: <b>phase 4 (Chats)</b> is being checked.</p>
+      <table class="md"><tr><th>Step</th><th>Status</th></tr><tr><td>Merge phase 6 into phase 4</td><td>✅ 13:58</td></tr><tr><td>Code review</td><td>✅</td></tr><tr><td>Tests</td><td>🔄 running</td></tr><tr><td>Fix findings, merge</td><td>⏳</td></tr></table>
+      <p><b>The review found a serious issue</b>, fixed before merge: a private chat could still be read in <i>two</i> indirect ways.</p>
+      <div class="meta">14:01 · 28s · $0.42 total</div>
+    </div>
+    <div class="composer">
+      <div class="ph">Message Claude…</div>
+      <div class="cr" style="position:relative">
+        <span class="cb"><svg><use href="#i-plus"/></svg></span><span class="model mode">Manual</span><span class="model">Opus 5.5</span><span class="sp"></span><span class="cb"><svg><use href="#i-mic"/></svg></span><span class="cb send"><svg><use href="#i-up"/></svg></span>
+        <span class="co" style="left:10px;top:-14px">2</span><span class="co" style="left:64px;top:-14px">3</span><span class="co" style="left:150px;top:-14px">4</span><span class="co" style="right:46px;top:-14px">5</span>
+      </div>
+    </div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P4 · Di dalam sesi <span class="new">berubah</span></b>Strip tab sesi tidak lagi tampil terus, jadi chat dapat ruang lebih.
+    <ol><li><b>Judul + ⌄</b>: ketuk untuk memunculkan chip sesi (P4a).</li><li><b>+</b>: foto, kamera, file (P4b).</li><li><b>Mode</b> (P4c).</li><li><b>Model</b> (P4d).</li><li><b>Mic</b>: voice on/off (P4e).</li></ol>
+    Header kanan: folder = Files project ini, ⋮ = menu sesi. Swipe kiri/kanan di chat tetap bisa untuk pindah sesi.
+  </figcaption>
+</figure>
+
+<!-- P4a switch chips -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:03</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back">
+      <div class="ib"><svg><use href="#i-back"/></svg></div>
+      <div class="tt"><div>Wave 2 build <span class="badge">UI</span><svg style="width:18px;height:18px;color:var(--primary);transform:rotate(180deg)"><use href="#i-down"/></svg></div><div><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div></div>
+      <div class="ib"><svg><use href="#i-folder"/></svg></div>
+      <div class="ib"><svg><use href="#i-more"/></svg></div>
+    </div>
+    <div style="background:var(--low);padding:10px 0 4px;border-bottom:1px solid var(--border);position:relative">
+      <div class="lbl" style="padding:0 16px 8px">Open sessions · 6</div>
+      <div class="chips wrap" style="padding:0 16px 8px">
+        <span class="chip"><span class="d ask"></span>Project module revamp</span>
+        <span class="chip on"><span class="d run"></span>Wave 2 build</span>
+        <span class="chip"><span class="d run"></span>pnpm dev</span>
+        <span class="chip"><span class="d ask"></span>Release notes · Mac mini</span>
+        <span class="chip"><span class="d run"></span>claude · Mac mini</span>
+        <span class="chip"><span class="d off"></span>api tests</span>
+      </div>
+      <span class="co" style="right:12px;top:6px">1</span>
+    </div>
+    <div class="chat" style="opacity:.5">
+      <div class="ububble">udah sampe mana?</div>
+      <div class="utime">14:00</div>
+      <div class="tool"><span class="dd"></span><b>Bash</b><span>Check workflow progress</span></div>
+      <p>Checked at 14:01: <b>phase 4 (Chats)</b> is being checked.</p>
+    </div>
+    <div class="composer"><div class="ph">Message Claude…</div><div class="cr"><span class="cb"><svg><use href="#i-plus"/></svg></span><span class="model mode">Manual</span><span class="model">Opus 5.5</span><span class="sp"></span><span class="cb"><svg><use href="#i-mic"/></svg></span><span class="cb send"><svg><use href="#i-up"/></svg></span></div></div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P4a · Pindah sesi <span class="new">baru</span></b>
+    <ol><li>Setelah judul diketuk, chip semua sesi yang terbuka turun di bawah header (titik kuning = menunggu kamu, biru = jalan). Sesi dari komputer lain diberi nama komputernya. Ketuk chip = pindah sesi dan chip menutup lagi. Ketuk judul atau chat = tutup tanpa pindah.</li></ol>
+  </figcaption>
+</figure>
+
+<!-- P4b + sheet -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:03</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back"><div class="ib"><svg><use href="#i-back"/></svg></div><div class="tt"><div>Wave 2 build <span class="badge">UI</span></div><div><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div></div></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="handle"></div>
+      <h3>Add to message</h3>
+      <div class="tiles" style="margin:14px 0 6px;grid-template-columns:repeat(3,1fr)">
+        <div class="tile"><div><svg><use href="#i-photo"/></svg></div>Photos</div>
+        <div class="tile"><div><svg><use href="#i-camera"/></svg></div>Camera</div>
+        <div class="tile"><div><svg><use href="#i-file"/></svg></div>File</div>
+      </div>
+    </div>
+    <div class="gesture abs-bottom"><i></i></div>
+  </div>
+  <figcaption><b>P4b · Tombol + <span class="new">berubah</span></b>Hanya tiga: <i>Photos</i>, <i>Camera</i>, <i>File</i>. Foto/gambar masuk sebagai chip di atas composer. <i>File</i> membuka pemilih file dari folder project ini dan menyisipkan <code class="k">@path</code>. Perintah <code class="k">/</code> tetap bisa diketik langsung.</figcaption>
+</figure>
+
+<!-- P4c Mode sheet -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:03</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back"><div class="ib"><svg><use href="#i-back"/></svg></div><div class="tt"><div>Wave 2 build <span class="badge">UI</span></div><div><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div></div></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="handle"></div>
+      <h3>Mode</h3>
+      <div class="sub">For this session. Claude asks less as you go down.</div>
+      <div class="row sel"><div class="ic"><svg><use href="#i-shield"/></svg></div><div class="rt">Manual<div class="rs" style="white-space:normal">Asks before edits and most commands</div></div><span class="chk">✓</span></div>
+      <div class="row"><div class="ic"><svg><use href="#i-edit"/></svg></div><div class="rt">Accept edits<div class="rs" style="white-space:normal">Edits and deletes project files without asking</div></div></div>
+      <div class="row"><div class="ic"><svg><use href="#i-list"/></svg></div><div class="rt">Plan<div class="rs" style="white-space:normal">Explores and presents a plan before editing</div></div></div>
+      <div class="row"><div class="ic"><svg><use href="#i-spark"/></svg></div><div class="rt">Auto<div class="rs" style="white-space:normal">Runs what it judges lower-risk, rarely asks</div></div></div>
+      <div class="row danger" style="position:relative"><div class="ic"><svg><use href="#i-shield"/></svg></div><div class="rt">Bypass permissions<div class="rs" style="color:#f0a0a0;white-space:normal">Runs even dangerous commands without asking</div></div><span class="co" style="right:14px;top:14px">1</span></div>
+    </div>
+    <div class="gesture abs-bottom"><i></i></div>
+  </div>
+  <figcaption><b>P4c · Mode <span class="new">baru</span></b>Lima mode yang sama dengan desktop. Ketuk = langsung aktif, sheet tertutup, label di composer berubah.
+    <ol><li>Bypass berwarna merah dan minta konfirmasi dulu. Saat aktif, composer diberi garis merah seperti di desktop.</li></ol>
+  </figcaption>
+</figure>
+
+<!-- P4d Model sheet -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:03</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back"><div class="ib"><svg><use href="#i-back"/></svg></div><div class="tt"><div>Wave 2 build <span class="badge">UI</span></div><div><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div></div></div>
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="handle"></div>
+      <h3>Model</h3>
+      <div class="row sel"><div class="rt">Opus 5.5<div class="rs">Most capable, for hard work</div></div><span class="chk">✓</span></div>
+      <div class="row"><div class="rt">Sonnet 5.5<div class="rs">Fast and capable, for everyday work</div></div></div>
+      <div class="row"><div class="rt">Haiku 5.5<div class="rs">Fastest, for quick answers</div></div></div>
+      <div class="row" style="color:var(--muted)"><div class="rt">Earlier versions</div><svg style="width:20px;height:20px"><use href="#i-down"/></svg></div>
+      <div class="lbl" style="display:flex;position:relative">Effort · High<span style="margin-left:auto;text-transform:none;color:var(--primary)">Auto</span><span class="co" style="right:60px;top:8px">1</span></div>
+      <div class="slider"><div class="fill" style="width:50%"></div><span class="stop p" style="left:0"></span><span class="stop p" style="left:25%"></span><span class="stop sel" style="left:50%"></span><span class="stop" style="left:75%"></span><span class="stop" style="left:100%"></span></div>
+      <div class="slider-l"><span>Low</span><span>Medium</span><b>High</b><span>Extra high</span><span>Max</span></div>
+    </div>
+    <div class="gesture abs-bottom"><i></i></div>
+  </div>
+  <figcaption><b>P4d · Model <span class="new">baru</span></b>Daftar model diambil dari Claude di komputer itu (sama dengan desktop), versi lama dilipat.
+    <ol><li>Effort: geser Low sampai Max; <i>Auto</i> mengembalikan ke bawaan model.</li></ol>
+  </figcaption>
+</figure>
+
+<!-- P4e Voice -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:03</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back">
+      <div class="ib"><svg><use href="#i-back"/></svg></div>
+      <div class="tt"><div>Wave 2 build <span class="badge">UI</span><svg style="width:18px;height:18px;color:var(--muted)"><use href="#i-down"/></svg></div><div><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div></div>
+      <div class="ib"><svg><use href="#i-folder"/></svg></div><div class="ib"><svg><use href="#i-more"/></svg></div>
+    </div>
+    <div class="chat">
+      <div class="ububble">udah sampe mana?</div><div class="utime">14:00</div>
+      <p>Checked at 14:01: <b>phase 4 (Chats)</b> is being checked.</p>
+      <table class="md"><tr><th>Step</th><th>Status</th></tr><tr><td>Code review</td><td>✅</td></tr><tr><td>Tests</td><td>🔄 running</td></tr></table>
+      <div class="meta">14:01 · 28s · $0.42 total</div>
+    </div>
+    <div class="composer" style="border-color:var(--danger)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;position:relative">
+        <span style="color:var(--danger);font-size:13px;font-weight:600">● 0:07</span>
+        <div class="wave"><i style="height:8px"></i><i style="height:14px"></i><i style="height:22px"></i><i style="height:12px"></i><i style="height:18px"></i><i style="height:26px"></i><i style="height:16px"></i><i style="height:9px"></i><i style="height:20px"></i><i style="height:24px"></i><i style="height:11px"></i><i style="height:6px"></i><i style="height:15px"></i><i style="height:21px"></i><i style="height:10px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:4px"></i></div>
+        <span class="small">Listening…</span>
+        <span class="co" style="right:-4px;top:-18px">1</span>
+      </div>
+      <div style="font-size:15px;margin-bottom:8px">cek lagi test chats, terus kasih tau <span style="color:var(--muted)">hasilnya</span></div>
+      <div class="cr" style="position:relative"><span class="cb"><svg><use href="#i-close"/></svg></span><span class="model mode dim">Manual</span><span class="model dim">Opus 5.5</span><span class="sp"></span><span class="cb rec"><svg><use href="#i-stop"/></svg></span><span class="cb send"><svg><use href="#i-up"/></svg></span><span class="co" style="right:46px;top:-14px">2</span></div>
+    </div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P4e · Voice on <span class="new">baru</span></b>Voice <b>off</b> = composer biasa (P4). Ketuk mic = voice <b>on</b>:
+    <ol><li>Garis composer merah, timer, gelombang suara, dan teks muncul langsung saat kamu bicara (kata yang belum pasti berwarna abu).</li><li>Ketuk ■ = voice off; teks tetap di composer untuk diedit lalu Send. ✕ = batal dan hapus. Ketuk Send saat masih merekam = berhenti dan langsung kirim.</li></ol>
+    Kalau HP tidak bisa merekam di dalam app, muncul pesan untuk memakai mic di keyboard (perilaku sekarang).
+  </figcaption>
+</figure>
+
+<!-- P5 Session menu -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:03</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back">
+      <div class="ib"><svg><use href="#i-back"/></svg></div>
+      <div class="tt"><div>Wave 2 build <span class="badge">UI</span><svg style="width:18px;height:18px;color:var(--muted)"><use href="#i-down"/></svg></div><div><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div></div>
+      <div class="ib"><svg><use href="#i-folder"/></svg></div>
+      <div class="ib on"><svg><use href="#i-more"/></svg></div>
+    </div>
+    <div class="menu">
+      <div><svg><use href="#i-edit"/></svg>Rename</div>
+      <div style="position:relative"><svg><use href="#i-speed"/></svg>Meters<span class="co" style="right:10px;top:12px">1</span></div>
+      <div><svg><use href="#i-mute"/></svg>Mute alerts</div>
+      <hr>
+      <div><svg><use href="#i-stop"/></svg>Stop</div>
+      <div class="red"><svg><use href="#i-close"/></svg>Close session</div>
+    </div>
+    <div class="chat" style="opacity:.55"><div class="ububble">udah sampe mana?</div><div class="tool"><span class="dd"></span><b>Bash</b><span>Check workflow progress</span></div><p>Checked at 14:01: <b>phase 4 (Chats)</b> is being checked.</p></div>
+    <div class="composer"><div class="ph">Message Claude…</div><div class="cr"><span class="cb"><svg><use href="#i-plus"/></svg></span><span class="model mode">Manual</span><span class="model">Opus 5.5</span><span class="sp"></span><span class="cb"><svg><use href="#i-mic"/></svg></span><span class="cb send"><svg><use href="#i-up"/></svg></span></div></div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P5 · Menu sesi (⋮)</b>
+    <ol><li><b>Meters</b> membuka P5b: pemakaian sesi ini + kondisi komputernya.</li></ol>
+  </figcaption>
+</figure>
+
+<!-- P5b Session meters -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:03</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back"><div class="ib"><svg><use href="#i-back"/></svg></div><div class="tt"><div>Meters</div><div>Wave 2 build · MacBook Kerja</div></div></div>
+    <div class="scroll" style="padding-top:4px">
+      <div class="mcard" style="position:relative"><h4>This session</h4>
+        <div class="stat" style="padding:4px 0 6px"><div style="background:var(--highest)"><b>240k</b><span>tokens</span></div><div style="background:var(--highest)"><b>$0.42</b><span>cost</span></div><div style="background:var(--highest)"><b>1h 2m</b><span>running</span></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:13.5px"><span>Context used</span><span class="t-warn">68%</span></div><div class="bar"><i class="w" style="width:68%"></i></div>
+        <div class="small" style="margin-top:6px">9 agents running in the workflow</div>
+        <span class="co" style="right:8px;top:8px">1</span>
+      </div>
+      <div class="mcard" style="position:relative"><h4>MacBook Kerja <span class="small" style="color:var(--primary)">More</span></h4>
+        <div class="rings">
+          <div><div class="ring sm"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="tr"/><circle cx="50" cy="50" r="42" class="fg ok" pathLength="100" stroke-dasharray="23 100"/></svg><div class="rv"><b>23%</b></div></div><div class="rcap">CPU</div></div>
+          <div><div class="ring sm"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="tr"/><circle cx="50" cy="50" r="42" class="fg warn" pathLength="100" stroke-dasharray="78 100"/></svg><div class="rv"><b>78%</b></div></div><div class="rcap">RAM</div></div>
+        </div>
+        <span class="co" style="right:8px;top:30px">2</span>
+      </div>
+      <div class="mcard"><h4>Claude limits</h4>
+        <div style="display:flex;justify-content:space-between;font-size:13.5px"><span>5-hour</span><span class="small">72% · resets in 2h 10m</span></div><div class="bar"><i class="w" style="width:72%"></i></div>
+        <div style="display:flex;justify-content:space-between;font-size:13.5px;margin-top:8px"><span>Weekly</span><span class="small">41%</span></div><div class="bar"><i class="ok" style="width:41%"></i></div>
+      </div>
+    </div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P5b · Meters dari sesi <span class="new">baru</span></b>
+    <ol><li><b>This session</b>: token, biaya, lama berjalan, seberapa penuh context (kuning mulai 60%, merah mulai 85%), dan agent yang jalan.</li><li>Kondisi komputer pemilik sesi (CPU dan RAM). <i>More</i> membuka Meters lengkap (P7b).</li></ol>
+  </figcaption>
+</figure>
+
+<!-- P6 Computers -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:04</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar"><h2>Computers</h2><div class="ib"><svg><use href="#i-gear"/></svg></div></div>
+    <div class="scroll" style="padding-top:4px">
+      <div class="card" style="padding:14px 14px">
+        <div class="av"><svg><use href="#i-pc"/></svg></div>
+        <div class="body"><div class="t">MacBook Kerja</div><div class="where"><span class="d"></span>Connected · Tailscale · Full access</div>
+          <div class="small" style="margin-top:8px">5 sessions · 1 needs you · 3 projects</div>
+          <div style="display:flex;gap:14px;margin-top:8px;font-size:12.5px"><span>CPU <b class="t-ok">23%</b></span><span>RAM <b class="t-warn">78%</b></span></div></div>
+        <svg style="width:20px;height:20px;color:var(--muted);margin-top:10px;flex:none"><use href="#i-right"/></svg>
+      </div>
+      <div class="card" style="padding:14px 14px">
+        <div class="av"><svg><use href="#i-pc"/></svg></div>
+        <div class="body"><div class="t">Mac mini</div><div class="where"><span class="d"></span>Connected · Wi-Fi · Full access</div>
+          <div class="small" style="margin-top:8px">2 sessions · 1 needs you · 2 projects</div>
+          <div style="display:flex;gap:14px;margin-top:8px;font-size:12.5px"><span>CPU <b class="t-danger">91%</b></span><span>RAM <b class="t-ok">44%</b></span></div></div>
+        <svg style="width:20px;height:20px;color:var(--muted);margin-top:10px;flex:none"><use href="#i-right"/></svg>
+      </div>
+      <div class="card" style="padding:14px 14px;opacity:.75">
+        <div class="av term"><svg><use href="#i-pc"/></svg></div>
+        <div class="body"><div class="t">Linux box</div><div class="where"><span class="d off"></span>Offline since 13:10 · View only</div><div class="acts"><span class="btn sm">Retry</span></div></div>
+        <svg style="width:20px;height:20px;color:var(--muted);margin-top:10px;flex:none"><use href="#i-right"/></svg>
+      </div>
+    </div>
+    <div class="fab"><svg><use href="#i-plus"/></svg>Add computer</div>
+    <div class="nav">
+      <a><span class="pill"><svg><use href="#i-chat"/></svg><span class="bdg">2</span></span>Sessions</a>
+      <a class="on"><span class="pill"><svg><use href="#i-pc"/></svg></span>Computers</a>
+    </div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P6 · Computers</b>CPU dan RAM sekarang memakai warna kondisi yang sama dengan Meters (hijau / kuning / merah).</figcaption>
+</figure>
+
+<!-- P7 Computer detail projects -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:04</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back"><div class="ib"><svg><use href="#i-back"/></svg></div><div class="tt"><div>MacBook Kerja</div><div><span class="d"></span>Connected · Tailscale · Full access</div></div><div class="ib"><svg><use href="#i-more"/></svg></div></div>
+    <div class="ptabs"><div class="on">Projects</div><div>Meters</div><div>Sessions</div></div>
+    <div class="scroll" style="padding-top:6px">
+      <div class="card" style="display:block">
+        <div style="display:flex;gap:12px;align-items:center"><div class="av" style="background:var(--highest);color:#6ca4f8"><svg><use href="#i-folder"/></svg></div><div class="body"><div class="t">web-app</div><div class="where" style="font-family:var(--mono)">~/work/web-app</div></div><span class="small">open</span></div>
+        <div class="small" style="margin:8px 0 0 52px;display:flex;gap:6px;align-items:center"><svg style="width:14px;height:14px"><use href="#i-branch"/></svg>feat/chats · 4 sessions · 1 needs you</div>
+        <div class="acts" style="position:relative"><span class="btn tonal sm"><svg><use href="#i-file"/></svg>Files</span><span class="btn tonal sm"><svg><use href="#i-search"/></svg>Search</span><span class="btn sm"><svg><use href="#i-plus"/></svg>New</span><span class="co" style="left:-6px;top:-8px">1</span></div>
+      </div>
+      <div class="card" style="display:block">
+        <div style="display:flex;gap:12px;align-items:center"><div class="av" style="background:var(--highest);color:#6ca4f8"><svg><use href="#i-folder"/></svg></div><div class="body"><div class="t">playdown</div><div class="where" style="font-family:var(--mono)">~/oss/playdown</div></div><span class="small">open</span></div>
+        <div class="small" style="margin:8px 0 0 52px;display:flex;gap:6px;align-items:center"><svg style="width:14px;height:14px"><use href="#i-branch"/></svg>main · 1 session</div>
+        <div class="acts"><span class="btn tonal sm"><svg><use href="#i-file"/></svg>Files</span><span class="btn tonal sm"><svg><use href="#i-search"/></svg>Search</span><span class="btn sm"><svg><use href="#i-plus"/></svg>New</span></div>
+      </div>
+      <div class="card" style="opacity:.8"><div class="av" style="background:var(--highest);color:var(--muted)"><svg><use href="#i-folder"/></svg></div><div class="body"><div class="t">api-gateway</div><div class="where" style="font-family:var(--mono)">~/work/api-gateway · recent</div></div><span class="btn text sm">Open</span></div>
+      <div class="row" style="color:var(--primary);padding:8px 6px"><div class="ic"><svg><use href="#i-plus"/></svg></div><div class="rt">Open another folder…</div></div>
+    </div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P7 · Detail komputer: Projects</b>
+    <ol><li><i>Files</i> membuka halaman Files (P7c), <i>Search</i> mencari isi file, <i>New</i> membuka New session di folder ini.</li></ol>
+    ⋮: Rename, Access (view only / full), <b>Keep connected</b> (per komputer), Companion version, Forget.
+  </figcaption>
+</figure>
+
+<!-- P7b Meters rings -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:04</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back"><div class="ib"><svg><use href="#i-back"/></svg></div><div class="tt"><div>MacBook Kerja</div><div><span class="d"></span>Connected · Tailscale · Full access</div></div><div class="ib"><svg><use href="#i-more"/></svg></div></div>
+    <div class="ptabs"><div>Projects</div><div class="on">Meters</div><div>Sessions</div></div>
+    <div class="scroll" style="padding-top:6px">
+      <div class="mcard" style="position:relative">
+        <div class="rings">
+          <div><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="tr"/><circle cx="50" cy="50" r="42" class="fg ok" pathLength="100" stroke-dasharray="23 100"/></svg><div class="rv"><b>23%</b><span>CPU</span></div></div><div class="rcap">10 cores<small>Normal</small></div></div>
+          <div><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="tr"/><circle cx="50" cy="50" r="42" class="fg warn" pathLength="100" stroke-dasharray="78 100"/></svg><div class="rv"><b>78%</b><span>RAM</span></div></div><div class="rcap">25.0 / 32 GiB<small>Busy</small></div></div>
+        </div>
+        <div class="legend"><span><i style="background:var(--ok)"></i>Normal &lt;60%</span><span><i style="background:var(--warn)"></i>Busy 60–85%</span><span><i style="background:var(--danger)"></i>High &gt;85%</span></div>
+        <span class="co" style="right:8px;top:8px">1</span>
+      </div>
+      <div class="mcard"><h4>Claude limits</h4>
+        <div style="display:flex;justify-content:space-between;font-size:13.5px"><span>5-hour</span><span class="small">72% · resets in 2h 10m</span></div><div class="bar"><i class="w" style="width:72%"></i></div>
+        <div style="display:flex;justify-content:space-between;font-size:13.5px;margin-top:8px"><span>Weekly</span><span class="small">41%</span></div><div class="bar"><i class="ok" style="width:41%"></i></div>
+        <div class="small" style="margin-top:8px">Codex · not logged in · <span style="color:var(--primary)">Log in</span></div>
+      </div>
+      <div class="mcard" style="position:relative"><h4>Top processes <span class="small" style="color:var(--primary)">CPU ▾</span></h4>
+        <div class="proc"><span class="nm">node · pnpm dev</span><span class="minibar"><i class="t-warn" style="width:62%;background:var(--warn)"></i></span><span class="v t-warn">62%</span></div>
+        <div class="proc"><span class="nm">claude</span><span class="minibar"><i style="width:12%;background:var(--ok)"></i></span><span class="v">12%</span></div>
+        <div class="proc"><span class="nm">Chrome Helper</span><span class="minibar"><i style="width:9%;background:var(--ok)"></i></span><span class="v">9%</span></div>
+        <span class="co" style="right:8px;bottom:8px">2</span>
+      </div>
+    </div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P7b · Detail komputer: Meters <span class="new">berubah</span></b>
+    <ol><li>Dua lingkaran: <b>CPU</b> dan <b>RAM</b>. Warna mengikuti kondisi: hijau di bawah 60%, kuning 60–85%, merah di atas 85%. Angka di bawahnya: jumlah core dan memori terpakai.</li><li>Proses teratas dengan bar berwarna sama. Tekan lama untuk menghentikan proses (dua langkah, hanya akses penuh).</li></ol>
+  </figcaption>
+</figure>
+
+<!-- P7c Files page -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:05</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back"><div class="ib"><svg><use href="#i-back"/></svg></div><div class="tt"><div>web-app</div><div><svg><use href="#i-pc"/></svg>MacBook Kerja · <svg><use href="#i-branch"/></svg>feat/chats</div></div><div class="ib"><svg><use href="#i-search"/></svg></div><div class="ib"><svg><use href="#i-more"/></svg></div></div>
+    <div class="crumbs" style="position:relative">web-app <svg><use href="#i-right"/></svg> src <svg><use href="#i-right"/></svg> <b>chats</b><span class="co" style="right:12px;top:-4px">1</span></div>
+    <div class="flist" style="flex:1;overflow:hidden">
+      <div class="fr fo"><svg><use href="#i-folder"/></svg><div class="rt">components<div class="rs">6 items</div></div></div>
+      <div class="fr fo"><svg><use href="#i-folder"/></svg><div class="rt">__tests__<div class="rs">3 items</div></div></div>
+      <div class="fr" style="position:relative"><svg><use href="#i-file"/></svg><div class="rt">api.ts<div class="rs">4.1 KB · 14:01</div></div><span class="gs">M</span><span class="co" style="right:34px;top:16px">2</span></div>
+      <div class="fr"><svg><use href="#i-file"/></svg><div class="rt">export.ts<div class="rs">2.3 KB · Mon</div></div></div>
+      <div class="fr"><svg><use href="#i-file"/></svg><div class="rt">list.ts<div class="rs">3.8 KB · 13:58</div></div><span class="gs">M</span></div>
+      <div class="fr"><svg><use href="#i-file"/></svg><div class="rt">privacy.ts<div class="rs">1.2 KB · 13:40</div></div><span class="gs u">U</span></div>
+      <div class="fr"><svg><use href="#i-file"/></svg><div class="rt">README.md<div class="rs">0.9 KB · Dec 19</div></div></div>
+    </div>
+    <div class="scrim" style="background:rgba(0,0,0,.35)"></div>
+    <div class="fabmenu" style="position:absolute">
+      <div class="mi"><svg><use href="#i-upload"/></svg>Upload from phone</div>
+      <div class="mi"><svg><use href="#i-newfolder"/></svg>New folder</div>
+      <div class="mi" style="position:relative"><svg><use href="#i-newfile"/></svg>New file<span class="co" style="left:-10px;top:-8px">3</span></div>
+    </div>
+    <div class="fab x" style="bottom:28px"><svg><use href="#i-close"/></svg></div>
+    <div class="gesture abs-bottom"><i></i></div>
+  </div>
+  <figcaption><b>P7c · Files <span class="new">baru</span></b>Dibuka dari <i>Files</i> di detail komputer atau tombol folder di sesi.
+    <ol><li>Breadcrumb: ketuk bagian mana saja untuk naik folder. 🔍 mencari nama file dan isinya.</li><li>Tanda git: <b class="t-warn">M</b> berubah, <b class="t-ok">U</b> baru. Ketuk file = editor (P8). Tekan lama = Rename, Move, Copy path, Delete.</li><li>Tombol <b>+</b>: New file, New folder, atau Upload dari HP (foto, PDF) ke folder ini.</li></ol>
+  </figcaption>
+</figure>
+
+<!-- P8 editor outline -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:05</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back"><div class="ib"><svg><use href="#i-back"/></svg></div><div class="tt"><div>list.ts</div><div><svg><use href="#i-folder"/></svg>web-app › src › chats</div></div>
+      <div class="ib on"><svg><use href="#i-list"/></svg></div><div class="ib"><svg><use href="#i-edit"/></svg></div></div>
+    <div class="ftabs"><span class="ftab">README.md</span><span class="ftab on">list.ts</span><span class="ftab">api.ts</span></div>
+    <div class="code" style="opacity:.45">
+      <div><i>1</i><span class="kw">import</span> { db } <span class="kw">from</span> <span class="str">"../db"</span>;</div>
+      <div><i>2</i></div>
+      <div><i>3</i><span class="cm">// A page of chats the user may read.</span></div>
+      <div><i>4</i><span class="kw">export async function</span> <span class="fn">listChats</span>(user, page) {</div>
+      <div><i>5</i>  <span class="kw">const</span> rows = <span class="kw">await</span> db.chats.find({</div>
+      <div><i>6</i>    members: user.id,</div>
+      <div><i>7</i>  });</div>
+    </div>
+    <div class="scrim" style="top:30px"></div>
+    <div class="sheet" style="height:440px">
+      <div class="handle"></div>
+      <h3 style="font-size:18px">Outline</h3>
+      <div class="tree" style="margin-top:6px">
+        <div class="sel"><svg><use href="#i-list"/></svg>listChats<span class="gs" style="color:var(--muted);font-weight:400">4</span></div>
+        <div style="--l:1"><svg><use href="#i-list"/></svg>canRead<span class="gs" style="color:var(--muted);font-weight:400">22</span></div>
+        <div><svg><use href="#i-list"/></svg>exportCompany<span class="gs" style="color:var(--muted);font-weight:400">41</span></div>
+        <div style="--l:1"><svg><use href="#i-list"/></svg>filterPrivate<span class="gs" style="color:var(--muted);font-weight:400">58</span></div>
+        <div><svg><use href="#i-list"/></svg>searchMessages<span class="gs" style="color:var(--muted);font-weight:400">77</span></div>
+      </div>
+    </div>
+    <div class="gesture abs-bottom"><i></i></div>
+  </div>
+  <figcaption><b>P8 · Editor + Outline</b>Sama seperti v2: tab file di atas, Outline sebagai sheet, ✎ untuk mode edit lalu Save.</figcaption>
+</figure>
+
+<!-- P9 Settings -->
+<figure>
+  <div class="phone">
+    <div class="status"><span>14:06</span><span>▼ ◢ ▮</span></div>
+    <div class="appbar back"><div class="ib"><svg><use href="#i-back"/></svg></div><h2>Settings</h2></div>
+    <div class="scroll" style="padding:0;overflow-y:auto">
+      <div class="set">
+        <h5>Notifications</h5>
+        <div class="small" style="padding:0 16px 8px;line-height:1.4">While Playdown is open, alerts show as a banner inside the app. Phone notifications are only sent when the app is in the background.</div>
+        <div class="offcard" style="position:relative"><svg style="width:24px;height:24px;color:var(--warn);flex:none"><use href="#i-bell"/></svg><div class="rt"><b>Notifications are off</b>You won't hear when a session needs you.</div><span class="btn fill sm">Turn on</span><span class="co" style="right:-6px;top:-8px">1</span></div>
+        <div class="srow dim"><svg class="li"><use href="#i-bell"/></svg><div class="rt">Needs you<div class="rs">A terminal or agent is waiting for an answer.</div></div><span class="sw on"></span></div>
+        <div class="srow dim"><svg class="li"><use href="#i-bell"/></svg><div class="rt">Finished<div class="rs">A session that was working has stopped.</div></div><span class="sw on"></span></div>
+        <div class="srow dim"><svg class="li"><use href="#i-info"/></svg><div class="rt">Details on the lock screen<div class="rs">Off: only "A session needs you".</div></div><span class="sw"></span></div>
+        <div class="srow"><svg class="li"><use href="#i-mute"/></svg><div class="rt">Muted projects<div class="rs">2 muted</div></div><svg style="width:20px;height:20px;color:var(--muted)"><use href="#i-right"/></svg></div>
+        <h5>Staying connected</h5>
+        <div class="srow" style="position:relative"><svg class="li"><use href="#i-link"/></svg><div class="rt">Keep connected in the background<div class="rs">2 of 3 computers connected now</div></div><span class="sw on"></span><span class="co" style="right:4px;top:-4px">2</span></div>
+        <div class="note2">Battery optimisation may stop the connection. <span style="color:var(--primary)">Open battery settings</span></div>
+        <h5>Appearance</h5>
+        <div class="themes">
+          <div class="th on"><div class="pv2" style="background:linear-gradient(90deg,#f6f8fa 50%,#0d1117 50%)"><i style="background:#58a6ff;width:60%"></i><i style="background:#8d96a0;width:80%"></i></div>Auto</div>
+          <div class="th"><div class="pv2" style="background:#0d1117"><i style="background:#58a6ff;width:60%"></i><i style="background:#30363d;width:80%"></i></div>Dark</div>
+          <div class="th"><div class="pv2" style="background:#22272e"><i style="background:#539bf5;width:60%"></i><i style="background:#444c56;width:80%"></i></div>Dimmed</div>
+          <div class="th"><div class="pv2" style="background:#ffffff;border:1px solid #d0d7de"><i style="background:#0969da;width:60%"></i><i style="background:#d0d7de;width:80%"></i></div>Light</div>
+        </div>
+        <div class="srow"><svg class="li"><use href="#i-palette"/></svg><div class="rt">Wallpaper colours<div class="rs">Accent colour follows your Android wallpaper.</div></div><span class="sw"></span></div>
+        <div class="srow"><svg class="li"><use href="#i-kbd"/></svg><div class="rt">Terminal &amp; editor<div class="rs">Text size, keys row, cursor, word wrap</div></div><svg style="width:20px;height:20px;color:var(--muted)"><use href="#i-right"/></svg></div>
+        <h5>About</h5>
+        <div class="srow" style="position:relative"><svg class="li"><use href="#i-info"/></svg><div class="rt">Playdown 1.0.0<div class="rs">Build 1000001</div></div><span class="co" style="right:14px;top:16px">3</span></div>
+        <div class="srow"><svg class="li"><use href="#i-file"/></svg><div class="rt">Open-source licences</div><svg style="width:20px;height:20px;color:var(--muted)"><use href="#i-right"/></svg></div>
+      </div>
+    </div>
+    <div class="gesture"><i></i></div>
+  </div>
+  <figcaption><b>P9 · Settings <span class="new">berubah</span></b><i>(Layar ini bisa di-scroll.)</i> Contoh saat izin notifikasi ditolak.
+    <ol><li>Kartu <b>Notifications are off</b> + <i>Turn on</i>: meminta izin lagi; kalau Android sudah tidak mau bertanya, membuka pengaturan notifikasi app. Saat izin sudah ada, kartu ini hilang dan toggle di bawahnya aktif.</li><li>Tidak ada lagi daftar komputer: cukup satu toggle + ringkasan "2 of 3 connected". Pengecualian per komputer ada di ⋮ detail komputer, jadi tetap rapi walau komputernya banyak.</li><li>About hanya versi app. Versi companion pindah ke detail tiap komputer.</li></ol>
+  </figcaption>
+</figure>
+
+</div>
+
+<h2 class="part">Tablet <small>tab → Sessions → New session → folder → editor → split → fokus → Meters → Computers → Settings</small></h2>
+<div class="grid">
+<figure class="wide"><div style="background:var(--elev);border-radius:24px;padding:20px"><div class="legend2"><div><div class="stabs"><div class="stab ses on"><span class="sic"><svg><use href="#i-chat"/></svg><i class="run"></i></span>Wave 2 build <span class="badge">UI</span><span class="x">✕</span></div><div class="sp"></div></div><b>Sesi agent</b>Ikon chat di kotak biru. Titik di pojok ikon = status: biru jalan, kuning menunggu kamu, abu diam.</div><div><div class="stabs"><div class="stab ses on"><span class="sic term"><svg><use href="#i-term"/></svg><i class="run"></i></span>pnpm dev<span class="x">✕</span></div><div class="sp"></div></div><b>Sesi terminal</b>Ikon terminal di kotak abu, dengan titik status yang sama.</div><div><div class="stabs"><div class="stab fil on"><span class="ext ts">TS</span>list.ts<span class="x">✕</span></div><div class="sp"></div></div><b>File</b>Label jenis file berwarna (TS, MD, JSON…) dan nama dalam huruf kode. Tidak ada titik status.</div><div><div class="stabs"><div class="stab fil on"><span class="ext ts">TS</span>list.ts<span class="x dirty">●</span></div><div class="sp"></div></div><b>File belum disimpan</b>✕ diganti ●. Ketuk ● = pilih Save / Don't save / Cancel.</div></div><div class="tabopt" style="margin:16px 0 0;border-color:#2f6f3a"><h4><span class="pick">DIPAKAI</span> Folder = B (blok abu), isi folder = A (garis bawah) <small>sesi dan file di satu daftar, setiap tab punya ✕</small></h4><div style="border-radius:10px;overflow:hidden;border:1px solid var(--border)"><div class="fbar"><div class="ptab on"><svg><use href="#i-folder"/></svg><span class="tx">web-app<small>MacBook Kerja</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown<small>Mac mini</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown-remote<small>Mac mini</small></span></div><div class="ti"><svg><use href="#i-plus"/></svg></div></div><div class="stabs" style="background:var(--bg)"><div class="stab ses on"><span class="sic"><svg><use href="#i-chat"/></svg><i class="run"></i></span>Wave 2 build <span class="badge">UI</span><span class="x">✕</span></div><div class="stab ses"><span class="sic"><svg><use href="#i-chat"/></svg><i class="ask"></i></span>Project module revamp<span class="x">✕</span></div><div class="stab ses"><span class="sic term"><svg><use href="#i-term"/></svg><i class="run"></i></span>pnpm dev<span class="x">✕</span></div><div class="stab fil"><span class="ext ts">TS</span>list.ts<span class="x">✕</span></div><div class="stab fil"><span class="ext md">MD</span>README.md<span class="x">✕</span></div><div class="stab"><svg><use href="#i-plus"/></svg></div><div class="sp"></div></div></div></div></div><figcaption><b>T0 · Gaya tab dan cara membedakan sesi dengan file <span class="new">berubah</span></b>Sesi (agent / terminal) memakai <b>ikon dalam kotak + titik status</b>; file memakai <b>label jenis file berwarna</b>. Semua tab punya <b>✕</b> untuk menutup. Menutup tab sesi yang masih jalan menampilkan pilihan: <i>Keep running</i> (sesi tetap jalan, bisa dibuka lagi dari Home) atau <i>Stop session</i>.</figcaption></figure>
+<figure class="wide"><div class="tablet"><div class="status"><span>14:02</span><span>▼ ◢ ▮</span></div><div class="trow"><div class="rail"><div class="ri on"><span class="pill"><svg><use href="#i-home"/></svg><span class="rb">2</span></span><span class="rl">Home</span><span class="co" style="right:-10px;top:-8px">1</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-file"/></svg></span><span class="rl">Files</span></div><div class="ri"><span class="pill"><svg><use href="#i-search"/></svg></span><span class="rl">Search</span></div><div class="ri"><span class="pill"><svg><use href="#i-speed"/></svg></span><span class="rl">Meters</span></div><div class="ri"><span class="pill"><svg><use href="#i-list"/></svg></span><span class="rl">Outline</span></div><div class="rsp"></div><div class="ri"><span class="pill"><svg><use href="#i-split"/></svg></span><span class="rl">Split</span></div><div class="ri"><span class="pill"><svg><use href="#i-topbar"/></svg></span><span class="rl">Hide bar</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-pc"/></svg></span><span class="rl">Computers</span><span class="co" style="right:-10px;top:-8px">2</span></div><div class="ri"><span class="pill"><svg><use href="#i-gear"/></svg></span><span class="rl">Settings</span></div></div><div class="tcol"><div class="fbar"><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">web-app<small>MacBook Kerja</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown<small>Mac mini</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown-remote<small>Mac mini</small></span></div><div class="ti"><svg><use href="#i-plus"/></svg></div></div><div class="tbody" style="flex-direction:column"><div style="display:flex;align-items:center;gap:12px;padding:16px 16px 6px"><div style="font-size:24px;flex:1">Sessions</div><div class="search" style="margin:0;width:340px"><svg><use href="#i-search"/></svg><span class="sp">Search sessions</span><span class="fb"><svg><use href="#i-filter"/></svg>Filter</span></div></div><div class="sec warn" style="padding-left:20px">Needs you <span class="n">2</span></div><div class="cards3"><div class="card ask"><div class="av"><svg><use href="#i-chat"/></svg><span class="st"></span></div><div class="body"><div class="t">Project module revamp <span class="badge">UI</span></div><div class="where"><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div><div class="pv">Allow Bash: <code>pnpm test</code>?</div></div><span class="time">now</span></div><div class="card ask"><div class="av"><svg><use href="#i-chat"/></svg><span class="st"></span></div><div class="body"><div class="t">Release notes</div><div class="where"><svg><use href="#i-pc"/></svg>Mac mini · playdown</div><div class="pv">Asks: "Ship 1.0.1 to the store?"</div></div><span class="time">2m</span></div></div><div class="sec" style="padding-left:20px">Working <span class="n">3</span></div><div class="cards3"><div class="card"><div class="av"><svg><use href="#i-chat"/></svg><span class="st run"></span></div><div class="body"><div class="t">Wave 2 build <span class="badge">UI</span></div><div class="where"><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div><div class="prog"><i style="width:43%"></i></div></div></div><div class="card"><div class="av term"><svg><use href="#i-term"/></svg><span class="st run"></span></div><div class="body"><div class="t">pnpm dev</div><div class="where"><svg><use href="#i-pc"/></svg>MacBook Kerja · web-app</div></div></div><div class="card"><div class="av"><svg><use href="#i-chat"/></svg><span class="st run"></span></div><div class="body"><div class="t">claude</div><div class="where"><svg><use href="#i-pc"/></svg>Mac mini · playdown-remote</div></div></div></div><div class="sec" style="padding-left:20px">Idle <span class="n">2</span><span class="tg" style="margin-right:16px">Show</span></div></div></div></div></div><figcaption><b>T1 · Sessions (Home) <span class="new">berubah</span></b><ol><li><b>Home</b> pindah ke toolbar kiri (paling atas), terpisah dari daftar folder. Angka kuning = jumlah sesi yang menunggu kamu.</li><li><b>Computers</b> dan <b>Settings</b> juga di toolbar kiri, paling bawah. Baris atas sekarang hanya berisi tab folder + <b>+</b>.</li></ol>Kartu "Needs you" tanpa tombol: ketuk untuk membuka folder-nya dengan sesi itu aktif.</figcaption></figure>
+<figure class="wide"><div class="tablet"><div class="status"><span>14:02</span><span>▼ ◢ ▮</span></div><div class="trow"><div class="rail"><div class="ri"><span class="pill"><svg><use href="#i-home"/></svg><span class="rb">2</span></span><span class="rl">Home</span></div><div class="rsep"></div><div class="ri on"><span class="pill"><svg><use href="#i-file"/></svg></span><span class="rl">Files</span></div><div class="ri"><span class="pill"><svg><use href="#i-search"/></svg></span><span class="rl">Search</span></div><div class="ri"><span class="pill"><svg><use href="#i-speed"/></svg></span><span class="rl">Meters</span></div><div class="ri"><span class="pill"><svg><use href="#i-list"/></svg></span><span class="rl">Outline</span></div><div class="rsp"></div><div class="ri"><span class="pill"><svg><use href="#i-split"/></svg></span><span class="rl">Split</span></div><div class="ri"><span class="pill"><svg><use href="#i-topbar"/></svg></span><span class="rl">Hide bar</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-pc"/></svg></span><span class="rl">Computers</span></div><div class="ri"><span class="pill"><svg><use href="#i-gear"/></svg></span><span class="rl">Settings</span></div></div><div class="tcol"><div class="fbar"><div class="ptab on"><svg><use href="#i-folder"/></svg><span class="tx">web-app<small>MacBook Kerja</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown<small>Mac mini</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown-remote<small>Mac mini</small></span></div><div class="ti"><svg><use href="#i-plus"/></svg></div></div><div class="tbody"></div></div></div><div class="scrim"></div><div class="dialog" style="width:580px">
+<h3>New session</h3>
+<div style="display:flex"><div style="flex:1;border-right:1px solid var(--border)">
+<div class="lbl">Computer</div>
+<div class="row sel" style="padding:8px 20px"><div class="ic"><svg><use href="#i-pc"/></svg></div><div class="rt">MacBook Kerja<div class="rs">Tailscale</div></div></div>
+<div class="row" style="padding:8px 20px"><div class="ic"><svg><use href="#i-pc"/></svg></div><div class="rt">Mac mini<div class="rs">Wi-Fi</div></div></div>
+<div class="row" style="padding:8px 20px;opacity:.5"><div class="ic"><svg><use href="#i-pc"/></svg></div><div class="rt">Linux box<div class="rs">offline</div></div></div>
+</div><div style="flex:1.2">
+<div class="lbl">Folder</div>
+<div class="row sel" style="padding:8px 20px"><span class="radio"></span><div class="rt">web-app<div class="rs mono">~/work/web-app</div></div></div>
+<div class="row" style="padding:8px 20px"><span class="radio"></span><div class="rt">playdown<div class="rs mono">~/oss/playdown</div></div></div>
+<div class="row" style="padding:8px 20px;color:var(--primary)"><div class="rt">Another folder…</div></div>
+</div></div>
+<div class="lbl">What do you need?</div>
+<div class="seg"><div class="on"><svg><use href="#i-chat"/></svg>Agent</div><div><svg><use href="#i-term"/></svg>Terminal</div></div>
+<div class="lbl" style="display:flex">Resume in web-app<span style="margin-left:auto;text-transform:none;color:var(--primary)">All</span></div>
+<div class="row" style="padding:6px 24px"><div class="ic"><svg><use href="#i-history"/></svg></div><div class="rt">Project module revamp<div class="rs">Yesterday 21:40 · 142 messages</div></div></div>
+<div class="row" style="padding:6px 24px"><div class="ic"><svg><use href="#i-history"/></svg></div><div class="rt">Fix pagination on chats list<div class="rs">Mon · 38 messages</div></div></div>
+<div class="full two"><span class="btn">Cancel</span><span class="btn fill">Start agent</span></div></div></div><figcaption><b>T2 · New session (dialog)</b>Dibuka dari <b>+</b> di daftar tab folder (sesi baru di folder ini) atau <b>+</b> di baris folder (folder lain). Sama dengan HP: "What do you need?", Resume ikut folder.</figcaption></figure>
+<figure class="wide"><div class="tablet"><div class="status"><span>14:03</span><span>▼ ◢ ▮</span></div><div class="trow"><div class="rail"><div class="ri"><span class="pill"><svg><use href="#i-home"/></svg><span class="rb">2</span></span><span class="rl">Home</span></div><div class="rsep"></div><div class="ri on"><span class="pill"><svg><use href="#i-file"/></svg></span><span class="rl">Files</span><span class="co" style="right:-10px;top:-8px">2</span></div><div class="ri"><span class="pill"><svg><use href="#i-search"/></svg></span><span class="rl">Search</span></div><div class="ri"><span class="pill"><svg><use href="#i-speed"/></svg></span><span class="rl">Meters</span></div><div class="ri"><span class="pill"><svg><use href="#i-list"/></svg></span><span class="rl">Outline</span></div><div class="rsp"></div><div class="ri"><span class="pill"><svg><use href="#i-split"/></svg></span><span class="rl">Split</span><span class="co" style="right:-10px;top:-8px">3</span></div><div class="ri"><span class="pill"><svg><use href="#i-topbar"/></svg></span><span class="rl">Hide bar</span><span class="co" style="right:-10px;top:-8px">3</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-pc"/></svg></span><span class="rl">Computers</span></div><div class="ri"><span class="pill"><svg><use href="#i-gear"/></svg></span><span class="rl">Settings</span></div></div><div class="tcol"><div class="fbar"><div class="ptab on"><svg><use href="#i-folder"/></svg><span class="tx">web-app<small>MacBook Kerja</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown<small>Mac mini</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown-remote<small>Mac mini</small></span></div><div class="ti"><svg><use href="#i-plus"/></svg></div></div><div class="tbody"><div class="panel" style="width:230px;background:var(--low);flex:none"><h6 style="font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;padding:12px 10px 8px 14px;display:flex;align-items:center;gap:12px;position:relative">WEB-APP<span style="margin-left:auto;display:flex;gap:12px"><svg style="width:17px;height:17px"><use href="#i-newfile"/></svg><svg style="width:17px;height:17px"><use href="#i-newfolder"/></svg><svg style="width:17px;height:17px"><use href="#i-search"/></svg></span><span class="co" style="right:2px;top:-6px">4</span></h6><div class="tree">
+<div class="fo"><svg><use href="#i-folder"/></svg>src</div>
+<div class="fo" style="--l:1"><svg><use href="#i-folder"/></svg>chats</div>
+<div class="inp" style="--l:2"><svg><use href="#i-file"/></svg>privacy.test.ts<span class="cur"></span></div>
+<div style="--l:2"><svg><use href="#i-file"/></svg>list.ts<span class="gs">M</span></div>
+<div style="--l:2"><svg><use href="#i-file"/></svg>api.ts<span class="gs">M</span></div>
+<div style="--l:2"><svg><use href="#i-file"/></svg>export.ts</div>
+<div class="fo" style="--l:1"><svg><use href="#i-folder"/></svg>db</div>
+<div><svg><use href="#i-file"/></svg>README.md</div>
+<div><svg><use href="#i-file"/></svg>package.json</div>
+</div></div><div class="rz"><i></i></div><div class="panel" style="flex:1"><div class="stabs" style="position:relative"><div class="stab ses on"><span class="sic"><svg><use href="#i-chat"/></svg><i class="run"></i></span>Wave 2 build <span class="badge">UI</span><span class="x">✕</span></div><div class="stab ses"><span class="sic"><svg><use href="#i-chat"/></svg><i class="ask"></i></span>Project module…<span class="x">✕</span></div><div class="dropline"></div><div class="stab ses"><span class="sic term"><svg><use href="#i-term"/></svg><i class="run"></i></span>pnpm dev<span class="x">✕</span></div><div class="stab fil"><span class="ext ts">TS</span>list.ts<span class="x">✕</span></div><div class="stab"><svg><use href="#i-plus"/></svg></div><div class="stab fil drag" style="left:300px;top:26px"><span class="ext md">MD</span>README.md<span class="x">✕</span></div><span class="co" style="left:4px;top:-8px">1</span><div class="sp"></div></div><div class="chat" style="padding:12px 0"><div style="max-width:740px;margin:0 auto;padding:0 20px"><div class="ububble">udah sampe mana?</div><div class="utime">14:00</div>
+<div class="tool"><span class="dd"></span><b>Bash</b><span>Check workflow progress</span></div>
+<p>Checked at 14:01: <b>phase 4 (Chats)</b> is being checked.</p>
+<table class="md"><tr><th>Step</th><th>Status</th></tr><tr><td>Code review</td><td>✅</td></tr><tr><td>Security review</td><td>✅</td></tr><tr><td>Tests</td><td>🔄 running</td></tr></table>
+<p>Two findings in <code class="k" style="color:var(--primary)">src/chats/list.ts:58</code> are being fixed.</p>
+<div class="tool"><span class="dd" style="background:var(--primary)"></span><b>Workflow</b><span>dg-wave</span><span style="margin-left:auto;font-family:var(--font)">12 agents · 1h 2m</span></div></div></div><div style="max-width:740px;width:100%;margin:0 auto"><div class="composer"><div class="ph">Message Claude…</div><div class="cr"><span class="cb"><svg><use href="#i-plus"/></svg></span><span class="model mode">Manual</span><span class="model">Opus 5.5</span><span class="sp"></span><span class="cb"><svg><use href="#i-mic"/></svg></span><span class="cb send"><svg><use href="#i-up"/></svg></span></div></div></div></div></div></div></div></div><figcaption><b>T3 · Folder: satu daftar tab, satu panel <span class="new">berubah</span></b><ol><li><b>Satu daftar tab</b>: sesi (ikon dalam kotak + titik status) dan file (label jenis file). Setiap tab punya ✕. Tahan lalu geser untuk mengubah urutan (README.md sedang dipindah; garis biru = tempat jatuhnya). <b>+</b> = New session atau Open file di folder ini.</li><li><b>Panel kiri</b>: Files, Search, Meters, Outline. Ketuk ikon yang aktif = tidak ada yang terpilih dan panel kiri tertutup.</li><li><b>Split</b> dan <b>Hide bar</b> (menyembunyikan baris folder) ada di bawah toolbar kiri, di atas Computers dan Settings. Keduanya tombol on/off: saat aktif warnanya terisi biru (T3c, T3d).</li><li>Tambah file / folder langsung di pohon file.</li></ol></figcaption></figure>
+<figure class="wide"><div class="tablet"><div class="status"><span>14:04</span><span>▼ ◢ ▮</span></div><div class="trow"><div class="rail"><div class="ri"><span class="pill"><svg><use href="#i-home"/></svg><span class="rb">2</span></span><span class="rl">Home</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-file"/></svg></span><span class="rl">Files</span></div><div class="ri"><span class="pill"><svg><use href="#i-search"/></svg></span><span class="rl">Search</span></div><div class="ri"><span class="pill"><svg><use href="#i-speed"/></svg></span><span class="rl">Meters</span></div><div class="ri on"><span class="pill"><svg><use href="#i-list"/></svg></span><span class="rl">Outline</span></div><div class="rsp"></div><div class="ri"><span class="pill"><svg><use href="#i-split"/></svg></span><span class="rl">Split</span></div><div class="ri"><span class="pill"><svg><use href="#i-topbar"/></svg></span><span class="rl">Hide bar</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-pc"/></svg></span><span class="rl">Computers</span></div><div class="ri"><span class="pill"><svg><use href="#i-gear"/></svg></span><span class="rl">Settings</span></div></div><div class="tcol"><div class="fbar"><div class="ptab on"><svg><use href="#i-folder"/></svg><span class="tx">web-app<small>MacBook Kerja</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown<small>Mac mini</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown-remote<small>Mac mini</small></span></div><div class="ti"><svg><use href="#i-plus"/></svg></div></div><div class="tbody"><div class="panel" style="width:200px;background:var(--low);flex:none"><h6 style="font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;padding:12px 14px 8px">OUTLINE · LIST.TS</h6><div class="tree"><div><svg><use href="#i-list"/></svg>listChats</div><div class="sel"><svg><use href="#i-list"/></svg>canRead</div><div><svg><use href="#i-list"/></svg>filterPrivate</div><div><svg><use href="#i-list"/></svg>exportCompany</div><div><svg><use href="#i-list"/></svg>searchMessages</div></div></div><div class="rz"><i></i></div><div class="panel" style="flex:1;position:relative"><div class="stabs"><div class="stab ses"><span class="sic"><svg><use href="#i-chat"/></svg><i class="run"></i></span>Wave 2 build <span class="badge">UI</span><span class="x">✕</span></div><div class="stab ses"><span class="sic"><svg><use href="#i-chat"/></svg><i class="ask"></i></span>Project module…<span class="x">✕</span></div><div class="stab ses"><span class="sic term"><svg><use href="#i-term"/></svg><i class="run"></i></span>pnpm dev<span class="x">✕</span></div><div class="stab fil on"><span class="ext ts">TS</span>list.ts<span class="x dirty">●</span></div><div class="stab fil"><span class="ext md">MD</span>README.md<span class="x">✕</span></div><div class="stab"><svg><use href="#i-plus"/></svg></div><div class="sp"></div></div><div class="etb" style="position:relative">
+<div class="seg sm"><div class="on">Edit</div><div>Preview</div></div>
+<span class="tb on"><svg><use href="#i-comment"/></svg>Annotate</span>
+<span class="tb on"><svg><use href="#i-search"/></svg>Find</span>
+<span class="tb"><svg><use href="#i-hash"/></svg>Go to line</span>
+<span class="tb"><svg><use href="#i-diff"/></svg>Changes</span>
+<div class="sp"></div><span class="btn fill sm">Save</span><div class="ib"><svg><use href="#i-more"/></svg></div>
+<span class="co" style="left:6px;top:-8px">1</span><span class="co" style="right:4px;top:-6px">2</span></div>
+<div class="findbar" style="position:relative"><span class="finp">canRead</span><span>2 of 4</span><span class="tb" style="padding:0 6px">↑</span><span class="tb" style="padding:0 6px">↓</span><span class="finp o">Replace with…</span><span class="tb">Replace</span><span class="tb">All</span><span class="co" style="right:12px;top:12px">3</span></div>
+<div class="code" style="position:relative">
+<div><i>51</i></div>
+<div><i>52</i><span class="cm">// Members only: a private chat is never listed.</span></div>
+<div><i>53</i><span class="kw">export function</span> <span class="fn fm2">canRead</span>(user, chat) {</div>
+<div class="gm"><i>54</i>  <span class="kw">if</span> (!chat.private) <span class="kw">return true</span>;</div>
+<div class="ga"><i>55</i>  <span class="kw">if</span> (chat.archived) <span class="kw">return false</span>;</div>
+<div><i>56</i>  <span class="kw">return</span> chat.members.includes(user.id);</div>
+<div><i>57</i>}</div>
+<div><i>58</i></div>
+<div class="an"><i>59</i><span class="kw">export function</span> <span class="fn">filterPrivate</span>(user, rows) {</div>
+<div class="note"><b>Note · line 59</b>Also drop chats the user left; they still show up after leaving.</div>
+<div><i>60</i>  <span class="kw">return</span> rows.filter((c) =&gt; <span class="fn fm">canRead</span>(user, c));</div>
+<div><i>61</i>}</div>
+<span class="co" style="left:4px;top:70px">4</span><span class="co" style="left:4px;top:176px">5</span></div>
+<div class="sendbar"><svg style="width:20px;height:20px;color:var(--warn)"><use href="#i-comment"/></svg><span>2 notes in 1 file</span><span class="sp"></span><span class="tb">Clear</span><span class="btn fill sm">Send to Wave 2 build ▾</span></div></div></div></div></div></div><figcaption><b>T3b · Tab file = editor setara desktop</b><ol><li><b>Edit / Preview</b> (Markdown dan HTML), <b>Annotate</b>, <b>Find</b>, <b>Go to line</b>, <b>Changes</b> (diff git file ini). ● di tab = belum disimpan.</li><li><b>Save</b> dan ⋮: Format JSON, Minify JSON, Zoom in / out, Copy path, Copy relative path, Open in browser (HTML).</li><li>Find dan Replace (satu atau semua).</li><li>Penanda git di tepi kiri: biru = baris berubah, hijau = baris baru.</li><li><b>Annotate</b>: ketuk baris untuk memberi catatan; <i>Send to</i> mengirim semua catatan sebagai satu pesan ke sesi agent pilihan.</li></ol>Juga sama dengan desktop: Outline, Quick open dan Search in files (rail Search), image viewer, dan aksi file (Copy path, Rename, New file / folder, Move, Delete, pilih banyak).</figcaption></figure>
+<figure class="wide"><div class="tablet"><div class="status"><span>14:04</span><span>▼ ◢ ▮</span></div><div class="trow"><div class="rail"><div class="ri"><span class="pill"><svg><use href="#i-home"/></svg><span class="rb">2</span></span><span class="rl">Home</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-file"/></svg></span><span class="rl">Files</span></div><div class="ri"><span class="pill"><svg><use href="#i-search"/></svg></span><span class="rl">Search</span></div><div class="ri"><span class="pill"><svg><use href="#i-speed"/></svg></span><span class="rl">Meters</span></div><div class="ri"><span class="pill"><svg><use href="#i-list"/></svg></span><span class="rl">Outline</span></div><div class="rsp"></div><div class="ri tg"><span class="pill"><svg><use href="#i-split"/></svg></span><span class="rl">Split</span><span class="co" style="right:-10px;top:-8px">1</span></div><div class="ri"><span class="pill"><svg><use href="#i-topbar"/></svg></span><span class="rl">Hide bar</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-pc"/></svg></span><span class="rl">Computers</span></div><div class="ri"><span class="pill"><svg><use href="#i-gear"/></svg></span><span class="rl">Settings</span></div></div><div class="tcol"><div class="fbar"><div class="ptab on"><svg><use href="#i-folder"/></svg><span class="tx">web-app<small>MacBook Kerja</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown<small>Mac mini</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown-remote<small>Mac mini</small></span></div><div class="ti"><svg><use href="#i-plus"/></svg></div></div><div class="tbody"><div class="panel" style="flex:1.1"><div class="stabs"><div class="stab ses on"><span class="sic"><svg><use href="#i-chat"/></svg><i class="run"></i></span>Wave 2 build <span class="badge">UI</span><span class="x">✕</span></div><div class="stab ses"><span class="sic"><svg><use href="#i-chat"/></svg><i class="ask"></i></span>Project…<span class="x">✕</span></div><div class="stab"><svg><use href="#i-plus"/></svg></div><div class="sp"></div></div><div class="chat" style="padding:12px 16px"><div class="ububble">udah sampe mana?</div><div class="utime">14:00</div>
+<div class="tool"><span class="dd"></span><b>Bash</b><span>Check workflow progress</span></div>
+<p>Checked at 14:01: <b>phase 4 (Chats)</b> is being checked.</p>
+<table class="md"><tr><th>Step</th><th>Status</th></tr><tr><td>Code review</td><td>✅</td></tr><tr><td>Security review</td><td>✅</td></tr><tr><td>Tests</td><td>🔄 running</td></tr></table>
+<p>Two findings in <code class="k" style="color:var(--primary)">src/chats/list.ts:58</code> are being fixed.</p>
+<div class="tool"><span class="dd" style="background:var(--primary)"></span><b>Workflow</b><span>dg-wave</span><span style="margin-left:auto;font-family:var(--font)">12 agents · 1h 2m</span></div></div><div class="composer"><div class="ph">Message Claude…</div><div class="cr"><span class="cb"><svg><use href="#i-plus"/></svg></span><span class="model mode">Manual</span><span class="model">Opus 5.5</span><span class="sp"></span><span class="cb"><svg><use href="#i-mic"/></svg></span><span class="cb send"><svg><use href="#i-up"/></svg></span></div></div></div><div class="rz"><i></i><span class="co" style="left:-4px;top:46%">3</span></div><div class="panel" style="flex:1;position:relative"><div class="stabs"><div class="stab fil on"><span class="ext md">MD</span>README.md<span class="x">✕</span></div><div class="stab fil"><span class="ext ts">TS</span>list.ts<span class="x">✕</span></div><div class="stab ses"><span class="sic term"><svg><use href="#i-term"/></svg><i class="run"></i></span>pnpm dev<span class="x">✕</span></div><div class="stab"><svg><use href="#i-plus"/></svg></div><span class="co" style="left:6px;top:-8px">2</span><div class="sp"></div></div><div class="etb"><div class="seg sm"><div>Edit</div><div class="on">Preview</div></div><span class="tb"><svg><use href="#i-comment"/></svg>Annotate</span><span class="tb"><svg><use href="#i-search"/></svg>Find</span></div>
+<div class="prev"><h1>web-app</h1><p>The company chat app: web client, API and workers.</p><h2>Run it</h2><ul><li><code class="k">pnpm install</code></li><li><code class="k">pnpm dev</code>, then open localhost:5173</li></ul><h2>Chats</h2>
+<table class="md"><tr><th>Kind</th><th>Who can read</th></tr><tr><td>Public</td><td>Everyone in the company</td></tr><tr><td>Private</td><td>Members only</td></tr></table></div></div></div></div></div></div><figcaption><b>T3c · Split on <span class="new">berubah</span></b><ol><li>Tombol <b>Split</b> di toolbar kiri aktif (biru). Ketuk lagi = kembali ke satu panel; tab di panel kanan pindah ke panel kiri.</li><li>Tiap panel punya daftar tab sendiri, isinya bebas campur sesi dan file. Tahan tab lalu geser ke panel lain untuk memindahkannya.</li><li>Garis tengah bisa digeser untuk mengatur lebar. Panel kiri (Files dll.) tertutup karena tidak ada ikon yang terpilih.</li></ol></figcaption></figure>
+<figure class="wide"><div class="tablet"><div class="status"><span>14:05</span><span>▼ ◢ ▮</span></div><div class="trow"><div class="rail"><div class="ri"><span class="pill"><svg><use href="#i-home"/></svg><span class="rb">2</span></span><span class="rl">Home</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-file"/></svg></span><span class="rl">Files</span></div><div class="ri"><span class="pill"><svg><use href="#i-search"/></svg></span><span class="rl">Search</span></div><div class="ri"><span class="pill"><svg><use href="#i-speed"/></svg></span><span class="rl">Meters</span></div><div class="ri"><span class="pill"><svg><use href="#i-list"/></svg></span><span class="rl">Outline</span></div><div class="rsp"></div><div class="ri"><span class="pill"><svg><use href="#i-split"/></svg></span><span class="rl">Split</span></div><div class="ri tg"><span class="pill"><svg><use href="#i-topbar"/></svg></span><span class="rl">Show bar</span><span class="co" style="right:-10px;top:-8px">1</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-pc"/></svg></span><span class="rl">Computers</span></div><div class="ri"><span class="pill"><svg><use href="#i-gear"/></svg></span><span class="rl">Settings</span></div></div><div class="tcol"><div class="tbody"><div class="panel" style="flex:1"><div class="stabs" style="position:relative"><div class="stab" style="font-weight:600;color:var(--text)"><svg style="color:#6ca4f8"><use href="#i-folder"/></svg>web-app</div><div class="vsep" style="align-self:center"></div><div class="stab ses on"><span class="sic"><svg><use href="#i-chat"/></svg><i class="run"></i></span>Wave 2 build <span class="badge">UI</span><span class="x">✕</span></div><div class="stab ses"><span class="sic"><svg><use href="#i-chat"/></svg><i class="ask"></i></span>Project module…<span class="x">✕</span></div><div class="stab ses"><span class="sic term"><svg><use href="#i-term"/></svg><i class="run"></i></span>pnpm dev<span class="x">✕</span></div><div class="stab fil"><span class="ext ts">TS</span>list.ts<span class="x">✕</span></div><div class="stab fil"><span class="ext md">MD</span>README.md<span class="x">✕</span></div><div class="stab"><svg><use href="#i-plus"/></svg></div><div class="sp"></div></div><div class="chat" style="padding:12px 0"><div style="max-width:800px;margin:0 auto;padding:0 20px"><div class="ububble">udah sampe mana?</div><div class="utime">14:00</div>
+<div class="tool"><span class="dd"></span><b>Bash</b><span>Check workflow progress</span></div>
+<p>Checked at 14:01: <b>phase 4 (Chats)</b> is being checked.</p>
+<table class="md"><tr><th>Step</th><th>Status</th></tr><tr><td>Code review</td><td>✅</td></tr><tr><td>Security review</td><td>✅</td></tr><tr><td>Tests</td><td>🔄 running</td></tr></table>
+<p>Two findings in <code class="k" style="color:var(--primary)">src/chats/list.ts:58</code> are being fixed.</p>
+<div class="tool"><span class="dd" style="background:var(--primary)"></span><b>Workflow</b><span>dg-wave</span><span style="margin-left:auto;font-family:var(--font)">12 agents · 1h 2m</span></div></div></div><div style="max-width:800px;width:100%;margin:0 auto"><div class="composer"><div class="ph">Message Claude…</div><div class="cr"><span class="cb"><svg><use href="#i-plus"/></svg></span><span class="model mode">Manual</span><span class="model">Opus 5.5</span><span class="sp"></span><span class="cb"><svg><use href="#i-mic"/></svg></span><span class="cb send"><svg><use href="#i-up"/></svg></span></div></div></div></div></div></div></div></div><figcaption><b>T3d · Fokus: baris folder disembunyikan <span class="new">berubah</span></b><ol><li>Tombol <b>Hide bar</b> di toolbar kiri aktif (biru) dan labelnya berubah jadi <b>Show bar</b>: baris tab folder hilang dan konten naik ke atas. Ketuk lagi untuk memunculkannya. Nama folder tetap tampil di awal daftar tab.</li></ol>Panel kiri juga tertutup (tidak ada ikon yang terpilih), jadi ruang penuh untuk sesi atau file. Toolbar kiri selalu terlihat, jadi Home, Computers, dan Settings tetap satu ketukan.</figcaption></figure>
+<figure class="wide"><div class="tablet"><div class="status"><span>14:03</span><span>▼ ◢ ▮</span></div><div class="trow"><div class="rail"><div class="ri"><span class="pill"><svg><use href="#i-home"/></svg><span class="rb">3</span></span><span class="rl">Home</span></div><div class="rsep"></div><div class="ri on"><span class="pill"><svg><use href="#i-file"/></svg></span><span class="rl">Files</span></div><div class="ri"><span class="pill"><svg><use href="#i-search"/></svg></span><span class="rl">Search</span></div><div class="ri"><span class="pill"><svg><use href="#i-speed"/></svg></span><span class="rl">Meters</span></div><div class="ri"><span class="pill"><svg><use href="#i-list"/></svg></span><span class="rl">Outline</span></div><div class="rsp"></div><div class="ri"><span class="pill"><svg><use href="#i-split"/></svg></span><span class="rl">Split</span></div><div class="ri"><span class="pill"><svg><use href="#i-topbar"/></svg></span><span class="rl">Hide bar</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-pc"/></svg></span><span class="rl">Computers</span></div><div class="ri"><span class="pill"><svg><use href="#i-gear"/></svg></span><span class="rl">Settings</span></div></div><div class="tcol"><div class="fbar"><div class="ptab on"><svg><use href="#i-folder"/></svg><span class="tx">web-app<small>MacBook Kerja</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown<small>Mac mini</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown-remote<small>Mac mini</small></span></div><div class="ti"><svg><use href="#i-plus"/></svg></div></div><div class="tbody"><div class="panel" style="width:230px;background:var(--low);flex:none"><h6 style="font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;padding:12px 10px 8px 14px;display:flex;align-items:center;gap:12px;position:relative">WEB-APP<span style="margin-left:auto;display:flex;gap:12px"><svg style="width:17px;height:17px"><use href="#i-newfile"/></svg><svg style="width:17px;height:17px"><use href="#i-newfolder"/></svg><svg style="width:17px;height:17px"><use href="#i-search"/></svg></span></h6><div class="tree">
+<div class="fo"><svg><use href="#i-folder"/></svg>src</div>
+<div class="fo" style="--l:1"><svg><use href="#i-folder"/></svg>chats</div>
+<div class="inp" style="--l:2"><svg><use href="#i-file"/></svg>privacy.test.ts<span class="cur"></span></div>
+<div style="--l:2"><svg><use href="#i-file"/></svg>list.ts<span class="gs">M</span></div>
+<div style="--l:2"><svg><use href="#i-file"/></svg>api.ts<span class="gs">M</span></div>
+<div style="--l:2"><svg><use href="#i-file"/></svg>export.ts</div>
+<div class="fo" style="--l:1"><svg><use href="#i-folder"/></svg>db</div>
+<div><svg><use href="#i-file"/></svg>README.md</div>
+<div><svg><use href="#i-file"/></svg>package.json</div>
+</div></div><div class="rz"><i></i></div><div class="panel" style="flex:1"><div class="stabs" style="position:relative"><div class="stab ses on"><span class="sic"><svg><use href="#i-chat"/></svg><i class="run"></i></span>Wave 2 build <span class="badge">UI</span><span class="x">✕</span></div><div class="stab ses"><span class="sic"><svg><use href="#i-chat"/></svg><i class="ask"></i></span>Project module…<span class="x">✕</span></div><div class="stab ses"><span class="sic term"><svg><use href="#i-term"/></svg><i class="run"></i></span>pnpm dev<span class="x">✕</span></div><div class="stab fil"><span class="ext ts">TS</span>list.ts<span class="x">✕</span></div><div class="stab"><svg><use href="#i-plus"/></svg></div><div class="sp"></div></div><div class="chat" style="padding:12px 0"><div style="max-width:740px;margin:0 auto;padding:0 20px"><div class="ububble">udah sampe mana?</div><div class="utime">14:00</div>
+<div class="tool"><span class="dd"></span><b>Bash</b><span>Check workflow progress</span></div>
+<p>Checked at 14:01: <b>phase 4 (Chats)</b> is being checked.</p>
+<table class="md"><tr><th>Step</th><th>Status</th></tr><tr><td>Code review</td><td>✅</td></tr><tr><td>Security review</td><td>✅</td></tr><tr><td>Tests</td><td>🔄 running</td></tr></table>
+<p>Two findings in <code class="k" style="color:var(--primary)">src/chats/list.ts:58</code> are being fixed.</p>
+<div class="tool"><span class="dd" style="background:var(--primary)"></span><b>Workflow</b><span>dg-wave</span><span style="margin-left:auto;font-family:var(--font)">12 agents · 1h 2m</span></div></div></div><div style="max-width:740px;width:100%;margin:0 auto"><div class="composer"><div class="ph">Message Claude…</div><div class="cr"><span class="cb"><svg><use href="#i-plus"/></svg></span><span class="model mode">Manual</span><span class="model">Opus 5.5</span><span class="sp"></span><span class="cb"><svg><use href="#i-mic"/></svg></span><span class="cb send"><svg><use href="#i-up"/></svg></span></div></div></div></div></div></div></div><div class="toast" style="right:12px;top:38px;width:360px"><div class="av" style="width:36px;height:36px;border-radius:18px"><svg style="width:18px;height:18px"><use href="#i-chat"/></svg><span class="st" style="border-color:var(--high);background:var(--warn)"></span></div><div class="body" style="flex:1"><div class="t" style="font-size:14.5px">Release notes needs you</div><div class="where" style="font-size:12px"><svg><use href="#i-pc"/></svg>Mac mini · playdown</div><div class="pv" style="font-size:13px;margin-top:4px">Asks: "Ship 1.0.1 to the store?"</div></div><span class="x" style="color:var(--faint)">✕</span><span class="co" style="left:-8px;top:-8px">1</span></div><div class="toast" style="right:12px;top:126px;width:360px;padding-bottom:16px"><div class="av term" style="width:36px;height:36px;border-radius:18px"><svg style="width:18px;height:18px"><use href="#i-term"/></svg><span class="st ok" style="border-color:var(--high)"></span></div><div class="body" style="flex:1"><div class="t" style="font-size:14.5px">api tests finished</div><div class="where" style="font-size:12px"><svg><use href="#i-pc"/></svg>MacBook Kerja · api-gateway</div></div><span class="x" style="color:var(--faint)">✕</span><div class="timer"><i style="width:60%"></i></div><span class="co" style="left:-8px;top:-8px">2</span></div></div><figcaption><b>T3e · Notifikasi di dalam app (tablet) <span class="new">baru</span></b>Saat app terbuka, notifikasi muncul di <b>pojok kanan atas</b>, sejajar baris folder, bertumpuk ke bawah dengan jarak rapat. Bukan push notification. Push hanya saat app di background atau tertutup.<ol><li>Tanpa tombol: ketuk banner = buka folder dan sesinya sebagai tab aktif. ✕ atau swipe ke kanan = tutup. <b>Needs you</b> tetap tampil sampai dibuka atau ditutup.</li><li><b>Finished</b>: hilang sendiri setelah 4 detik (garis hijau = sisa waktu).</li></ol>Maksimal 3 banner bertumpuk, yang terbaru di atas. Tidak ada banner untuk sesi yang sedang tampil di layar. Angka di Home ikut bertambah.</figcaption></figure>
+<figure class="wide"><div class="tablet"><div class="status"><span>14:04</span><span>▼ ◢ ▮</span></div><div class="trow"><div class="rail"><div class="ri"><span class="pill"><svg><use href="#i-home"/></svg><span class="rb">2</span></span><span class="rl">Home</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-file"/></svg></span><span class="rl">Files</span></div><div class="ri"><span class="pill"><svg><use href="#i-search"/></svg></span><span class="rl">Search</span></div><div class="ri on"><span class="pill"><svg><use href="#i-speed"/></svg></span><span class="rl">Meters</span></div><div class="ri"><span class="pill"><svg><use href="#i-list"/></svg></span><span class="rl">Outline</span></div><div class="rsp"></div><div class="ri tg"><span class="pill"><svg><use href="#i-split"/></svg></span><span class="rl">Split</span></div><div class="ri"><span class="pill"><svg><use href="#i-topbar"/></svg></span><span class="rl">Hide bar</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-pc"/></svg></span><span class="rl">Computers</span></div><div class="ri"><span class="pill"><svg><use href="#i-gear"/></svg></span><span class="rl">Settings</span></div></div><div class="tcol"><div class="fbar"><div class="ptab on"><svg><use href="#i-folder"/></svg><span class="tx">web-app<small>MacBook Kerja</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown<small>Mac mini</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown-remote<small>Mac mini</small></span></div><div class="ti"><svg><use href="#i-plus"/></svg></div></div><div class="tbody"><div class="panel" style="width:240px;background:var(--low);flex:none;padding:0 10px;position:relative">
+<h6 style="font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;padding:12px 4px 8px">METERS · MACBOOK KERJA</h6>
+<div class="mcard"><div class="rings">
+<div><div class="ring sm"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="tr"/><circle cx="50" cy="50" r="42" class="fg ok" pathLength="100" stroke-dasharray="23 100"/></svg><div class="rv"><b>23%</b></div></div><div class="rcap">CPU</div></div>
+<div><div class="ring sm"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="tr"/><circle cx="50" cy="50" r="42" class="fg warn" pathLength="100" stroke-dasharray="78 100"/></svg><div class="rv"><b>78%</b></div></div><div class="rcap">RAM</div></div>
+</div></div>
+<div class="mcard"><h4>This session <span>240k · $0.42</span></h4><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>Context</span><span class="t-warn">68%</span></div><div class="bar"><i class="w" style="width:68%"></i></div></div>
+<div class="mcard"><h4>Claude · 5-hour <span class="t-warn">72%</span></h4><div class="bar"><i class="w" style="width:72%"></i></div><div class="small">resets in 2h 10m · weekly 41%</div></div>
+<div class="mcard"><h4>Top processes</h4><div class="proc"><span class="nm">node · pnpm dev</span><span class="v t-warn">62%</span></div><div class="proc"><span class="nm">claude</span><span class="v">12%</span></div></div>
+</div><div class="rz"><i></i></div><div class="panel" style="flex:1"><div class="stabs"><div class="stab ses on"><span class="sic"><svg><use href="#i-chat"/></svg><i class="run"></i></span>Wave 2 build <span class="badge">UI</span><span class="x">✕</span></div><div class="stab ses"><span class="sic"><svg><use href="#i-chat"/></svg><i class="ask"></i></span>Project…<span class="x">✕</span></div><div class="stab"><svg><use href="#i-plus"/></svg></div><div class="sp"></div></div><div class="chat" style="padding:10px 16px"><div class="ububble">jalankan test chats lagi</div><div class="tool"><span class="dd" style="background:var(--primary)"></span><b>Bash</b><span>pnpm test --filter chats</span></div><p>Running the chats tests. The dev server output is in the right panel.</p></div><div class="composer"><div class="ph">Message Claude…</div><div class="cr"><span class="cb"><svg><use href="#i-plus"/></svg></span><span class="model mode">Manual</span><span class="model">Opus 5.5</span><span class="sp"></span><span class="cb"><svg><use href="#i-mic"/></svg></span><span class="cb send"><svg><use href="#i-up"/></svg></span></div></div></div><div class="rz"><i></i></div><div class="panel" style="flex:1;background:#010409"><div class="stabs" style="background:var(--bg)"><div class="stab ses on"><span class="sic term"><svg><use href="#i-term"/></svg><i class="run"></i></span>pnpm dev<span class="x">✕</span></div><div class="stab"><svg><use href="#i-plus"/></svg></div><div class="sp"></div></div><div class="code" style="color:#c9d1d9">
+<div>  <span style="color:var(--ok)">VITE v6.2</span>  ready in 412 ms</div>
+<div>  ➜  Local:   http://localhost:5173/</div>
+<div>  <span class="cm">14:03:12</span> [hmr] update /src/chats/list.ts</div>
+<div>  <span class="cm">14:03:40</span> GET /api/chats?page=2 <span style="color:var(--ok)">200</span> 38ms</div>
+<div>  <span class="cm">14:03:41</span> GET /api/chats/91 <span style="color:var(--danger)">403</span> 4ms</div></div>
+<div style="display:flex;gap:6px;padding:8px 10px;flex:none"><span class="btn sm">ctrl</span><span class="btn sm">esc</span><span class="btn sm">tab</span><span class="btn sm">↑</span><span class="btn sm">↓</span><span class="btn sm">^C</span></div></div></div></div></div></div><figcaption><b>T4 · Meters di panel kiri + split dua sesi</b>Meters untuk komputer pemilik folder ini (CPU / RAM berwarna kondisi, pemakaian sesi aktif, batas Claude, proses teratas). Split berisi dua sesi: chat agent dan terminal <code class="k">pnpm dev</code>.</figcaption></figure>
+<figure class="wide"><div class="tablet"><div class="status"><span>14:05</span><span>▼ ◢ ▮</span></div><div class="trow"><div class="rail"><div class="ri"><span class="pill"><svg><use href="#i-home"/></svg><span class="rb">2</span></span><span class="rl">Home</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-file"/></svg></span><span class="rl">Files</span></div><div class="ri"><span class="pill"><svg><use href="#i-search"/></svg></span><span class="rl">Search</span></div><div class="ri"><span class="pill"><svg><use href="#i-speed"/></svg></span><span class="rl">Meters</span></div><div class="ri"><span class="pill"><svg><use href="#i-list"/></svg></span><span class="rl">Outline</span></div><div class="rsp"></div><div class="ri"><span class="pill"><svg><use href="#i-split"/></svg></span><span class="rl">Split</span></div><div class="ri"><span class="pill"><svg><use href="#i-topbar"/></svg></span><span class="rl">Hide bar</span></div><div class="rsep"></div><div class="ri on"><span class="pill"><svg><use href="#i-pc"/></svg></span><span class="rl">Computers</span></div><div class="ri"><span class="pill"><svg><use href="#i-gear"/></svg></span><span class="rl">Settings</span></div></div><div class="tcol"><div class="fbar"><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">web-app<small>MacBook Kerja</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown<small>Mac mini</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown-remote<small>Mac mini</small></span></div><div class="ti"><svg><use href="#i-plus"/></svg></div></div><div class="twopane">
+<div class="lp"><div style="font-size:22px;padding:16px 20px 10px;display:flex;align-items:center">Computers<span class="btn tonal sm" style="margin-left:auto"><svg><use href="#i-qr"/></svg>Add</span></div>
+<div style="padding:0 12px">
+<div class="card cur"><div class="av"><svg><use href="#i-pc"/></svg></div><div class="body"><div class="t">MacBook Kerja</div><div class="where"><span class="d"></span>Tailscale · Full access</div><div style="display:flex;gap:14px;margin-top:6px;font-size:12.5px"><span>CPU <b class="t-ok">23%</b></span><span>RAM <b class="t-warn">78%</b></span></div></div></div>
+<div class="card"><div class="av"><svg><use href="#i-pc"/></svg></div><div class="body"><div class="t">Mac mini</div><div class="where"><span class="d"></span>Wi-Fi · Full access</div><div style="display:flex;gap:14px;margin-top:6px;font-size:12.5px"><span>CPU <b class="t-danger">91%</b></span><span>RAM <b class="t-ok">44%</b></span></div></div></div>
+<div class="card" style="opacity:.75"><div class="av term"><svg><use href="#i-pc"/></svg></div><div class="body"><div class="t">Linux box</div><div class="where"><span class="d off"></span>Offline · View only</div></div></div>
+</div></div>
+<div class="rp">
+<div style="padding:16px 20px 0;display:flex;align-items:center;gap:12px"><div class="av"><svg><use href="#i-pc"/></svg></div><div><div style="font-size:20px">MacBook Kerja</div><div class="small">Connected through Tailscale · Full access · Companion 0.7.0</div></div><span class="btn sm" style="margin-left:auto">Rename</span><span class="btn sm" style="color:var(--danger)">Forget</span></div>
+<div class="srow" style="padding:6px 20px;min-height:48px"><div class="rt" style="font-size:14px">Keep connected in the background<div class="rs">Alerts from this computer when the app is closed</div></div><span class="sw on"></span></div>
+<div class="ptabs" style="margin:4px 20px 8px;justify-content:flex-start"><div class="on" style="flex:none;width:130px">Projects</div><div style="flex:none;width:130px">Meters</div><div style="flex:none;width:130px">Sessions</div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 20px">
+<div class="card" style="display:block;margin:0"><div style="display:flex;gap:12px;align-items:center"><div class="av" style="background:var(--highest);color:#6ca4f8"><svg><use href="#i-folder"/></svg></div><div class="body"><div class="t">web-app</div><div class="where" style="font-family:var(--mono)">~/work/web-app · feat/chats</div></div></div><div class="small" style="margin:8px 0 0 52px">4 sessions · 1 needs you</div><div class="acts" style="margin-left:52px"><span class="btn tonal sm">Open</span><span class="btn sm">+ New</span></div></div>
+<div class="card" style="display:block;margin:0"><div style="display:flex;gap:12px;align-items:center"><div class="av" style="background:var(--highest);color:#6ca4f8"><svg><use href="#i-folder"/></svg></div><div class="body"><div class="t">playdown</div><div class="where" style="font-family:var(--mono)">~/oss/playdown · main</div></div></div><div class="small" style="margin:8px 0 0 52px">1 session</div><div class="acts" style="margin-left:52px"><span class="btn tonal sm">Open</span><span class="btn sm">+ New</span></div></div>
+<div class="card" style="margin:0;opacity:.8"><div class="av" style="background:var(--highest);color:var(--muted)"><svg><use href="#i-folder"/></svg></div><div class="body"><div class="t">api-gateway</div><div class="where" style="font-family:var(--mono)">~/work/api-gateway · recent</div></div><span class="btn text sm">Open</span></div>
+<div class="card" style="margin:0;color:var(--primary);align-items:center"><div class="av" style="background:var(--highest)"><svg><use href="#i-plus"/></svg></div>Open another folder…</div>
+</div></div></div></div></div></div><figcaption><b>T5 · Computers</b>Dibuka dari ikon Computers di toolbar kiri. Daftar di kiri, detail di kanan: Keep connected per komputer, versi companion, tab Projects / Meters / Sessions. <i>Open</i> membuka folder sebagai tab folder.</figcaption></figure>
+<figure class="wide"><div class="tablet"><div class="status"><span>14:06</span><span>▼ ◢ ▮</span></div><div class="trow"><div class="rail"><div class="ri"><span class="pill"><svg><use href="#i-home"/></svg><span class="rb">2</span></span><span class="rl">Home</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-file"/></svg></span><span class="rl">Files</span></div><div class="ri"><span class="pill"><svg><use href="#i-search"/></svg></span><span class="rl">Search</span></div><div class="ri"><span class="pill"><svg><use href="#i-speed"/></svg></span><span class="rl">Meters</span></div><div class="ri"><span class="pill"><svg><use href="#i-list"/></svg></span><span class="rl">Outline</span></div><div class="rsp"></div><div class="ri"><span class="pill"><svg><use href="#i-split"/></svg></span><span class="rl">Split</span></div><div class="ri"><span class="pill"><svg><use href="#i-topbar"/></svg></span><span class="rl">Hide bar</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-pc"/></svg></span><span class="rl">Computers</span></div><div class="ri on"><span class="pill"><svg><use href="#i-gear"/></svg></span><span class="rl">Settings</span></div></div><div class="tcol"><div class="fbar"><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">web-app<small>MacBook Kerja</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown<small>Mac mini</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown-remote<small>Mac mini</small></span></div><div class="ti"><svg><use href="#i-plus"/></svg></div></div><div class="twopane"><div class="lp" style="width:290px"><div style="font-size:22px;padding:16px 24px 12px">Settings</div><div class="navitem"><svg><use href="#i-bell"/></svg>Notifications<small>on</small></div><div class="navitem"><svg><use href="#i-link"/></svg>Staying connected<small>2 of 3</small></div><div class="navitem on"><svg><use href="#i-palette"/></svg>Appearance</div><div class="navitem"><svg><use href="#i-kbd"/></svg>Terminal &amp; editor</div><div class="navitem"><svg><use href="#i-mute"/></svg>Muted projects<small>2</small></div><div class="navitem"><svg><use href="#i-info"/></svg>About<small>1.0.0</small></div></div><div class="rp" style="padding:8px 28px"><div class="set" style="max-width:640px">
+<h5 style="padding-left:0">Theme</h5>
+<div class="themes" style="padding-left:0;max-width:520px">
+<div class="th on"><div class="pv2" style="background:linear-gradient(90deg,#f6f8fa 50%,#0d1117 50%)"><i style="background:#58a6ff;width:60%"></i><i style="background:#8d96a0;width:80%"></i></div>Auto</div>
+<div class="th"><div class="pv2" style="background:#0d1117"><i style="background:#58a6ff;width:60%"></i><i style="background:#30363d;width:80%"></i></div>Dark</div>
+<div class="th"><div class="pv2" style="background:#22272e"><i style="background:#539bf5;width:60%"></i><i style="background:#444c56;width:80%"></i></div>Dimmed</div>
+<div class="th"><div class="pv2" style="background:#ffffff;border:1px solid #d0d7de"><i style="background:#0969da;width:60%"></i><i style="background:#d0d7de;width:80%"></i></div>Light</div></div>
+<div class="small" style="margin:-2px 0 8px">Auto follows the time of day, the same as on the computer.</div>
+<div class="srow" style="padding-left:0"><svg class="li"><use href="#i-palette"/></svg><div class="rt">Wallpaper colours<div class="rs">Accent colour follows your Android wallpaper (Material You).</div></div><span class="sw"></span></div>
+</div></div></div></div></div></div><figcaption><b>T6 · Settings: Appearance</b>Dibuka dari ikon Settings di toolbar kiri. Kategori di kiri, isi di kanan; isinya sama dengan HP (P9).</figcaption></figure>
+<figure class="wide"><div class="tablet"><div class="status"><span>14:06</span><span>▼ ◢ ▮</span></div><div class="trow"><div class="rail"><div class="ri"><span class="pill"><svg><use href="#i-home"/></svg><span class="rb">2</span></span><span class="rl">Home</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-file"/></svg></span><span class="rl">Files</span></div><div class="ri"><span class="pill"><svg><use href="#i-search"/></svg></span><span class="rl">Search</span></div><div class="ri"><span class="pill"><svg><use href="#i-speed"/></svg></span><span class="rl">Meters</span></div><div class="ri"><span class="pill"><svg><use href="#i-list"/></svg></span><span class="rl">Outline</span></div><div class="rsp"></div><div class="ri"><span class="pill"><svg><use href="#i-split"/></svg></span><span class="rl">Split</span></div><div class="ri"><span class="pill"><svg><use href="#i-topbar"/></svg></span><span class="rl">Hide bar</span></div><div class="rsep"></div><div class="ri"><span class="pill"><svg><use href="#i-pc"/></svg></span><span class="rl">Computers</span></div><div class="ri on"><span class="pill"><svg><use href="#i-gear"/></svg></span><span class="rl">Settings</span></div></div><div class="tcol"><div class="fbar"><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">web-app<small>MacBook Kerja</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown<small>Mac mini</small></span><span class="nb">1</span></div><div class="ptab"><svg><use href="#i-folder"/></svg><span class="tx">playdown-remote<small>Mac mini</small></span></div><div class="ti"><svg><use href="#i-plus"/></svg></div></div><div class="twopane"><div class="lp" style="width:290px"><div style="font-size:22px;padding:16px 24px 12px">Settings</div><div class="navitem"><svg><use href="#i-bell"/></svg>Notifications<small>on</small></div><div class="navitem"><svg><use href="#i-link"/></svg>Staying connected<small>2 of 3</small></div><div class="navitem"><svg><use href="#i-palette"/></svg>Appearance</div><div class="navitem on"><svg><use href="#i-kbd"/></svg>Terminal &amp; editor</div><div class="navitem"><svg><use href="#i-mute"/></svg>Muted projects<small>2</small></div><div class="navitem"><svg><use href="#i-info"/></svg>About<small>1.0.0</small></div></div><div class="rp" style="padding:4px 28px;display:flex;flex-direction:row;gap:36px">
+<div class="set" style="flex:1"><h5 style="padding-left:0">Terminal</h5>
+<div class="srow" style="padding-left:0"><div class="rt">Text size<div class="rs">13 px</div></div><div style="width:150px;height:4px;border-radius:2px;background:var(--highest);position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:30%;background:var(--primary);border-radius:2px"></i><i style="position:absolute;left:30%;top:-8px;width:20px;height:20px;border-radius:50%;background:var(--primary);margin-left:-10px"></i></div></div>
+<div class="srow" style="padding-left:0"><div class="rt">Extra keys row<div class="rs">Keys above the keyboard</div></div><span class="sw on"></span></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;padding:0 0 6px"><span class="kbd">esc</span><span class="kbd">tab</span><span class="kbd">ctrl</span><span class="kbd">alt</span><span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span><span class="kbd">^C</span><span class="kbd" style="border-style:dashed;color:var(--muted)">Edit</span></div>
+<div class="srow" style="padding-left:0"><div class="rt">Cursor</div><div class="seg sm" style="width:200px"><div class="on">Block</div><div>Bar</div><div>Line</div></div></div>
+<div class="srow" style="padding-left:0"><div class="rt">Vibrate on bell</div><span class="sw on"></span></div>
+<div class="srow" style="padding-left:0"><div class="rt">Copy when text is selected</div><span class="sw"></span></div></div>
+<div class="set" style="flex:1"><h5 style="padding-left:0">Editor</h5>
+<div class="srow" style="padding-left:0"><div class="rt">Text size<div class="rs">13 px</div></div><div style="width:150px;height:4px;border-radius:2px;background:var(--highest);position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:30%;background:var(--primary);border-radius:2px"></i><i style="position:absolute;left:30%;top:-8px;width:20px;height:20px;border-radius:50%;background:var(--primary);margin-left:-10px"></i></div></div>
+<div class="srow" style="padding-left:0"><div class="rt">Wrap long lines</div><span class="sw on"></span></div>
+<div class="srow" style="padding-left:0"><div class="rt">Line numbers</div><span class="sw on"></span></div>
+<div class="srow" style="padding-left:0"><div class="rt">Tab size</div><div class="seg sm" style="width:130px"><div class="on">2</div><div>4</div></div></div>
+<div class="srow" style="padding-left:0"><div class="rt">Save automatically<div class="rs">One second after you stop typing</div></div><span class="sw"></span></div>
+<div class="srow" style="padding-left:0"><div class="rt">Open Markdown as preview</div><span class="sw on"></span></div></div></div></div></div></div></div><figcaption><b>T6b · Settings: Terminal &amp; editor</b>Semua usulan baru (belum ada di app sekarang). <b>Terminal</b>: ukuran teks, baris tombol ekstra di atas keyboard (isinya bisa diatur lewat <i>Edit</i>), bentuk kursor, getar saat bell, salin otomatis saat teks dipilih. <b>Editor</b>: ukuran teks, wrap baris panjang, nomor baris, ukuran tab, simpan otomatis, buka Markdown sebagai preview.</figcaption></figure>
+</div>
+</body>
+</html>

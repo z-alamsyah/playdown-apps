@@ -1,0 +1,1441 @@
+Resolving dependencies...
+Downloading packages...
+  clock 1.1.2 (1.1.3 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_ui 1.0.2 (1.1.8 available)
+  equatable 2.1.0 (3.0.0 available)
+  file_selector_macos 0.9.5+1 (0.9.5+2 available)
+  hooks 2.0.2 (2.2.0 available)
+  image_picker_ios 0.8.13+10 (0.8.13+16 available)
+  intl 0.20.2 (0.20.3 available)
+  isolate_contactor 4.1.0 (4.2.0 available)
+  isolate_manager 4.1.5+1 (6.3.2 available)
+  matcher 0.12.19 (0.12.20 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.2.0 (1.14.0 available)
+  meta 1.18.0 (1.19.0 available)
+  native_toolchain_c 0.19.2 (0.19.7 available)
+  objective_c 9.5.0 (9.6.4 available)
+  path_provider 2.1.6 (2.1.7 available)
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  petitparser 7.0.2 (7.3.0 available)
+  record_use 0.6.0 (1.1.1 available)
+  sqlite3 3.5.2 (3.9.4 available)
+  stack_trace 1.12.1 (1.12.2 available)
+  test_api 0.7.11 (0.7.16 available)
+  vector_math 2.2.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.0.1 (7.2.0 available)
+Got dependencies!
+30 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart
+00:00 +0: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +1: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +2: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +3: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +4: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +5: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +6: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +7: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +9: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +11: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +12: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +13: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +14: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +15: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +16: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +17: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +18: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +19: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +20: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +21: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+00:00 +22: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Edit row opens to a coloured diff; a tap closes it again
+PDSYNC 1798157809499 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157809638 first-content turns=1 tap+-1ms
+00:00 +22: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: prepending older turns keeps the first visible row where it is (pixel-exact)
+PDSYNC 1798157809662 view 100..149 len=50 sends=0 ok=true atTop=false loading=false
+00:00 +22: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+PDSYNC 1798157809774 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:00 +23: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: prepending older turns keeps the first visible row where it is (pixel-exact)
+00:00 +23: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows TodoWrite is open by default; marks ✓ ▸ ○
+PDSYNC 1798157809800 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157809815 first-content turns=1 tap+-1ms
+00:00 +24: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: prepending older turns keeps the first visible row where it is (pixel-exact)
+00:00 +24: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: tool rows an Agent row holds its own rows; Bash shows $ cmd and its output; no body no chevron
+PDSYNC 1798157809836 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157809848 first-content turns=1 tap+-1ms
+00:00 +24: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: prepending older turns keeps the first visible row where it is (pixel-exact)
+PDSYNC 1798157809852 first-content turns=50 tap+-1ms
+00:00 +25: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: prepending older turns keeps the first visible row where it is (pixel-exact)
+00:00 +25: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: workflow card header, doing line, phases (tap shows the chips), summary
+PDSYNC 1798157809925 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157809964 first-content turns=1 tap+-1ms
+00:00 +26: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: prepending older turns keeps the first visible row where it is (pixel-exact)
+PDSYNC 1798157809999 view 100..149 len=50 sends=0 ok=true atTop=false loading=true
+00:00 +26: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: workflow card a running agent is open: its steps; "Show all 9 steps" asks, then lists them numbered
+PDSYNC 1798157810005 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157810019 first-content turns=1 tap+-1ms
+00:00 +26: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: prepending older turns keeps the first visible row where it is (pixel-exact)
+PDSYNC 1798157810022 view 50..149 len=100 sends=0 ok=true atTop=false loading=false
+00:00 +26: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+PDSYNC 1798157810033 store-read r1 held=0 lo=null n=null ms=0
+00:00 +26: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: workflow card a running agent is open: its steps; "Show all 9 steps" asks, then lists them numbered
+PDSYNC 1798157810038 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157810052 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+00:00 +26: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: prepending older turns keeps the first visible row where it is (pixel-exact)
+PDSYNC 1798157810065 view 0..149 len=150 sends=0 ok=true atTop=true loading=false
+00:00 +27: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: prepending older turns keeps the first visible row where it is (pixel-exact)
+00:00 +27: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+PDSYNC 1798157810085 ui r1 turns=4 changed=4 n=4
+00:00 +27: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: workflow card offline: Show all says Not connected to Playdown; many agents fold
+PDSYNC 1798157810085 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+00:00 +27: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+PDSYNC 1798157810087 view 0..3 len=4 sends=0 ok=true atTop=true loading=false
+00:00 +28: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:00 +28: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: workflow card offline: Show all says Not connected to Playdown; many agents fold
+PDSYNC 1798157810102 first-content turns=1 tap+-1ms
+00:00 +28: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: near the top asks for older turns; spinner only while a page is on its way, nothing at ix 0
+PDSYNC 1798157810112 view 140..149 len=10 sends=0 ok=true atTop=false loading=false
+00:01 +29: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +29: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: near the top asks for older turns; spinner only while a page is on its way, nothing at ix 0
+PDSYNC 1798157810140 first-content turns=10 tap+-1ms
+PDSYNC 1798157810146 view 140..149 len=10 sends=0 ok=true atTop=false loading=true
+00:01 +29: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: pictures, day dividers, copy a picture turn shows its thumbnail; tap opens the viewer; the full picture loads
+PDSYNC 1798157810148 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+00:01 +29: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+PDSYNC 1798157810155 first-content turns=4 tap+-1ms
+PDSYNC 1798157810157 ui r1 turns=4 changed=0 n=4
+00:01 +29: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: near the top asks for older turns; spinner only while a page is on its way, nothing at ix 0
+PDSYNC 1798157810169 view 0..149 len=150 sends=0 ok=true atTop=true loading=false
+00:01 +29: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: pictures, day dividers, copy a picture turn shows its thumbnail; tap opens the viewer; the full picture loads
+PDSYNC 1798157810179 first-content turns=1 tap+-1ms
+00:01 +30: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +31: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +32: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +33: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +34: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +35: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +36: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +37: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +38: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +39: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +40: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +41: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +41: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: pictures, day dividers, copy day dividers: Yesterday before the first held turn at the top, Today when the day changes
+PDSYNC 1798157810315 view 0..2 len=3 sends=0 ok=true atTop=true loading=false
+00:01 +42: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +43: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +43: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: pictures, day dividers, copy day dividers: Yesterday before the first held turn at the top, Today when the day changes
+PDSYNC 1798157810324 first-content turns=3 tap+-1ms
+00:01 +44: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +45: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +46: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +47: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards multi-question: both questions show; Submit only once each has a pick; answers joined
+00:01 +47: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: pictures, day dividers, copy no divider for the first held turn when older turns are not loaded
+PDSYNC 1798157810340 view 0..0 len=1 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157810345 first-content turns=1 tap+-1ms
+00:01 +48: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: near the top asks for older turns; spinner only while a page is on its way, nothing at ix 0
+00:01 +49: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: near the top asks for older turns; spinner only while a page is on its way, nothing at ix 0
+00:01 +49: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards Skip answers No
+PDSYNC 1798157810363 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:01 +49: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: pictures, day dividers, copy long-press copies your message and shows ✓ for 1.5 s
+PDSYNC 1798157810363 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157810369 first-content turns=1 tap+-1ms
+00:01 +49: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards Skip answers No
+PDSYNC 1798157810390 store-read r1 held=0 lo=null n=null ms=0
+00:01 +50: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: near the top asks for older turns; spinner only while a page is on its way, nothing at ix 0
+00:01 +50: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards Skip answers No
+PDSYNC 1798157810405 ui r1 turns=4 changed=4 n=4
+PDSYNC 1798157810406 view 0..3 len=4 sends=0 ok=true atTop=true loading=false
+00:01 +50: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_rows_test.dart: pictures, day dividers, copy a command turn shows /name and the rest
+PDSYNC 1798157810410 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157810421 first-content turns=1 tap+-1ms
+00:01 +50: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards Skip answers No
+PDSYNC 1798157810422 first-content turns=4 tap+-1ms
+PDSYNC 1798157810424 ui r1 turns=4 changed=0 n=4
+00:01 +51: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: near the top asks for older turns; spinner only while a page is on its way, nothing at ix 0
+00:01 +52: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: near the top asks for older turns; spinner only while a page is on its way, nothing at ix 0
+00:01 +52: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards plan: auto-accept sends acceptEdits, ask sends default, No keeps planning
+PDSYNC 1798157810470 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157810489 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157810503 ui r1 turns=4 changed=4 n=4
+PDSYNC 1798157810504 view 0..3 len=4 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157810519 first-content turns=4 tap+-1ms
+00:01 +53: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P0 while no computer is saved
+00:01 +53: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards plan: auto-accept sends acceptEdits, ask sends default, No keeps planning
+PDSYNC 1798157810523 ui r1 turns=4 changed=0 n=4
+00:01 +53: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: follows the bottom; scrolled up nothing moves and Latest jumps down
+PDSYNC 1798157810536 view 0..30 len=31 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157810574 first-content turns=31 tap+-1ms
+PDSYNC 1798157810578 view 0..31 len=32 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157810610 view 0..33 len=34 sends=0 ok=true atTop=true loading=false
+00:01 +54: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P0 while no computer is saved
+00:01 +54: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards permission: command shown; Yes / Yes, always / No with the reason
+PDSYNC 1798157810631 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157810650 store-read r1 held=0 lo=null n=null ms=0
+00:01 +55: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P0 while no computer is saved
+00:01 +55: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards permission: command shown; Yes / Yes, always / No with the reason
+PDSYNC 1798157810664 ui r1 turns=4 changed=4 n=4
+PDSYNC 1798157810666 view 0..3 len=4 sends=0 ok=true atTop=true loading=false
+00:01 +55: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: a sent message becomes its turn with no visible change (no frame with both or neither)
+PDSYNC 1798157810669 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157810676 ui r1 turns=12 changed=12 n=12
+PDSYNC 1798157810685 view 0..11 len=12 sends=0 ok=true atTop=true loading=false
+00:01 +55: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards permission: command shown; Yes / Yes, always / No with the reason
+PDSYNC 1798157810690 first-content turns=4 tap+-1ms
+PDSYNC 1798157810692 ui r1 turns=4 changed=0 n=4
+00:01 +55: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: a sent message becomes its turn with no visible change (no frame with both or neither)
+PDSYNC 1798157810701 first-content turns=12 tap+-1ms
+PDSYNC 1798157810708 view 0..11 len=12 sends=1 ok=true atTop=true loading=false
+PDSYNC 1798157810717 bubble cid=kq3-vRlaLN_Z1M6qWg4J_x send-tap+-1ms
+PDSYNC 1798157810721 ui r1 turns=1 changed=1 n=13
+PDSYNC 1798157810722 send-confirmed r1 cid=kq3-vRlaLN_Z1M6qWg4J_x ms=0
+PDSYNC 1798157810723 view 0..12 len=13 sends=0 ok=true atTop=true loading=false
+00:01 +56: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P0 while no computer is saved
+00:01 +56: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: Not sent · Retry under a refused message; Retry sends the same cid
+PDSYNC 1798157810746 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157810747 ui r1 turns=6 changed=6 n=6
+PDSYNC 1798157810754 view 0..5 len=6 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157810766 first-content turns=6 tap+-1ms
+PDSYNC 1798157810771 view 0..5 len=6 sends=1 ok=true atTop=true loading=false
+PDSYNC 1798157810778 bubble cid=m1y8uo5PXyf2PHghvPlncm send-tap+-1ms
+PDSYNC 1798157810783 view 0..5 len=6 sends=1 ok=true atTop=true loading=false
+00:01 +57: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P0 while no computer is saved
+00:01 +57: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: no row is built again on an event that changes nothing on it
+PDSYNC 1798157810800 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157810803 ui r1 turns=50 changed=50 n=60
+PDSYNC 1798157810811 view 10..59 len=50 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157810846 first-content turns=50 tap+-1ms
+PDSYNC 1798157810854 ui r1 turns=1 changed=0 n=60
+00:01 +58: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P0 while no computer is saved
+00:01 +58: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: no row is built again on an event that changes nothing on it
+PDSYNC 1798157810855 ui r1 turns=0 changed=0 n=60
+PDSYNC 1798157810860 ui r1 turns=1 changed=1 n=60
+PDSYNC 1798157810861 view 10..59 len=50 sends=0 ok=true atTop=false loading=false
+00:01 +58: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards a device that may only look: the cards, no buttons, the desktop note
+PDSYNC 1798157810872 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:01 +59: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: no row is built again on an event that changes nothing on it
+00:01 +60: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards a device that may only look: the cards, no buttons, the desktop note
+PDSYNC 1798157810896 store-read r1 held=0 lo=null n=null ms=0
+00:01 +60: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+PDSYNC 1798157810903 view 0..599 len=600 sends=0 ok=true atTop=true loading=false
+00:01 +60: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards a device that may only look: the cards, no buttons, the desktop note
+PDSYNC 1798157810908 ui r1 turns=4 changed=4 n=4
+PDSYNC 1798157810909 view 0..3 len=4 sends=0 ok=true atTop=true loading=false
+00:01 +60: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+PDSYNC 1798157810923 first-content turns=600 tap+-1ms
+00:01 +60: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards a device that may only look: the cards, no buttons, the desktop note
+PDSYNC 1798157810925 first-content turns=4 tap+-1ms
+PDSYNC 1798157810928 ui r1 turns=4 changed=0 n=4
+00:01 +61: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P1 once a computer is saved
+00:01 +61: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: pending cards an answered request goes away with its card
+PDSYNC 1798157810982 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157811002 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157811012 ui r1 turns=4 changed=4 n=4
+PDSYNC 1798157811015 view 0..3 len=4 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157811029 first-content turns=4 tap+-1ms
+PDSYNC 1798157811031 ui r1 turns=4 changed=0 n=4
+PDSYNC 1798157811056 ui r1 turns=4 changed=0 n=4
+00:01 +62: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P1 once a computer is saved
+00:01 +62: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: status, error, background status line: Working… while busy, then folder · tokens · cost; meta.err shows
+PDSYNC 1798157811093 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157811124 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157811145 ui r1 turns=4 changed=4 n=4
+PDSYNC 1798157811146 view 0..3 len=4 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157811170 first-content turns=4 tap+-1ms
+PDSYNC 1798157811170 ui r1 turns=4 changed=0 n=4
+PDSYNC 1798157811189 ui r1 turns=4 changed=0 n=4
+00:02 +63: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P1 once a computer is saved
+00:02 +64: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P1 once a computer is saved
+00:02 +65: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P1 once a computer is saved
+00:02 +66: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P1 once a computer is saved
+00:02 +67: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P1 once a computer is saved
+00:02 +68: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P1 once a computer is saved
+00:02 +69: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/live_test.dart: router home opens P1 once a computer is saved
+00:02 +70: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +70: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: status, error, background background pill → sheet → a row scrolls to its card; the sheet closes when nothing runs
+PDSYNC 1798157811241 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157811265 store-read r1 held=0 lo=null n=null ms=0
+00:02 +71: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +71: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: status, error, background background pill → sheet → a row scrolls to its card; the sheet closes when nothing runs
+PDSYNC 1798157811291 ui r1 turns=31 changed=31 n=31
+PDSYNC 1798157811292 view 0..30 len=31 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157811321 first-content turns=31 tap+-1ms
+PDSYNC 1798157811324 ui r1 turns=31 changed=0 n=31
+00:02 +72: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +73: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +73: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: status, error, background background pill → sheet → a row scrolls to its card; the sheet closes when nothing runs
+PDSYNC 1798157811526 ui r1 turns=31 changed=0 n=31
+00:02 +74: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +74: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: from the computer workflow: Show all steps sends ui_steps; the answer lists them
+PDSYNC 1798157811588 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157811614 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157811628 ui r1 turns=1 changed=1 n=1
+PDSYNC 1798157811628 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157811666 first-content turns=1 tap+-1ms
+00:02 +75: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +76: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +77: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +77: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: from the computer picture: the viewer asks ui_pic; no answer in 10 s → error, Try again asks again
+PDSYNC 1798157811742 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157811762 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157811772 ui r1 turns=1 changed=1 n=1
+PDSYNC 1798157811773 view 0..0 len=1 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157811798 first-content turns=1 tap+-1ms
+00:02 +78: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +78: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: composer hooks the model pill opens the composer unit's Model sheet
+PDSYNC 1798157811889 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157811920 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157811931 ui r1 turns=4 changed=4 n=4
+PDSYNC 1798157811932 view 0..3 len=4 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157811942 first-content turns=4 tap+-1ms
+PDSYNC 1798157811942 ui r1 turns=4 changed=0 n=4
+00:02 +79: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +80: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +80: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: composer hooks a composer from liveComposerBuilderProvider gets the chat and sends through it
+PDSYNC 1798157812024 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157812031 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157812035 ui r1 turns=4 changed=4 n=4
+PDSYNC 1798157812037 view 0..3 len=4 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157812043 first-content turns=4 tap+-1ms
+PDSYNC 1798157812050 view 0..3 len=4 sends=1 ok=true atTop=true loading=false
+PDSYNC 1798157812059 bubble cid=brRiCILewxZBO_z6eU2wQN send-tap+13ms
+00:02 +81: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +81: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: composer hooks slash commands from the computer reach chatCommandsProvider
+PDSYNC 1798157812076 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157812086 store-read r1 held=0 lo=null n=null ms=0
+00:02 +82: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +83: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +83: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: composer hooks slash commands from the computer reach chatCommandsProvider
+PDSYNC 1798157812104 ui r1 turns=4 changed=4 n=4
+PDSYNC 1798157812105 view 0..3 len=4 sends=0 ok=true atTop=true loading=false
+00:02 +84: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +85: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:02 +86: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:03 +86: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_body_test.dart: composer hooks slash commands from the computer reach chatCommandsProvider
+PDSYNC 1798157812152 first-content turns=4 tap+-1ms
+PDSYNC 1798157812155 ui r1 turns=4 changed=0 n=4
+00:03 +87: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:03 +88: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:03 +89: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:03 +90: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:03 +91: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+PDSYNC 1798157812242 view 0..600 len=601 sends=0 ok=true atTop=true loading=false
+00:03 +92: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:03 +93: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:03 +94: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: scrolling through a long chat keeps the parsed-row caches bounded
+00:03 +95: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/verifier_w2_test.dart: P1: an Allow that cannot be sent brings the card back at once
+00:03 +96: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app/verifier_w2_test.dart: P1: an Allow that cannot be sent brings the card back at once
+00:03 +97: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/prefs/prefs_store_test.dart: SqflitePrefsStore values survive a reopen; removed keys stay removed
+00:03 +98: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/prefs/prefs_store_test.dart: SqflitePrefsStore values survive a reopen; removed keys stay removed
+00:03 +99: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/prefs/prefs_store_test.dart: SqflitePrefsStore values survive a reopen; removed keys stay removed
+00:03 +100: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/prefs/prefs_store_test.dart: SqflitePrefsStore values survive a reopen; removed keys stay removed
+00:03 +101: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: a chat kept on the phone shows in the first frame, no Loading…
+00:03 +102: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: a chat kept on the phone shows in the first frame, no Loading…
+PDSYNC 1798157812446 store-read r1 held=50 lo=10 n=60 ms=0
+00:03 +103: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: a chat kept on the phone shows in the first frame, no Loading…
+PDSYNC 1798157812511 view 10..59 len=50 sends=0 ok=true atTop=false loading=false
+00:03 +104: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: a chat kept on the phone shows in the first frame, no Loading…
+PDSYNC 1798157812609 first-content turns=50 tap+-1ms
+00:03 +105: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/prefs/prefs_store_test.dart: providers watchPref rebuilds a widget when its key changes
+00:03 +105: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: a chat with nothing kept says Loading… until the computer answers
+PDSYNC 1798157812639 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:03 +106: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/prefs/prefs_store_test.dart: providers watchPref rebuilds a widget when its key changes
+00:03 +107: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: a chat with nothing kept says Loading… until the computer answers
+PDSYNC 1798157812651 store-read r1 held=0 lo=null n=null ms=0
+00:03 +108: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: a chat with nothing kept says Loading… until the computer answers
+PDSYNC 1798157812668 ui r1 turns=8 changed=8 n=8
+PDSYNC 1798157812668 view 0..7 len=8 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157812677 first-content turns=8 tap+-1ms
+00:03 +109: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/ui/chat/live_chat_test.dart: composer: Send clears and keeps focus; busy = Stop, or a disabled Send with text
+PDSYNC 1798157812687 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157812695 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157812701 ui r1 turns=4 changed=4 n=4
+PDSYNC 1798157812702 view 0..3 len=4 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157812714 first-content turns=4 tap+-1ms
+PDSYNC 1798157812766 view 0..3 len=4 sends=1 ok=true atTop=true loading=false
+PDSYNC 1798157812774 bubble cid=-WMZznvGstSAMQ1aNXQytY send-tap+-1ms
+PDSYNC 1798157812778 ui r1 turns=0 changed=0 n=4
+00:04 +110: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/providers_test.dart: not wired: the mock fixtures (goldens, gallery)
+00:04 +111: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/providers_test.dart: not wired: the mock fixtures (goldens, gallery)
+00:04 +112: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/providers_test.dart: not wired: the mock fixtures (goldens, gallery)
+00:04 +113: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/data/store_test.dart: the write is atomic: no .tmp left behind, file is valid JSON
+00:04 +114: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/providers_test.dart: live cards follow the store and the links
+00:04 +115: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/providers_test.dart: live cards follow the store and the links
+00:04 +116: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/data/store_test.dart: same name on another address, or another name on the same address, is a new entry
+00:04 +117: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/providers_test.dart: live projects: open windows, then folders seen before (closed now)
+00:04 +118: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/providers_test.dart: live projects: open windows, then folders seen before (closed now)
+00:04 +119: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/providers_test.dart: live projects: open windows, then folders seen before (closed now)
+00:04 +120: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/providers_test.dart: live projects: open windows, then folders seen before (closed now)
+00:04 +121: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +122: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +123: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +124: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +125: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +126: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +127: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +128: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +129: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +130: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +131: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +132: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +133: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +134: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +135: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +136: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +137: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +138: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +139: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +140: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +141: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +142: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +143: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +144: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +145: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +146: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +147: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +148: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +149: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +150: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +151: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +152: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +153: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:04 +154: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:05 +155: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:05 +156: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:05 +157: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:05 +158: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:05 +159: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:05 +160: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:05 +161: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:05 +162: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:05 +163: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: Removed dialog on any screen (app builder) a revoke while on Settings shows the dialog; Back to computers opens P6
+00:05 +164: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 reconnect: the card updates without a rebuild from outside
+00:05 +165: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 reconnect: the card updates without a rebuild from outside
+00:05 +166: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 reconnect: the card updates without a rebuild from outside
+00:05 +167: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 reconnect: the card updates without a rebuild from outside
+00:06 +168: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: self-unpair (S-C1) the token goes in the JSON body, never in the URL
+00:06 +169: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +170: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +171: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +172: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +173: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +174: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +175: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +176: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +177: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +178: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +179: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +180: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +181: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +182: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +183: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +184: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +185: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:06 +186: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:07 +187: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:07 +188: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 removed: dialog once, card says Removed with Forget
+00:07 +189: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: pairing form above the keyboard tablet landscape with the keyboard up: Connect can be scrolled to and pressed
+00:07 +190: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: pairing form above the keyboard tablet landscape with the keyboard up: Connect can be scrolled to and pressed
+00:07 +191: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/verifier_w1_test.dart: pairing form above the keyboard tablet landscape with the keyboard up: Connect can be scrolled to and pressed
+00:07 +192: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 no computers: how to pair; FAB opens /pair
+00:07 +193: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 no computers: how to pair; FAB opens /pair
+00:07 +194: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P6 no computers: how to pair; FAB opens /pair
+00:07 +195: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/data/providers_test.dart: notification permission (PAIR-1) first open asks once; a refusal does not block; later starts do not ask
+00:07 +196: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P7 header and Projects from workspaces; Open another folder → workspace_open
+00:07 +197: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P7 header and Projects from workspaces; Open another folder → workspace_open
+00:07 +198: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P7 header and Projects from workspaces; Open another folder → workspace_open
+00:07 +199: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P7 header and Projects from workspaces; Open another folder → workspace_open
+00:07 +200: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: P7 header and Projects from workspaces; Open another folder → workspace_open
+00:09 +201: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:10 +202: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:10 +202: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/live_companion_test.dart: approve full: same digits on both ends, Full access
+  Skip: set PD_LIVE_DIR to a tests/fake_up.sh folder
+00:10 +202 ~1: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:10 +202 ~1: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/live_companion_test.dart: approve view → View only
+  Skip: set PD_LIVE_DIR to a tests/fake_up.sh folder
+00:10 +202 ~2: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:10 +202 ~2: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/live_companion_test.dart: declined
+  Skip: set PD_LIVE_DIR to a tests/fake_up.sh folder
+00:10 +202 ~3: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:10 +202 ~3: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/live_companion_test.dart: pairing closed on the computer while waiting → cancelled
+  Skip: set PD_LIVE_DIR to a tests/fake_up.sh folder
+00:10 +202 ~4: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:10 +202 ~4: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/live_companion_test.dart: Cancel in the app → the companion logs the request as left
+  Skip: set PD_LIVE_DIR to a tests/fake_up.sh folder
+00:10 +202 ~5: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:10 +202 ~5: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/live_companion_test.dart: wrong code → invalid_or_expired
+  Skip: set PD_LIVE_DIR to a tests/fake_up.sh folder
+00:10 +202 ~6: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:10 +202 ~6: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/live_companion_test.dart: no pairing window open → invalid_or_expired without asking
+  Skip: set PD_LIVE_DIR to a tests/fake_up.sh folder
+00:10 +202 ~7: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:10 +202 ~7: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/live_companion_test.dart: nobody decides → timeout
+  Skip: set PD_LIVE_DIR to a tests/fake_up.sh folder
+00:10 +202 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:10 +203 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:10 +204 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:11 +205 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:11 +206 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:11 +207 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:11 +208 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:11 +209 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:11 +210 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:11 +211 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:11 +212 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:11 +213 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:12 +214 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:12 +215 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:12 +216 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:12 +217 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add how-to, Scan QR code, Enter code manually → fields → Connect
+00:12 +218 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/p0_flow_test.dart: live: no drawn dialog; the system is asked once, a refusal blocks nothing
+00:13 +219 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/p0_flow_test.dart: live: no drawn dialog; the system is asked once, a refusal blocks nothing
+00:13 +220 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/p0_flow_test.dart: live: no drawn dialog; the system is asked once, a refusal blocks nothing
+00:13 +221 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: T5 list + detail lines; offline detail has Retry; Add opens /t/pair
+00:13 +222 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: T5 list + detail lines; offline detail has Retry; Add opens /t/pair
+00:13 +223 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: T5 list + detail lines; offline detail has Retry; Add opens /t/pair
+00:13 +224 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: T5 list + detail lines; offline detail has Retry; Add opens /t/pair
+00:13 +225 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: T5 list + detail lines; offline detail has Retry; Add opens /t/pair
+00:13 +226 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: T5 list + detail lines; offline detail has Retry; Add opens /t/pair
+00:13 +227 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: T5 list + detail lines; offline detail has Retry; Add opens /t/pair
+00:13 +228 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +229 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +230 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +231 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +232 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +233 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +234 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +235 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +236 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +237 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +238 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +239 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +240 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +241 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +242 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +243 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +244 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +245 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +246 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +247 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +248 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +249 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +250 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +251 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Add tablet: Connect goes to /t/pair/wait
+00:13 +252 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/computers/ui/screens_live_test.dart: T5 keep connected switch writes the store; Rename and Forget work
+00:13 +253 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/io_transport_test.dart: no decision within the wait → timeout, and the connection is closed
+00:13 +254 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Scanner a pairing QR starts pairing and replaces the scanner
+00:13 +255 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/io_transport_test.dart: a silent /info → that address is skipped after its read timeout
+00:14 +256 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Scanner another QR: back to Add with a note
+00:14 +257 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Scanner another QR: back to Add with a note
+00:14 +258 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Scanner another QR: back to Add with a note
+00:14 +259 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/io_transport_test.dart: IoPairTransport a silent server times out with PairTimedOut
+00:14 +260 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/io_transport_test.dart: IoPairTransport a silent server times out with PairTimedOut
+00:14 +261 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress waiting: digits, the approve line, the Wi-Fi chip and the address
+00:14 +262 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress waiting: digits, the approve line, the Wi-Fi chip and the address
+00:14 +263 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/io_transport_test.dart: IoPairTransport close() ends a waiting request at once
+00:14 +264 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/io_transport_test.dart: IoPairTransport close() ends a waiting request at once
+00:14 +265 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/io_transport_test.dart: IoPairTransport close() ends a waiting request at once
+00:14 +266 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress done: "Paired with X", access, Done → the computers list
+00:14 +267 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress error: "Couldn't pair", the text, Try again / Back
+00:14 +268 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress error: "Couldn't pair", the text, Try again / Back
+00:14 +269 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress error: "Couldn't pair", the text, Try again / Back
+00:14 +270 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress error: "Couldn't pair", the text, Try again / Back
+00:14 +271 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress error: "Couldn't pair", the text, Try again / Back
+00:14 +272 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress error: "Couldn't pair", the text, Try again / Back
+00:14 +273 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress error: "Couldn't pair", the text, Try again / Back
+00:14 +274 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress error: "Couldn't pair", the text, Try again / Back
+00:15 +275 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress error: "Couldn't pair", the text, Try again / Back
+00:15 +276 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/data/pairing_test.dart: confirmDigits formatDigits
+00:15 +277 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +278 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +279 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +280 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +281 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +282 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +283 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +284 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +285 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +286 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +287 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +288 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +289 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +290 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: Progress opened with nothing running: back to Add
+00:15 +291 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: goldens (review only; no design reference) pair_add
+00:15 +292 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: goldens (review only; no design reference) pair_wait
+00:15 +293 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: goldens (review only; no design reference) pair_done
+00:15 +294 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/voice_test.dart: splitTentative: shared words from the start settle, the rest stay grey
+00:15 +295 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: goldens (review only; no design reference) pair_error
+00:15 +296 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: goldens (review only; no design reference) pair_error
+00:15 +297 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: goldens (review only; no design reference) pair_error
+00:15 +298 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: goldens (review only; no design reference) pair_error
+00:15 +299 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: goldens (review only; no design reference) pair_error
+00:15 +300 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: goldens (review only; no design reference) pair_error
+00:15 +301 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: goldens (review only; no design reference) pair_error
+00:15 +302 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/pairing/ui/pair_screens_test.dart: pairLinkFromUri
+00:15 +303 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/slash_test.dart: a "/" that starts a word opens the list; inside a word or path it does not
+00:15 +304 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/slash_test.dart: typing "/" lists every command, in the desktop order
+00:15 +305 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/slash_test.dart: prefix first, then anywhere in the name, then the letters in order
+00:15 +306 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/slash_test.dart: at most 40 shown
+00:15 +307 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/slash_test.dart: picking replaces the whole word and adds one space
+00:17 +308 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/attachments_test.dart: sniffImageMime knows the four picture types and nothing else
+00:17 +309 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/attachments_test.dart: a picture keeps its bytes, gets the type from them and a matching name
+00:18 +310 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/attachments_test.dart: a format the phone cannot draw goes as a plain file (Tauri addPlain)
+00:18 +311 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/attachments_test.dart: plain files over 5 MB are refused with the Tauri text
+00:18 +312 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/attachments_test.dart: long names are cut to the desktop limit and keep their extension
+00:18 +313 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/attachments_test.dart: at most 6 attachments, at most 12 MB of base64 in one message
+00:18 +314 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/attachments_test.dart: addAttachments keeps what fits and reports the first problem
+00:18 +315 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/attachments_test.dart: fileSize as lib.ts
+00:18 +316 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/attachments_test.dart: the wire form is name / mime / data only
+00:18 +317 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +318 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +319 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +320 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +321 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +322 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +323 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +324 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +325 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +326 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +327 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +328 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +329 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +330 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:18 +331 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:19 +332 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+PDSYNC 1798157829840 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157829941 ui r1 turns=2 changed=2 n=2
+00:21 +333 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +334 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +335 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +336 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +337 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +338 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +339 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +340 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +341 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +342 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +343 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +344 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +345 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +346 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +347 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +348 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +349 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +350 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +351 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +352 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +353 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +354 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +355 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +356 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +357 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +358 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +359 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +360 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +361 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a gallery photo becomes a chip and goes with the message
+00:21 +362 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +363 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +364 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +365 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +366 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +367 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +368 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +369 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +369 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: camera adds a photo; a seventh is refused with the Tauri text; ✕ removes a chip
+PDSYNC 1798157830337 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157830350 ui r1 turns=2 changed=2 n=2
+00:21 +370 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +371 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +372 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +373 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +374 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +375 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +376 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +377 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+
+00:21 +377 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a refused camera says so
+PDSYNC 1798157830600 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157830608 ui r1 turns=2 changed=2 n=2
+00:21 +378 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a refused camera says so
+00:21 +379 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: ^C sends \x03; sticky ctrl shows armed and applies to the next letter
+00:21 +379 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: File → README.md puts "@README.md " in the text (project picker)
+PDSYNC 1798157830669 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157830675 ui r1 turns=2 changed=2 n=2
+00:21 +380 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: File → README.md puts "@README.md " in the text (project picker)
+00:21 +381 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: File → README.md puts "@README.md " in the text (project picker)
+00:21 +382 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: File → README.md puts "@README.md " in the text (project picker)
+00:21 +383 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: prefs apply at once: A+ / A− write the size; cursor; keys row off
+00:21 +384 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: File without a known folder says so
+PDSYNC 1798157830978 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157830994 ui r1 turns=2 changed=2 n=2
+00:21 +385 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: File without a known folder says so
+00:21 +386 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: File without a known folder says so
+00:21 +387 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: tablet: the T4 row (ctrl esc tab ↑ ↓ ^C), no phone extras
+00:21 +388 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+PDSYNC 1798157831163 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157831172 ui r1 turns=2 changed=2 n=2
+PDSYNC 1798157831289 ui r1 turns=0 changed=0 n=2
+00:22 +389 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +390 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +391 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +392 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +393 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +394 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +395 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +396 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+PDSYNC 1798157831335 ui r1 turns=0 changed=0 n=2
+00:22 +397 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +398 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +399 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +400 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +401 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +402 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Effort High sends ui_effort; the pill follows the computer; Auto; busy disables
+00:22 +403 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: paste: clipboard text goes in; empty clipboard opens the Paste sheet
+00:22 +404 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/terminal/live_terminal_test.dart: paste: clipboard text goes in; empty clipboard opens the Paste sheet
+00:22 +404 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Ultracode row (ultraOk) toggles; a model row sends ui_model and closes
+PDSYNC 1798157831428 store-read r1 held=0 lo=null n=null ms=0
+00:22 +405 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/actions_test.dart: expectNew: null when nothing new shows in that window in time
+00:22 +405 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Ultracode row (ultraOk) toggles; a model row sends ui_model and closes
+PDSYNC 1798157831436 ui r1 turns=2 changed=2 n=2
+00:22 +406 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/actions_test.dart: expectNew: null when nothing new shows in that window in time
+00:22 +407 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/actions_test.dart: expectNew: null when nothing new shows in that window in time
+00:22 +407 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Mode: Plan sends ui_mode at once; Bypass asks first
+PDSYNC 1798157831525 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157831529 ui r1 turns=2 changed=2 n=2
+00:22 +408 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/actions_test.dart: expectNew: null when nothing new shows in that window in time
+00:22 +409 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/actions_test.dart: expectNew: null when nothing new shows in that window in time
+00:22 +409 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: Mode: Plan sends ui_mode at once; Bypass asks first
+PDSYNC 1798157831641 ui r1 turns=0 changed=0 n=2
+00:22 +410 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/actions_test.dart: expectNew: null when nothing new shows in that window in time
+00:22 +410 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: typing "/" lists the 3 desktop commands; a tap puts one in
+PDSYNC 1798157831662 store-read r1 held=0 lo=null n=null ms=0
+00:22 +411 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/actions_test.dart: expectNew: null when nothing new shows in that window in time
+00:22 +411 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: typing "/" lists the 3 desktop commands; a tap puts one in
+PDSYNC 1798157831667 ui r1 turns=2 changed=2 n=2
+00:22 +412 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/actions_test.dart: expectNew: null when nothing new shows in that window in time
+00:22 +413 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/actions_test.dart: expectNew: null when nothing new shows in that window in time
+00:22 +414 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/actions_test.dart: expectNew: null when nothing new shows in that window in time
+00:22 +415 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a draft survives leaving the chat and coming back; send clears it
+PDSYNC 1798157831751 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157831757 ui r1 turns=2 changed=2 n=2
+00:22 +416 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a draft survives leaving the chat and coming back; send clears it
+00:22 +417 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a draft survives leaving the chat and coming back; send clears it
+00:22 +418 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a draft survives leaving the chat and coming back; send clears it
+00:22 +419 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a draft survives leaving the chat and coming back; send clears it
+00:22 +420 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a draft survives leaving the chat and coming back; send clears it
+00:22 +421 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a draft survives leaving the chat and coming back; send clears it
+00:22 +422 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a draft survives leaving the chat and coming back; send clears it
+00:22 +423 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: a draft kept from an earlier run fills the field (app restart)
+PDSYNC 1798157831905 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157831916 ui r1 turns=2 changed=2 n=2
+00:22 +424 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: words in grey until settled, ■ keeps, ✕ drops, Send sends
+PDSYNC 1798157832003 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157832010 ui r1 turns=2 changed=2 n=2
+00:23 +425 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/local_store_test.dart: recent folders: newest first, no duplicates, at most 8, per computer
+00:23 +426 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+PDSYNC 1798157832190 store-read r1 held=0 lo=null n=null ms=0
+00:23 +427 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+PDSYNC 1798157832200 ui r1 turns=2 changed=2 n=2
+00:23 +428 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+00:23 +429 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+00:23 +430 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+00:23 +431 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+00:23 +432 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+00:23 +433 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+00:23 +434 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+00:23 +435 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+00:23 +436 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+00:23 +437 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: the recognizer stopping by itself keeps the text
+00:23 +438 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/format_models_test.dart: history times (mockup: Thu Dec 24 2026, 14:02) groups follow the calendar week from Sunday
+00:23 +439 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: no recognizer → the keyboard-mic hint
+00:23 +440 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: no recognizer → the keyboard-mic hint
+00:23 +441 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: no recognizer → the keyboard-mic hint
+00:23 +442 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: no recognizer → the keyboard-mic hint
+00:23 +443 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: no recognizer → the keyboard-mic hint
+00:23 +444 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: no recognizer → the keyboard-mic hint
+00:23 +445 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: voice: no recognizer → the keyboard-mic hint
+PDSYNC 1798157832301 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157832311 ui r1 turns=2 changed=2 n=2
+00:23 +446 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: busy: ■ stops Claude; with text, Send waits
+PDSYNC 1798157832375 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157832380 ui r1 turns=2 changed=2 n=2
+00:23 +447 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: view-only: no typing, no sheets
+PDSYNC 1798157832446 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157832456 ui r1 turns=2 changed=2 n=2
+00:23 +448 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/composer/live_composer_test.dart: showModelSheet (contract for W3-A) opens the live sheet of that chat
+PDSYNC 1798157832506 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157832516 ui r1 turns=2 changed=2 n=2
+00:23 +449 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: SESS-1: rows of both computers, keyed by computer + id, with names, status and folders
+00:23 +450 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: SESS-1: rows of both computers, keyed by computer + id, with names, status and folders
+00:23 +451 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: SESS-1: rows of both computers, keyed by computer + id, with names, status and folders
+00:23 +452 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: SESS-1: rows of both computers, keyed by computer + id, with names, status and folders
+00:23 +453 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/history_peek_test.dart: history no answer: timeout after 10 s; offline: at once
+00:23 +454 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: a status change moves the row into Needs you (SESS-1 acceptance)
+00:23 +455 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/history_peek_test.dart: history the design rows: groups, lines and the open tag from the mock page
+00:23 +456 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: since: unknown in the first list, the change time after, S-D1 value when sent
+00:23 +457 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: since: unknown in the first list, the change time after, S-D1 value when sent
+00:23 +458 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/history_peek_test.dart: pending peek old desktop: attach v2 with have, read pending, detach
+00:23 +459 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: S-D1 fields: pv preview and simple check, wf progress, agent terminals
+00:23 +460 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/history_peek_test.dart: pending peek a chat open on this phone is never detached; its own pending is used
+00:23 +461 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: offline: no stale rows, folders from the phone copy (cached)
+00:23 +462 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: offline: no stale rows, folders from the phone copy (cached)
+00:23 +463 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/history_peek_test.dart: pending peek nothing to read: not blocked, a terminal, offline
+00:23 +464 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: S-C4 Playdown closed: no rows, cached folders, flag; back when it is up
+00:23 +465 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: S-C4 Playdown closed: no rows, cached folders, flag; back when it is up
+00:23 +466 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: an old companion (no playdown field) counts as running
+00:23 +467 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: hidden tabs of sessions no longer listed are forgotten
+00:23 +468 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: seen folders are remembered from workspaces
+00:23 +469 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: view-only: the hello while up, the stored access while down
+00:23 +470 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: removing a computer stops watching it; a new link object is re-watched
+00:23 +471 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/sessions/data/index_test.dart: a link already up when watched: its list is the baseline
+00:24 +472 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a paired computer’s terminal: live header + the live terminal
+00:24 +473 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a paired computer’s terminal: live header + the live terminal
+00:24 +474 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a paired computer’s terminal: live header + the live terminal
+00:24 +475 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a paired computer’s terminal: live header + the live terminal
+00:24 +476 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a paired computer’s terminal: live header + the live terminal
+00:24 +477 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a paired computer’s terminal: live header + the live terminal
+00:24 +478 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a paired computer’s terminal: live header + the live terminal
+00:24 +479 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a paired computer’s terminal: live header + the live terminal
+00:24 +480 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a paired computer’s terminal: live header + the live terminal
+00:24 +481 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/frame_test.dart: phone frame gives the app 344x744 with status/gesture padding
+00:25 +482 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +482 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a chat: the live chat under the header, with the UI badge
+PDSYNC 1798157834147 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:25 +483 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +484 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +485 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +485 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a chat: the live chat under the header, with the UI badge
+PDSYNC 1798157834287 store-read c1 held=0 lo=null n=null ms=0
+00:25 +486 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +487 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +488 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +489 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +490 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +491 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +492 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +493 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +494 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +495 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +496 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +497 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +498 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +499 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +499 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: title → chips of every open session; another computer says which; a chip switches
+PDSYNC 1798157834514 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157834545 store-read c1 held=0 lo=null n=null ms=0
+00:25 +500 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone size opens P1
+00:25 +501 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3b_test.dart: P3b golden via taps from P3
+00:25 +502 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: title tap again closes the chips without switching
+00:25 +503 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: tablet size opens T1 (redirect from /)
+00:25 +504 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: an offline computer’s sessions are not offered
+00:25 +505 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/app_test.dart: phone /computers maps to tablet /t/computers
+00:25 +505 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: swipe left → next session, swipe right → previous
+PDSYNC 1798157834841 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:25 +506 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: swipe left → next session, swipe right → previous
+PDSYNC 1798157834862 store-read c1 held=0 lo=null n=null ms=0
+00:25 +507 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: swipe left → next session, swipe right → previous
+PDSYNC 1798157834931 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157834956 store-read c1 held=0 lo=null n=null ms=0
+00:25 +508 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: ⋮ full access: the five items of the mockup
+00:25 +509 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: ⋮ view only: Rename, Stop and Close are hidden
+00:26 +510 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a view-only stored access hides them before the hello too
+00:26 +511 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Rename sends the cleaned name; the next list shows it
+00:26 +512 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3c_test.dart: P3c golden
+00:26 +513 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3c_test.dart: P3c golden
+00:26 +513 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Stop: Ctrl-C for a terminal, interrupt for a chat
+PDSYNC 1798157835926 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157835946 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157835964 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157835991 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:26 +514 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3c_test.dart: P3c golden
+00:26 +515 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3c_test.dart: P3c golden
+00:27 +516 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: Filter opens the filter sheet and applies
+00:27 +517 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: Filter opens the filter sheet and applies
+00:27 +518 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: Filter opens the filter sheet and applies
+00:27 +519 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: Filter opens the filter sheet and applies
+00:27 +520 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: Filter opens the filter sheet and applies
+00:27 +521 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Mute alerts: kept per session, the item turns into Unmute alerts
+00:27 +522 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: Filter Reset clears computers and folders
+00:27 +522 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a chat is muted by its Claude session id
+PDSYNC 1798157836623 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157836656 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157836692 ui c1 turns=3 changed=3 n=3
+PDSYNC 1798157836695 view 0..2 len=3 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157836765 first-content turns=3 tap+-1ms
+PDSYNC 1798157836787 view 0..2 len=3 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157836815 first-content turns=3 tap+-1ms
+00:27 +523 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: a chat is muted by its Claude session id
+PDSYNC 1798157836830 view 0..2 len=3 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157836851 first-content turns=3 tap+-1ms
+00:27 +524 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: chip ✕ removes a filter
+00:27 +525 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: closed on the computer while open → the screen ends
+00:27 +526 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:27 +527 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:27 +527 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: computer offline: the phone’s copy of the chat, "offline" under the title
+PDSYNC 1798157836997 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157837023 store-read c9 held=0 lo=null n=null ms=0
+00:27 +528 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:27 +529 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +529 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+PDSYNC 1798157837141 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:28 +530 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +531 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +532 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +533 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +534 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +535 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +536 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +536 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+PDSYNC 1798157837164 store-read c1 held=0 lo=null n=null ms=0
+00:28 +537 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +538 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +539 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +540 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +541 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +542 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1: Allow clears the card; Idle Show/Hide; gear opens Settings
+00:28 +543 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +544 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +545 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +546 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +547 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +548 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +549 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +550 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +551 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+PDSYNC 1798157837249 store-read c1 held=0 lo=null n=null ms=0
+00:28 +552 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +553 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +554 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +555 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +556 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +557 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown closed on the computer: the stale list is not trusted (S-C4)
+00:28 +558 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3_test.dart: P3 golden
+00:28 +558 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/features/session/live_session_test.dart: Playdown quits while open: the link drops its list, the title keeps the name (verifier)
+PDSYNC 1798157837334 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157837351 store-read c1 held=0 lo=null n=null ms=0
+00:28 +559 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3_test.dart: P3 golden
+00:28 +560 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3_test.dart: P3 golden
+00:28 +561 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3_test.dart: P3 golden
+00:28 +562 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3_test.dart: P3 golden
+00:28 +563 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3_test.dart: P3 golden
+00:28 +564 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p3_test.dart: P3 golden
+00:28 +565 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p0_test.dart: P0 golden
+00:28 +566 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: All opens P3c and Back returns to P1
+00:28 +567 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P3c: a row resumes the session in place of P3c
+00:28 +568 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P3: "Start agent" closes the sheet and opens a session
+00:29 +569 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P3: "Project module revamp" closes the sheet and opens a session
+00:29 +570 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P0: either answer closes the permission dialog
+00:29 +571 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/nav_test.dart: P1b: ✕ shows the next banner, "+1 more" lists all
+00:29 +572 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_p1_test.dart: sections and counts across two computers; where lines; previews
+00:30 +573 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_p1_test.dart: sections and counts across two computers; where lines; previews
+00:30 +574 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/p1_test.dart: P1 golden
+00:30 +575 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: opens on the first open folder with its resume list (closed rows only)
+00:30 +576 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: opens on the first open folder with its resume list (closed rows only)
+00:30 +577 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: opens on the first open folder with its resume list (closed rows only)
+00:30 +578 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: the folder's sessions are the tabs; other folders' are not
+00:30 +579 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: the folder's sessions are the tabs; other folders' are not
+00:30 +580 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: the folder's sessions are the tabs; other folders' are not
+00:30 +581 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: the folder's sessions are the tabs; other folders' are not
+00:30 +582 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: the folder's sessions are the tabs; other folders' are not
+00:30 +583 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: the folder's sessions are the tabs; other folders' are not
+00:30 +584 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: nothing showed up within the wait: the sheet stays with a message
+00:30 +585 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_p1_test.dart: search finds by name, folder and computer
+00:30 +585 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: ?session= opens with that tab active (a chat shows the live chat)
+PDSYNC 1798157839762 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:30 +586 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: ?session= opens with that tab active (a chat shows the live chat)
+00:30 +587 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: ?session= opens with that tab active (a chat shows the live chat)
+PDSYNC 1798157839887 store-read c1 held=0 lo=null n=null ms=0
+00:30 +588 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_p1_test.dart: filter to one computer; the chip removes it; the filter is saved
+00:30 +589 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_p1_test.dart: filter to one computer; the chip removes it; the filter is saved
+00:30 +590 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_p1_test.dart: filter to one computer; the chip removes it; the filter is saved
+00:30 +591 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:30 +592 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:30 +593 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:31 +594 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:31 +595 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:31 +596 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:31 +597 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:31 +598 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:31 +599 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:31 +600 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:31 +600 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: ✕ → Stop session sends close and the tab goes
+PDSYNC 1798157840477 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:31 +601 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:31 +602 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t4_test.dart: T4 golden
+00:31 +602 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: ✕ → Stop session sends close and the tab goes
+PDSYNC 1798157840509 store-read c1 held=0 lo=null n=null ms=0
+00:31 +603 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: ✕ → Stop session sends close and the tab goes
+00:31 +604 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: view-only and offline computers cannot be picked or started
+00:31 +605 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: view-only: closing only offers Keep running; "+" has no New session
+00:31 +606 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: the last folder used is where the next sheet opens
+00:31 +607 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: reordering is kept for the folder and comes back on the next visit
+PDSYNC 1798157840685 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157840702 store-read c2 held=0 lo=null n=null ms=0
+00:31 +608 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: All opens P3c for that folder (computer + root in the location)
+00:31 +609 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: folder bar: every open folder of the connected computers, counts, active tab
+00:31 +610 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: Another folder without list_dir: a typed full path
+00:31 +611 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: Another folder without list_dir: a typed full path
+00:31 +612 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: Another folder without list_dir: a typed full path
+00:31 +613 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: Another folder without list_dir: a typed full path
+00:31 +614 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: empty folder: "No sessions in this project" + New session opens T2 on this folder
+00:31 +615 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_a/w2b_new_session_test.dart: Another folder with list_dir: browse from the home folder, up, Use
+00:32 +616 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: rail Split / Hide bar and panels still toggle in live mode
+00:32 +617 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/w2d_workspace_live_test.dart: rail Split / Hide bar and panels still toggle in live mode
+00:32 +618 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/live_tab_test.dart: T3 with a live tab shows the live chat
+00:32 +619 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/live_tab_test.dart: T3 with a live tab shows the live chat
+00:32 +620 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/live_tab_test.dart: T3 with a live tab shows the live chat
+00:32 +621 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/live_tab_test.dart: T3 with a live tab shows the live chat
+00:32 +622 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/live_tab_test.dart: T3 with a live tab shows the live chat
+00:32 +623 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/live_tab_test.dart: T3 with a live tab shows the live chat
+00:32 +624 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/live_tab_test.dart: T3 with a live tab shows the live chat
+PDSYNC 1798157841764 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:32 +625 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/live_tab_test.dart: T3 with a live tab shows the live chat
+PDSYNC 1798157841982 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157842042 ui r1 turns=20 changed=20 n=20
+PDSYNC 1798157842046 view 0..19 len=20 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157842141 first-content turns=20 tap+-1ms
+00:33 +626 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t3c_test.dart: T3c golden
+00:33 +627 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t3_test.dart: T3 golden
+00:33 +628 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/workspace_test.dart: Split toggles a second panel and back
+00:33 +629 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t3e_test.dart: T3e golden
+00:34 +630 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/t3e_test.dart: T3e golden
+00:34 +631 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/interactions_test.dart: P6 FAB opens the pairing Add screen (/pair)
+00:34 +632 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/interactions_test.dart: P6 FAB opens the pairing Add screen (/pair)
+00:34 +633 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/interactions_test.dart: P6 FAB opens the pairing Add screen (/pair)
+00:34 +634 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/p8_test.dart: P8 golden (tap Outline)
+00:34 +635 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/workspace_test.dart: Tree opens a file tab; tabs select and close
+00:34 +636 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/workspace_test.dart: Tree opens a file tab; tabs select and close
+00:34 +637 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/workspace_test.dart: Tree opens a file tab; tabs select and close
+00:34 +638 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/interactions_test.dart: P7 tabs switch; ⋮ Access is read-only (D-5)
+00:34 +639 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/interactions_test.dart: P7 tabs switch; ⋮ Access is read-only (D-5)
+00:34 +640 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/workspace_test.dart: Editor: Save clears the unsaved dot, Find toggles the bar
+00:35 +641 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/interactions_test.dart: P7c folder, breadcrumb and long press
+00:35 +642 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/p7b_test.dart: P7b golden (P7 → tap Meters)
+00:35 +643 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/p7b_test.dart: P7b golden (P7 → tap Meters)
+00:35 +644 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/p7b_test.dart: P7b golden (P7 → tap Meters)
+00:35 +645 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/p7b_test.dart: P7b golden (P7 → tap Meters)
+00:35 +646 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/workspace_test.dart: Edit / Preview switch the README between code and Markdown
+00:35 +647 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/workspace_test.dart: Edit / Preview switch the README between code and Markdown
+00:35 +648 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/p7c_test.dart: P7c golden (tap +)
+00:35 +649 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/p7c_test.dart: P7c golden (tap +)
+00:36 +650 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/p7c_test.dart: P7c golden (tap +)
+00:36 +651 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/p7c_test.dart: P7c golden (tap +)
+00:36 +652 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/p7c_test.dart: P7c golden (tap +)
+00:36 +653 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/navigation_test.dart: P6 → P7 → P7c → P8 → back, and P6 → P9
+00:36 +654 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/navigation_test.dart: P6 → P7 → P7c → P8 → back, and P6 → P9
+00:36 +655 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/navigation_test.dart: P6 → P7 → P7c → P8 → back, and P6 → P9
+00:36 +656 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/navigation_test.dart: P6 → P7 → P7c → P8 → back, and P6 → P9
+00:36 +657 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/navigation_test.dart: P6 → P7 → P7c → P8 → back, and P6 → P9
+00:36 +658 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/navigation_test.dart: P6 → P7 → P7c → P8 → back, and P6 → P9
+00:37 +659 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/navigation_test.dart: P6 → P7 → P7c → P8 → back, and P6 → P9
+00:37 +660 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/navigation_test.dart: P6 → P7 → P7c → P8 → back, and P6 → P9
+00:37 +661 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/navigation_test.dart: P6 → P7 → P7c → P8 → back, and P6 → P9
+00:37 +662 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_c/navigation_test.dart: P6 → P7 → P7c → P8 → back, and P6 → P9
+00:37 +663 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_b/workspace_test.dart: Toasts: finished closes itself after 4 s, needs-you stays
+00:37 +664 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p4e_test.dart: P4e golden (mic tapped)
+00:37 +665 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p4e_test.dart: P4e golden (mic tapped)
+00:37 +665 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/live_session_test.dart: P4 with a live chat shows it under the app bar
+PDSYNC 1798157846857 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157847046 store-read r1 held=0 lo=null n=null ms=0
+PDSYNC 1798157847103 ui r1 turns=20 changed=20 n=20
+PDSYNC 1798157847111 view 0..19 len=20 sends=0 ok=true atTop=true loading=false
+PDSYNC 1798157847189 first-content turns=20 tap+-1ms
+00:38 +666 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/live_session_test.dart: P4 with a live chat shows it under the app bar
+00:38 +667 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p4e_test.dart: P4e screen class shows the same state
+00:38 +668 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p4_test.dart: P4 golden
+00:38 +669 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p4d_test.dart: P4d golden (Model pill tapped)
+00:39 +670 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p4c_test.dart: P4c golden (Mode pill tapped)
+00:39 +671 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p4b_test.dart: P4b golden (+ tapped)
+00:39 +672 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p4b_test.dart: P4b golden (+ tapped)
+00:39 +673 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p4b_test.dart: P4b golden (+ tapped)
+00:39 +674 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p5_test.dart: P5 golden (⋮ tapped)
+00:39 +675 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p4b_test.dart: P4b screen class shows the same state
+00:39 +676 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p5_test.dart: P5 screen class shows the same state
+00:39 +677 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p5b_test.dart: P5b golden
+00:40 +678 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/session_flow_test.dart: Mode sheet: tap a mode → active, sheet closes
+00:40 +679 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/session_flow_test.dart: Mode sheet: tap a mode → active, sheet closes
+00:40 +680 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/session_flow_test.dart: Mode sheet: tap a mode → active, sheet closes
+00:40 +681 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/session_flow_test.dart: Mode sheet: tap a mode → active, sheet closes
+00:40 +682 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/p4a_test.dart: P4a screen class shows the same state
+00:41 +683 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/session_flow_test.dart: Mode sheet: Bypass permissions asks to confirm first
+00:41 +684 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/session_flow_test.dart: Model sheet: pick a model, earlier versions, effort + Auto
+00:41 +685 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/session_flow_test.dart: + sheet: File inserts an @path, Photos adds a chip
+00:41 +686 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/t1_test.dart: T1 golden
+00:42 +687 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/t1_test.dart: T1 golden
+00:42 +688 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/t1_test.dart: T1 golden
+00:42 +689 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/t2_test.dart: T2 golden
+00:42 +690 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/t6_test.dart: T6 golden
+00:42 +691 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/t6_test.dart: T6 golden
+00:43 +692 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/interaction_test.dart: T1: folder bar + opens New session; computer switch; Cancel closes
+00:43 +693 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/session_flow_test.dart: ⋮ → Rename (Tauri texts): new title; empty goes back to the automatic one
+00:43 +694 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/interaction_test.dart: T1: Idle Show reveals idle sessions
+00:43 +695 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/session_flow_test.dart: ⋮ → Close session asks with the name first
+00:43 +696 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/interaction_test.dart: T2 screen opens the dialog by itself
+00:43 +697 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/session_flow_test.dart: ⋮ → Mute alerts turns into Unmute alerts
+00:43 +698 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/interaction_test.dart: T5: selecting a computer and the Meters / Sessions tabs
+00:43 +699 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/phone_b/session_flow_test.dart: a chip and a swipe switch to the session (route identity)
+00:44 +700 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/interaction_test.dart: T5: project grid columns, + New opens the dialog, Open another folder asks for a path
+00:44 +701 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T1 live sections across computers; Idle collapsed; where line; badge
+00:44 +702 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T1 live sections across computers; Idle collapsed; where line; badge
+00:45 +703 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/t6b_test.dart: T6b golden
+00:45 +704 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/t6b_test.dart: T6b golden
+00:45 +705 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/interaction_test.dart: router: rail and settings navigation between tablet screens
+00:45 +706 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chat/chat_components_test.dart: chat_p4: transcript + composer as on P4
+00:45 +707 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chat/chat_components_test.dart: chat_p4: transcript + composer as on P4
+00:45 +708 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chat/chat_components_test.dart: chat_p4: transcript + composer as on P4
+00:46 +709 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chat/chat_components_test.dart: chat_p4: transcript + composer as on P4
+00:46 +710 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T1 live Playdown closed on a computer is said, not shown as stale rows
+00:46 +711 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chat/chat_components_test.dart: chat_p4e: voice-on composer as on P4e
+00:46 +712 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chat/chat_components_test.dart: chat_p4e: voice-on composer as on P4e
+00:46 +713 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T2 live computers with link kind / offline; folders of the picked computer
+00:46 +714 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chat/chat_components_test.dart: chat_t3_panel: centred tablet transcript + composer
+00:46 +715 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T2 live Resume in <folder>: two rows, All shows the rest, "open" on an open row
+00:46 +716 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T2 live Resume in <folder>: two rows, All shows the rest, "open" on an open row
+00:46 +717 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T2 live Resume in <folder>: two rows, All shows the rest, "open" on an open row
+00:46 +718 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chat/chat_components_test.dart: chat_markdown: every markdown element (chat style)
+00:46 +719 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T2 live Start agent sends ui_open {ws} and opens the folder on the new session
+PDSYNC 1798157855976 view empty len=0 sends=0 ok=true atTop=false loading=false
+00:46 +720 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T2 live Start agent sends ui_open {ws} and opens the folder on the new session
+PDSYNC 1798157856143 store-read c9 held=0 lo=null n=null ms=0
+00:47 +721 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chat/chat_components_test.dart: chat list scrolls and taps
+00:47 +722 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/sheets_test.dart: chrome sheets
+00:47 +723 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/sheets_test.dart: chrome sheets
+00:47 +724 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/sheets_test.dart: chrome sheets
+00:47 +724 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T2 live resuming an open row opens it; another row sends ui_open {resume}
+PDSYNC 1798157856836 view empty len=0 sends=0 ok=true atTop=false loading=false
+PDSYNC 1798157856888 store-read c1 held=0 lo=null n=null ms=0
+00:47 +725 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/sheets_test.dart: chrome sheets
+00:48 +726 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/sheets_test.dart: chrome sheets
+00:48 +727 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/sheets_test.dart: chrome sheets
+00:48 +728 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/sheets_test.dart: chrome sheets
+00:48 +729 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T2 live view-only computer: no Start, no Another folder…, the D-5 note
+00:48 +730 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: T2 live "+" in a folder's tab list opens T2 on that folder
+00:48 +731 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: TabletShell mock mode: the design's folder tabs and badge 2
+00:48 +732 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: TabletShell homeBadge null hides the badge; an explicit value wins
+00:48 +733 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: TabletShell Hide bar / Split default to the layout state; callbacks override
+00:48 +734 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: TabletShell live: active folder marked; prefs untouched by the shell
+00:48 +735 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: helpers folder / session locations: mock ids use the old form, live the new one
+00:48 +736 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: helpers folder tab: count only when someone waits
+00:48 +737 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: helpers mock folder of a design tab
+00:48 +738 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: helpers agent icon for chats and agent terminals
+00:48 +739 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/screens/tablet_a/w2d_home_live_test.dart: helpers computer subtitle
+00:49 +740 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/files_test.dart: chrome files
+00:50 +741 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/files_test.dart: chrome files
+00:50 +742 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/files_test.dart: chrome files
+00:50 +743 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/tablet_test.dart: chrome tablet
+00:50 +744 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/tablet_test.dart: chrome tablet
+00:50 +745 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/tablet_test.dart: chrome tablet
+00:50 +746 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/tablet_test.dart: chrome tablet
+00:50 +747 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica2_test.dart: chrome replica P7b
+00:50 +748 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica2_test.dart: chrome replica P9
+00:51 +749 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:51 +749 ~8: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/live_fake_companion_test.dart: chat sync v2 against the fake companion
+  Skip: PD_FAKE_WS not set
+00:51 +749 ~9: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:51 +749 ~9: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/live_fake_companion_test.dart: old desktop (FAKE_OLD_DESKTOP=1): whole window, no paging, text fallback confirms a send
+  Skip: PD_FAKE_OLD_WS not set
+00:51 +749 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +749 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: open without a stored copy: attach v2 with an empty have, then the window
+PDSYNC 1798157861340 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861356 ui c1 turns=50 changed=50 n=230
+00:52 +750 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +750 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: open store persistence: reopening shows cached turns without the network
+PDSYNC 1798157861408 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861411 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157861430 store-read c1 held=50 lo=180 n=230 ms=0
+PDSYNC 1798157861433 ui c1 turns=0 changed=0 n=230
+00:52 +751 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +751 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: open reconnect resync: only the new turns come, no duplicates
+PDSYNC 1798157861457 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861459 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157861461 ui c1 turns=5 changed=5 n=235
+PDSYNC 1798157861463 page-ask c1 before=185 have=5 check
+00:52 +752 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +752 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: open row id keyed chat moves to the session id key when sid arrives
+PDSYNC 1798157861511 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861532 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157861536 ui c1 turns=1 changed=0 n=230
+00:52 +753 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +753 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: open after a desktop restart the new row finds its copy through the session id
+PDSYNC 1798157861569 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861572 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157861594 page-ask c1 before=180 have=0 load
+PDSYNC 1798157861598 page c1 before=180 from=130 turns=50 changed=50 load ms=0
+PDSYNC 1798157861619 store-read c2 held=0 lo=null n=null ms=0
+PDSYNC 1798157861621 ui c2 turns=50 changed=50 n=230
+PDSYNC 1798157861636 page-ask c2 before=180 have=50 check
+PDSYNC 1798157861638 page c2 before=180 from=130 turns=50 changed=50 check ms=0
+00:52 +754 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +754 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: merge the same event twice: no change, no emit
+PDSYNC 1798157861661 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861662 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157861664 ui c1 turns=50 changed=0 n=230
+PDSYNC 1798157861665 ui c1 turns=1 changed=0 n=230
+00:52 +755 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +755 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: merge a streaming update replaces only the turn that changed
+PDSYNC 1798157861691 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861693 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157861693 ui c1 turns=1 changed=1 n=230
+00:52 +756 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +756 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: merge window slides past 50: the whole window again only appends
+PDSYNC 1798157861724 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861726 ui c1 turns=50 changed=50 n=50
+PDSYNC 1798157861727 ui c1 turns=50 changed=1 n=51
+PDSYNC 1798157861730 ui c1 turns=50 changed=1 n=52
+PDSYNC 1798157861732 ui c1 turns=50 changed=1 n=53
+00:52 +757 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +757 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: merge rewind: n shrinks, turns at ix >= n go from the view and the store
+PDSYNC 1798157861765 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861765 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157861768 ui c1 turns=1 changed=0 n=200
+PDSYNC 1798157861776 ui c1 turns=1 changed=1 n=201
+00:52 +758 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +758 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: merge two phones: another phone's diff reply (suffix from its first missing turn) changes nothing here
+PDSYNC 1798157861799 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861801 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157861803 ui c1 turns=29 changed=0 n=230
+PDSYNC 1798157861806 ui c1 turns=31 changed=2 n=232
+00:52 +759 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +759 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: merge desktop restart (all hashes change): replaced by ix, no duplicates
+PDSYNC 1798157861830 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861831 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157861834 ui c1 turns=1 changed=1 n=230
+PDSYNC 1798157861835 ui c1 turns=50 changed=49 n=230
+00:52 +760 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +760 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: merge a gap below the window: the newest run shows, paging fills the gap
+PDSYNC 1798157861876 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861878 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157861926 store-read c1 held=50 lo=180 n=230 ms=0
+PDSYNC 1798157861932 ui c1 turns=50 changed=50 n=300
+PDSYNC 1798157861950 page-ask c1 before=250 have=30 load
+PDSYNC 1798157861951 page c1 before=250 from=200 turns=20 changed=20 load ms=0
+PDSYNC 1798157861952 page-ask c1 before=200 have=20 check
+00:52 +761 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +761 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: win a missing turn in win asks again at most once per 2 s; the view never shows a gap
+PDSYNC 1798157861972 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157861973 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157861974 ui c1 turns=1 changed=1 n=232
+PDSYNC 1798157861977 ui c1 turns=1 changed=1 n=232
+PDSYNC 1798157861979 ui c1 turns=1 changed=0 n=232
+PDSYNC 1798157861984 ui c1 turns=2 changed=1 n=232
+PDSYNC 1798157861986 ui c1 turns=1 changed=0 n=232
+00:52 +762 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +763 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +763 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: paging to the very top, with store hits and misses
+PDSYNC 1798157862056 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862060 ui c1 turns=50 changed=50 n=230
+00:52 +764 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:52 +764 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: paging to the very top, with store hits and misses
+PDSYNC 1798157862082 page-ask c1 before=180 have=0 load
+PDSYNC 1798157862083 page c1 before=180 from=130 turns=50 changed=50 load ms=0
+PDSYNC 1798157862098 page-ask c1 before=130 have=0 load
+PDSYNC 1798157862099 page c1 before=130 from=80 turns=50 changed=50 load ms=0
+PDSYNC 1798157862113 store-read c1 held=50 lo=180 n=230 ms=0
+PDSYNC 1798157862114 ui c1 turns=0 changed=0 n=230
+PDSYNC 1798157862123 page-ask c1 before=180 have=50 check
+PDSYNC 1798157862126 page c1 before=180 from=130 turns=0 changed=0 check ms=0
+PDSYNC 1798157862127 page-ask c1 before=130 have=50 check
+PDSYNC 1798157862127 page c1 before=130 from=80 turns=0 changed=0 check ms=0
+PDSYNC 1798157862129 page-ask c1 before=80 have=0 load
+PDSYNC 1798157862130 page c1 before=80 from=30 turns=50 changed=50 load ms=0
+PDSYNC 1798157862144 page-ask c1 before=30 have=0 load
+PDSYNC 1798157862146 page c1 before=30 from=0 turns=30 changed=30 load ms=0
+00:53 +765 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:53 +765 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: paging out-of-order: a live update while a page is on its way
+PDSYNC 1798157862178 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862180 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157862192 page-ask c1 before=180 have=0 load
+PDSYNC 1798157862193 ui c1 turns=1 changed=1 n=231
+PDSYNC 1798157862193 page c1 before=180 from=130 turns=50 changed=50 load ms=0
+00:53 +766 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/bars_test.dart: chrome bars
+00:53 +766 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: paging a page cut short (2 MB) continues from its `from`
+PDSYNC 1798157862223 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862228 ui c1 turns=50 changed=50 n=230
+00:53 +767 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3b
+00:53 +767 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: paging a page cut short (2 MB) continues from its `from`
+PDSYNC 1798157862246 page-ask c1 before=180 have=0 load
+PDSYNC 1798157862246 page c1 before=180 from=179 turns=1 changed=1 load ms=0
+PDSYNC 1798157862248 page-ask c1 before=179 have=0 load
+00:53 +768 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3b
+00:53 +768 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: paging a lost page is asked again after a timeout
+PDSYNC 1798157862283 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862284 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157862294 page-ask c1 before=180 have=0 load
+PDSYNC 1798157862294 page-ask c1 before=180 have=0 load
+PDSYNC 1798157862295 page-ask c1 before=180 have=0 load
+00:53 +769 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3b
+00:53 +769 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: paging an older companion (proto < 3): no ui_page, store only
+PDSYNC 1798157862302 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862304 ui c1 turns=50 changed=50 n=230
+00:53 +770 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3b
+00:53 +771 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3b
+00:53 +772 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3b
+00:53 +773 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3b
+00:53 +773 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: send appears at once, resolved in the same emission that adds its turn
+PDSYNC 1798157862357 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862358 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157862361 ui c1 turns=1 changed=1 n=231
+PDSYNC 1798157862362 send-confirmed c1 cid=cl-VSeqX7U32YalQFIdz8k ms=300
+00:53 +774 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: send appears at once, resolved in the same emission that adds its turn
+00:53 +775 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3e
+00:53 +775 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: send busy answer -> failed; retry resends with the same cid
+PDSYNC 1798157862389 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862390 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157862392 ui c1 turns=1 changed=1 n=231
+PDSYNC 1798157862392 send-confirmed c1 cid=cl-VSeqX7U32YalQFIdz8k ms=25000
+00:53 +776 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3e
+00:53 +776 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: send offline: waits, then goes on reconnect with the same cid (after the attach)
+PDSYNC 1798157862415 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862416 ui c1 turns=50 changed=50 n=230
+00:53 +777 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3e
+00:53 +777 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: send in flight when the link drops: sent again on reconnect with the same cid
+PDSYNC 1798157862456 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862457 ui c1 turns=50 changed=50 n=230
+00:53 +778 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3e
+00:53 +778 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: send 20 s without the turn or an answer: failed (timeout)
+PDSYNC 1798157862474 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862475 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157862477 ui c1 turns=1 changed=1 n=231
+PDSYNC 1798157862477 send-confirmed c1 cid=cl-VSeqX7U32YalQFIdz8k ms=20000
+00:53 +779 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3e
+00:53 +780 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3e
+00:53 +781 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/components/chrome/replica3_test.dart: chrome replica T3e
+00:53 +782 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: send 20 s without the turn or an answer: failed (timeout)
+00:53 +783 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: addresses target urls: per-run token, paired key, IPv6, https, short form
+00:53 +784 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: send view-only device: nothing is sent
+PDSYNC 1798157862496 store-read c1 held=0 lo=null n=null ms=0
+00:53 +785 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: connects, reads hello, sessions and workspaces, events by name
+00:53 +786 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: old desktop (v1) whole window replaces, paging off, first new user turn with the text resolves a send
+PDSYNC 1798157862520 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862523 ui c1 turns=40 changed=40 n=230
+00:53 +787 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: old desktop (v1) whole window replaces, paging off, first new user turn with the text resolves a send
+PDSYNC 1798157862526 ui c1 turns=1 changed=1 n=230
+PDSYNC 1798157862526 ui c1 turns=1 changed=0 n=230
+PDSYNC 1798157862527 ui c1 turns=40 changed=2 n=232
+PDSYNC 1798157862528 ui c1 turns=40 changed=1 n=233
+PDSYNC 1798157862528 send-confirmed c1 cid=cl-VSeqX7U32YalQFIdz8k ms=0
+00:53 +788 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: old desktop (v1) whole window replaces, paging off, first new user turn with the text resolves a send
+00:53 +789 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: pings every 15 s; a link silent for 40 s is dropped and reopened
+00:53 +790 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: hub one engine per chat, kept a while after the last screen left
+00:53 +791 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: hub one engine per chat, kept a while after the last screen left
+00:53 +792 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: hub one engine per chat, kept a while after the last screen left
+00:53 +793 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: rpc: result, error, timeout, and failed when the link drops
+00:53 +793 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a page older than a rewind does not bring the removed turns back
+PDSYNC 1798157862545 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862546 ui c1 turns=50 changed=50 n=230
+00:53 +794 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a page older than a rewind does not bring the removed turns back
+00:53 +795 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a page older than a rewind does not bring the removed turns back
+PDSYNC 1798157862556 page-ask c1 before=180 have=0 load
+PDSYNC 1798157862557 ui c1 turns=50 changed=50 n=150
+PDSYNC 1798157862557 page c1 before=180 from=130 turns=50 changed=0 load ms=0
+00:53 +796 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a page older than a rewind does not bring the removed turns back
+00:53 +797 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a page older than a rewind does not bring the removed turns back
+00:53 +798 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a page older than a rewind does not bring the removed turns back
+00:53 +799 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a page older than a rewind does not bring the removed turns back
+00:53 +800 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a page older than a rewind does not bring the removed turns back
+00:53 +801 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: several addresses (PAIR-4) every address dead: down, the error names them, backoff retries all
+00:53 +802 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a rewind below the window while no phone watched: stored turns are corrected on scroll
+00:53 +803 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a rewind below the window while no phone watched: stored turns are corrected on scroll
+PDSYNC 1798157862575 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862576 ui c1 turns=50 changed=50 n=230
+00:53 +804 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a rewind below the window while no phone watched: stored turns are corrected on scroll
+PDSYNC 1798157862581 page-ask c1 before=180 have=0 load
+00:53 +805 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a rewind below the window while no phone watched: stored turns are corrected on scroll
+PDSYNC 1798157862582 page c1 before=180 from=130 turns=50 changed=50 load ms=0
+00:53 +806 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a rewind below the window while no phone watched: stored turns are corrected on scroll
+00:53 +807 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a rewind below the window while no phone watched: stored turns are corrected on scroll
+PDSYNC 1798157862586 store-read c1 held=50 lo=180 n=230 ms=0
+PDSYNC 1798157862587 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157862592 page-ask c1 before=180 have=50 check
+00:53 +808 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a rewind below the window while no phone watched: stored turns are corrected on scroll
+PDSYNC 1798157862593 page c1 before=180 from=130 turns=30 changed=30 check ms=0
+00:53 +809 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a rewind below the window while no phone watched: stored turns are corrected on scroll
+00:53 +810 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a rewind below the window while no phone watched: stored turns are corrected on scroll
+00:53 +811 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a rewind below the window while no phone watched: stored turns are corrected on scroll
+00:53 +812 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: kept connected in the background (LinkHub.paused keep) a kept computer that drops in the background reconnects there
+00:53 +813 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes scrolling past the store while a check is on its way: the page is asked right after it
+PDSYNC 1798157862620 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862622 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157862627 page-ask c1 before=180 have=0 load
+PDSYNC 1798157862628 page c1 before=180 from=130 turns=50 changed=50 load ms=0
+PDSYNC 1798157862634 store-read c1 held=50 lo=180 n=230 ms=0
+PDSYNC 1798157862635 ui c1 turns=0 changed=0 n=230
+PDSYNC 1798157862644 page-ask c1 before=180 have=50 check
+PDSYNC 1798157862645 page c1 before=180 from=130 turns=0 changed=0 check ms=0
+PDSYNC 1798157862645 page-ask c1 before=130 have=0 load
+PDSYNC 1798157862646 page c1 before=130 from=80 turns=50 changed=50 load ms=0
+00:53 +814 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in dead address then the live one: connected on the second, hello read
+00:53 +814 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a reconnect drops a check on its way and checks again after the attach
+PDSYNC 1798157862661 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862662 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157862666 page-ask c1 before=180 have=0 load
+PDSYNC 1798157862666 page c1 before=180 from=130 turns=50 changed=50 load ms=0
+PDSYNC 1798157862671 store-read c1 held=50 lo=180 n=230 ms=0
+PDSYNC 1798157862672 ui c1 turns=0 changed=0 n=230
+PDSYNC 1798157862680 page-ask c1 before=180 have=50 check
+PDSYNC 1798157862680 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157862680 page-ask c1 before=180 have=50 check
+PDSYNC 1798157862681 page c1 before=180 from=130 turns=50 changed=50 check ms=0
+00:53 +815 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a reconnect drops a check on its way and checks again after the attach
+00:53 +816 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in removed device: 401, /auth confirms, refused
+00:53 +816 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: review fixes a check asks only for the shown turns below the confirmed window
+PDSYNC 1798157862695 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862696 ui c1 turns=50 changed=50 n=230
+PDSYNC 1798157862696 ui c1 turns=1 changed=1 n=231
+PDSYNC 1798157862696 ui c1 turns=1 changed=1 n=232
+PDSYNC 1798157862697 ui c1 turns=1 changed=1 n=233
+PDSYNC 1798157862697 ui c1 turns=1 changed=1 n=234
+PDSYNC 1798157862698 ui c1 turns=1 changed=1 n=235
+PDSYNC 1798157862698 ui c1 turns=1 changed=1 n=236
+PDSYNC 1798157862698 ui c1 turns=1 changed=1 n=237
+PDSYNC 1798157862699 ui c1 turns=1 changed=1 n=238
+PDSYNC 1798157862699 ui c1 turns=1 changed=1 n=239
+PDSYNC 1798157862699 ui c1 turns=1 changed=1 n=240
+PDSYNC 1798157862700 ui c1 turns=0 changed=0 n=240
+PDSYNC 1798157862700 page-ask c1 before=190 have=10 check
+PDSYNC 1798157862700 page c1 before=190 from=180 turns=0 changed=0 check ms=0
+00:53 +817 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in removed device: 401, /auth confirms, refused
+00:53 +817 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: wave 3: actions, slash commands, steps, pictures allow / deny send the CHAT-1 shapes; the reason is cut to 2000
+PDSYNC 1798157862711 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862711 ui c1 turns=4 changed=4 n=4
+00:53 +818 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in removed device: 401, /auth confirms, refused
+00:53 +818 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: wave 3: actions, slash commands, steps, pictures a device that may only look sends no action
+PDSYNC 1798157862713 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862713 ui c1 turns=4 changed=4 n=4
+00:53 +819 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in removed device: 401, /auth confirms, refused
+00:53 +819 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: wave 3: actions, slash commands, steps, pictures effort / model / mode / interrupt ops
+PDSYNC 1798157862715 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862715 ui c1 turns=4 changed=4 n=4
+00:53 +820 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in removed device: 401, /auth confirms, refused
+00:53 +820 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: wave 3: actions, slash commands, steps, pictures cmds are parsed into commands and kept when a later event has none
+PDSYNC 1798157862717 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862717 ui c1 turns=4 changed=4 n=4
+PDSYNC 1798157862718 ui c1 turns=0 changed=0 n=4
+PDSYNC 1798157862718 ui c1 turns=0 changed=0 n=4
+00:53 +821 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in removed device: 401, /auth confirms, refused
+00:53 +821 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: wave 3: actions, slash commands, steps, pictures ui_steps: one request, the answer is kept; lost answers are asked again every 4 s, 3 tries
+PDSYNC 1798157862719 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862720 ui c1 turns=4 changed=4 n=4
+00:53 +822 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in removed device: 401, /auth confirms, refused
+00:53 +822 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: wave 3: actions, slash commands, steps, pictures ui_steps for another chat or agent is ignored; a reconnect lets asks go again
+PDSYNC 1798157862723 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862723 ui c1 turns=4 changed=4 n=4
+00:53 +823 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in removed device: 401, /auth confirms, refused
+00:53 +823 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: wave 3: actions, slash commands, steps, pictures ui_pic: the answer resolves; another type is refused
+PDSYNC 1798157862728 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862728 ui c1 turns=4 changed=4 n=4
+00:53 +824 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in removed device: 401, /auth confirms, refused
+00:53 +824 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/chat_sync_test.dart: wave 3: actions, slash commands, steps, pictures ui_pic: asked again after 5 s, given up after 10 s; offline fails at once
+PDSYNC 1798157862735 store-read c1 held=0 lo=null n=null ms=0
+PDSYNC 1798157862736 ui c1 turns=4 changed=4 n=4
+00:53 +825 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in removed device: 401, /auth confirms, refused
+00:53 +826 ~10: /Volumes/Projects/PLAYDOWN/playdown-mobile/test/data/link_test.dart: dart:io socket against a local companion stand-in a per-run token refused is never "removed"
+00:53 +827 ~10: All tests passed!
+exit=0

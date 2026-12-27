@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- bg colour from design/mockup.html: window colour before Flutter draws. -->
+    <color name="pd_bg">#0D1117</color>
+</resources>
