@@ -39,6 +39,10 @@ class FakePage implements BrowserPage {
 }
 
 class FakePlatform implements BrowserPlatform {
+  @override
+  Future<void> guard(int id, void Function() onGone) async {}
+  @override
+  void unguard(int id) {}
   bool takes = true;
   int proxies = 0;
   int cleared = 0;
@@ -167,6 +171,39 @@ void main() {
     b.closeAll();
     expect(pages.every((p) => p.gone), isTrue);
     expect(c.read(browserProvider).tabs.single.blank, isTrue);
+  });
+
+  test('the system ended the pages: the one in front loads again, others when picked, no endless loop', () async {
+    final c = container();
+    BrowserState s() => c.read(browserProvider);
+    final b = c.read(browserProvider.notifier);
+    await b.open('m1', url: Uri.parse('https://a.corp/'));
+    b.newTab(Uri.parse('https://b.corp/'));
+    final all = [...pages];
+    for (final p in all) {
+      p.host.onGone();
+    }
+    expect(all.every((p) => p.gone), isTrue);
+    expect([for (final p in pages.skip(2)) p.loads.single], ['https://b.corp/']);
+    b.select(s().tabs.first.id);
+    expect(pages.last.loads, ['https://a.corp/']);
+    expect(pages.length, 4);
+    // It takes the process down each time.
+    b.select(s().tabs.last.id);
+    pages[2].host.onGone();
+    expect(pages.length, 4);
+    expect(s().tab!.problem, isNotNull);
+    b.reload();
+    expect(pages.length, 5, reason: 'the person may try');
+    // Nobody looks: it waits for that.
+    b.select(s().tabs.first.id);
+    b.rest();
+    pages[3].host.onGone();
+    expect(pages.length, 5);
+    await b.wake();
+    expect(pages.last.loads, ['https://a.corp/']);
+    b.closeAll();
+    b.rest();
   });
 
   test("the proxy's password goes to the proxy only; a site's question to the person", () async {

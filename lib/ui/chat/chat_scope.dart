@@ -57,6 +57,14 @@ class ChatUiState extends ChangeNotifier {
   /// The full picture [n] of turn [k] ([ChatSync.loadPicture]).
   Future<Uint8List> Function(String k, int n)? onLoadPicture;
 
+  /// Bring the rows left out of turn [ix] ([ChatSync.loadWhole]). False: it
+  /// did not work.
+  Future<bool> Function(int ix)? onLoadWhole;
+
+  /// All of a reply whose message is copied, by its `copyKey`: [text] is what
+  /// is here of it. Null: the rest could not be loaded.
+  Future<String?> Function(String copyKey, String text)? onWholeReply;
+
   /// A link tapped in a message.
   void Function(String url)? onOpenLink;
 

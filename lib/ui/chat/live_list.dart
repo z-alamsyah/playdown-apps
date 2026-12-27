@@ -488,14 +488,17 @@ class _LiveChatListState extends State<LiveChatList> {
 
   static int _pieces(SyncTurn t) {
     final rows = t.json['rows'];
-    if (rows is! List || rows.length <= LiveChatList.pieceRows || t.json['div'] is String) return 1;
-    return (rows.length / LiveChatList.pieceRows).ceil();
+    // Rows left out of a very long turn have their (empty) pieces too, so
+    // nothing moves to another piece when they come.
+    final n = rows is List ? t.cut + rows.length : 0;
+    if (n <= LiveChatList.pieceRows || t.json['div'] is String) return 1;
+    return (n / LiveChatList.pieceRows).ceil();
   }
 
   List<ChatBlock> _blocksOf(SyncTurn t, int piece) {
     final id = t.ix * _span + piece;
     final c = _blocks.remove(id);
-    if (c != null && (c.turn.h == t.h || _samePiece(c.turn, t, piece))) {
+    if (c != null && ((c.turn.h == t.h && c.turn.cut == t.cut) || _samePiece(c.turn, t, piece))) {
       c.turn = t;
       _blocks[id] = c; // most recent last
       return c.blocks;
@@ -522,9 +525,11 @@ class _LiveChatListState extends State<LiveChatList> {
     if (piece >= _pieces(a) - 1 || piece >= _pieces(b) - 1) return false;
     final was = a.json['rows'] as List, now = b.json['rows'] as List;
     for (var i = piece * LiveChatList.pieceRows; i < (piece + 1) * LiveChatList.pieceRows; i++) {
-      if (!identical(was[i], now[i])) return false;
+      final x = i < a.cut ? null : was[i - a.cut], y = i < b.cut ? null : now[i - b.cut];
+      if (!identical(x, y)) return false;
     }
     if (piece > 0) return true;
+    if (a.cut != b.cut) return false;
     // Your message is on the first piece.
     for (final k in const ['k', 'u', 'c', 'fl', 'i', 'ims', 'ts']) {
       final x = a.json[k], y = b.json[k];

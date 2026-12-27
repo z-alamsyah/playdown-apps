@@ -19,10 +19,16 @@ import 'search_models.dart';
 import 'search_source.dart';
 
 class FilesRepoSearchSource extends SearchSource {
-  FilesRepoSearchSource(this.repoOf, {this.copied});
+  FilesRepoSearchSource(this.repoOf, {this.copied, this.searchCopy});
 
   /// The files of [root] in its offline copy; null = there is none.
   final Future<List<String>?> Function(String computer, String root)? copied;
+
+  /// Searches the offline copy of [root]; null = there is none.
+  final Future<List<SearchHit>?> Function(String computer, String root, String query)? searchCopy;
+
+  static bool _away(Object e) =>
+      e is FilesError && (e.kind == FilesErrorKind.offline || e.kind == FilesErrorKind.timeout);
 
   /// The files data of a computer (`filesRepoProvider(computer)`).
   final FilesRepo Function(String computer) repoOf;
@@ -39,7 +45,7 @@ class FilesRepoSearchSource extends SearchSource {
         truncated: t.truncated,
       );
     } catch (e) {
-      if (e is FilesError && (e.kind == FilesErrorKind.offline || e.kind == FilesErrorKind.timeout)) {
+      if (_away(e)) {
         final kept = await copied?.call(computer, root);
         if (kept != null) {
           return FileIndex(root: root, files: [for (final p in kept) IndexedFile(path: p, rel: searchRelative(root, p))]);
@@ -57,6 +63,10 @@ class FilesRepoSearchSource extends SearchSource {
       final hits = await repoOf(computer).search(root, q);
       return [for (final h in hits) SearchHit(path: h.path, line: h.line, text: h.text)];
     } catch (e) {
+      if (_away(e)) {
+        final kept = await searchCopy?.call(computer, root, q);
+        if (kept != null) return kept;
+      }
       _fail(e);
     }
   }

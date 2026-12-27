@@ -555,7 +555,10 @@ enum PdIosPolicy {
       "read": .nothing,
       "drop": .emptyList,
     ],
-    browserChannel: [:],
+    browserChannel: [
+      // The plugin tells itself when a page's process ended (page.dart).
+      "guard": .bool(false),
+    ],
     filesChannel: [:],
     housekeepingChannel: [:],
   ]

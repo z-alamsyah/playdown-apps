@@ -35,6 +35,7 @@ abstract final class SearchTexts {
 
   /// Status lines (Tauri).
   static const searching = 'Searching…';
+  static String searchingFolders(int done, int of) => 'Searching… $done of $of folders';
   static const noResults = 'No results';
   static const noFilesMatch = 'No files match';
   static const loadingFiles = 'Loading files…';

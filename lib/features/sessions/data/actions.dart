@@ -129,10 +129,10 @@ class SessionActions {
     return expectNew(computer, ws, () => _send(link, {'op': 'ui_open', 'ws': ?ws, if (title != null && title.trim().isNotEmpty) 'title': title.trim()}));
   }
 
-  /// A new plain terminal in window [ws].
-  Future<SessionKey?> newTerminal(String computer, String ws) {
+  /// A new terminal in window [ws]; [agent] = with the agent started in it.
+  Future<SessionKey?> newTerminal(String computer, String ws, {bool agent = false}) {
     final link = _writable(computer);
-    return expectNew(computer, ws, () => _send(link, {'op': 'open', 'ws': ws, 'agent': false}));
+    return expectNew(computer, ws, () => _send(link, {'op': 'open', 'ws': ws, 'agent': agent}));
   }
 
   /// Resumes a past session: the open row when it is open already (`rid`),

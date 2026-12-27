@@ -8,6 +8,9 @@
 // loads again when it is picked. Once no page is left, the proxy stops after
 // [BrowserController.idleAfter], so nothing is kept busy.
 //
+// The system may also end the process that draws the pages: the tab in front
+// loads again by itself, the others when they are picked.
+//
 // No page is opened before the WebView took the proxy: a page that cannot go
 // through the computer is not opened at all.
 
@@ -167,6 +170,9 @@ class BrowserController extends Notifier<BrowserState> {
   static const mostTabs = 30;
   static const idleAfter = Duration(minutes: 10);
 
+  /// A page lost again this soon after it was loaded by itself is left alone.
+  static const lostAgain = Duration(seconds: 30);
+
   LocalProxy? _proxy;
 
   /// The pages loaded, the one shown last at the end.
@@ -174,6 +180,12 @@ class BrowserController extends Notifier<BrowserState> {
   Timer? _idle;
   int _ids = 0;
   int _gen = 0;
+
+  /// Nobody looks: nothing loads by itself.
+  bool _resting = false;
+
+  /// When a lost page was loaded by itself, by tab.
+  final Map<int, DateTime> _reloaded = {};
 
   /// Set by the screen while it is shown.
   BrowserPrompts? prompts;
@@ -192,6 +204,7 @@ class BrowserController extends Notifier<BrowserState> {
   /// else a new one.
   Future<void> open(String computer, {Uri? url}) async {
     _idle?.cancel();
+    _resting = false;
     if (state.computer != computer) {
       _dropPages();
       await _proxy?.stop();
@@ -208,6 +221,7 @@ class BrowserController extends Notifier<BrowserState> {
   /// The screen is gone, or the app is in the background.
   void rest() {
     if (!ref.mounted) return;
+    _resting = true;
     _idle?.cancel();
     _idle = Timer(idleAfter, () {
       if (_pages.isNotEmpty) return;
@@ -219,6 +233,7 @@ class BrowserController extends Notifier<BrowserState> {
   /// Back in front.
   Future<void> wake() async {
     _idle?.cancel();
+    _resting = false;
     if (state.phase != BrowserPhase.closed) await _start();
   }
 
@@ -318,6 +333,7 @@ class BrowserController extends Notifier<BrowserState> {
     final i = state.tabs.indexWhere((t) => t.id == id);
     if (i < 0) return;
     _pages.remove(id)?.dispose();
+    _reloaded.remove(id);
     var tabs = [...state.tabs]..removeAt(i);
     // There is always a tab to type in.
     if (tabs.isEmpty) tabs = [BrowserTab(id: ++_ids)];
@@ -414,6 +430,21 @@ class BrowserController extends Notifier<BrowserState> {
       any = true;
     }
     return any;
+  }
+
+  /// The page of tab [id] is lost.
+  void _lost(int id) {
+    if (!ref.mounted) return;
+    _pages.remove(id)?.dispose();
+    _change(id, (t) => t.copyWith(progress: 100, back: false, forward: false));
+    if (id != state.active || _resting) return;
+    final now = DateTime.now(), last = _reloaded[id];
+    if (last != null && now.difference(last) < lostAgain) {
+      _change(id, (t) => t.copyWith(problem: () => PageProblem(t.url, null, 'The page stopped')));
+      return;
+    }
+    _reloaded[id] = now;
+    _show();
   }
 
   void _dropPages() {
@@ -543,6 +574,9 @@ class _Host implements PageHost {
       return t.copyWith(url: at, progress: 100, problem: () => PageProblem(at, proxy?.failureFor(host), message));
     });
   }
+
+  @override
+  void onGone() => c._lost(id);
 
   @override
   void onHistory({required bool back, required bool forward}) =>

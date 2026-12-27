@@ -56,7 +56,7 @@ object PdEngine {
         val ch = PdAlertsChannel(ctx, e.dartExecutor.binaryMessenger)
         // REL-1: the Tauri app's files in the data folder (W7-A).
         val migration = TauriMigrationChannel(ctx, e.dartExecutor.binaryMessenger)
-        val browser = PdBrowserChannel(ctx, e.dartExecutor.binaryMessenger)
+        val browser = PdBrowserChannel(ctx, e)
         val files = PdFilesChannel(ctx, e.dartExecutor.binaryMessenger)
         val housekeeping = PdHousekeepingChannel(ctx, e.dartExecutor.binaryMessenger)
         e.addEngineLifecycleListener(object : FlutterEngine.EngineLifecycleListener {

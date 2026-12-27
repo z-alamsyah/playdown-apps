@@ -37,6 +37,10 @@ import 'w2d_support.dart';
 
 class _Platform implements BrowserPlatform {
   @override
+  Future<void> guard(int id, void Function() onGone) async {}
+  @override
+  void unguard(int id) {}
+  @override
   Future<bool> setProxy({required int port, required String user, required String password}) async => true;
   @override
   Future<bool> clearData() async => true;

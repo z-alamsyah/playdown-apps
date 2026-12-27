@@ -97,7 +97,7 @@ void main() {
     await until(() => sync.view.seen, what: 'attach reply');
     await Future<void>.delayed(const Duration(milliseconds: 500));
     expect(isRun(sync.view, sync.view.lowestIx!, sync.view.highestIx!), isTrue);
-    expect(emits, lessThanOrEqualTo(3)); // loaded, seen (+ meta)
+    expect(emits, lessThanOrEqualTo(6)); // loaded in three steps, seen (+ meta)
     await sub.cancel();
     await sync.close();
     await store.close();

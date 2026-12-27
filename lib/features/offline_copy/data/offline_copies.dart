@@ -3,7 +3,8 @@
 // what differs is fetched. One project at a time, a few files together.
 //
 // Looked at again when the computer comes back, and a little after its files
-// changed. What was fetched before a break stays; the rest follows.
+// changed. What was fetched before a break stays; the rest follows. A big file
+// goes on where it stopped, also after the app was closed.
 //
 // The person chose it with the size in view, so it uses any connection,
 // mobile data too (user decision 2026-12-27).
@@ -129,6 +130,7 @@ class CopyTimes {
     this.apart = const Duration(seconds: 15),
     this.pause = const Duration(seconds: 2),
     this.again = const Duration(minutes: 1),
+    this.part = 4 * mb,
   });
 
   /// After the app started: its first screens go first.
@@ -145,6 +147,9 @@ class CopyTimes {
 
   /// After a break with the computer still there.
   final Duration again;
+
+  /// A file from this size on is kept in part, noted after every so many bytes.
+  final int part;
 }
 
 /// Tests shorten them.
@@ -173,6 +178,9 @@ class _Job {
   /// Something changed since the round under way began.
   bool again = false;
   bool removed = false;
+
+  /// The person does not want it any more; else only the app goes.
+  bool dropped = false;
 }
 
 class _Stopped implements Exception {
@@ -270,6 +278,7 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
   Future<void> remove(FilesRoot project) async {
     final job = _jobs.remove(project);
     if (job == null) return;
+    job.dropped = true;
     _end(job);
     state = {...state}..remove(project);
     await _store?.remove(job.id);
@@ -405,13 +414,24 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
       ];
       if (gone.isNotEmpty) await store.change(job.id, gone: gone);
       var skipped = list.skipped;
+      // Of the version that is there now; others are of no use.
+      final parts = {for (final p in await store.partsOf(job.id)) p.rel: p};
+      for (final f in get) {
+        final p = parts[f.rel];
+        if (p != null && p.size == f.size && p.changed == f.changed) parts.remove(f.rel);
+      }
+      for (final p in parts.values) {
+        await store.dropPart(job.id, p.rel);
+      }
+      if (parts.isNotEmpty) await store.tidy(job.id);
       if (get.isNotEmpty) {
         final bytes = get.fold(0, (n, f) => n + f.size);
+        final here = (await store.partsOf(job.id)).fold(0, (n, p) => n + p.done);
         final free = await ref.read(copyDeviceProvider).free();
         check();
-        if (free != null && bytes + reserve > free) {
+        if (free != null && bytes - here + reserve > free) {
           await _count(job, store);
-          _set(job, (s) => s.copyWith(phase: CopyPhase.noSpace, need: bytes + reserve - free, left: get.length));
+          _set(job, (s) => s.copyWith(phase: CopyPhase.noSpace, need: bytes - here + reserve - free, left: get.length));
           return null;
         }
         final before = state[job.project];
@@ -549,13 +569,37 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
     void Function(int bytes) came,
   ) async {
     check();
-    final n = await store.newFile(job.id);
+    final step = _times.part, big = f.size >= step;
+    CopyPart? had;
+    if (big) {
+      for (final p in await store.partsOf(job.id)) {
+        if (p.rel == f.rel) had = p;
+      }
+    }
+    final n = had?.file ?? await store.newFile(job.id);
     final file = store.fileOf(job.id, n);
-    final out = await file.open(mode: FileMode.write);
-    var got = 0, empty = 0;
+    // Appending leaves what is there.
+    final out = await file.open(mode: FileMode.append);
+    var got = 0, noted = 0, empty = 0;
     String? tag;
-    var whole = false;
+    var whole = false, keep = big;
+    Future<void> note() async {
+      final version = tag;
+      if (version == null) return;
+      await out.flush();
+      await store.setPart(job.id, CopyPart(rel: f.rel, size: f.size, changed: f.changed, file: n, tag: version, done: got));
+      noted = got;
+    }
+
     try {
+      if (had != null && await out.length() >= had.done) {
+        got = noted = had.done;
+        tag = had.tag;
+        came(got);
+      }
+      // What came after the last note may not be whole.
+      await out.truncate(got);
+      await out.setPosition(got);
       while (true) {
         final before = got;
         Object why = const SocketException('short');
@@ -564,7 +608,8 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
           check();
           if (part.from != got) {
             came(-got);
-            got = 0;
+            got = noted = 0;
+            if (big) await store.dropPart(job.id, f.rel);
             await out.setPosition(0);
             await out.truncate(0);
           }
@@ -576,6 +621,7 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
             await out.writeFrom(b);
             got += b.length;
             came(b.length);
+            if (big && got - noted >= step) await note();
           }
 
           try {
@@ -597,10 +643,12 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
         } on DownloadRefused catch (e) {
           if (e.why == DownloadRefusal.gone || e.why == DownloadRefusal.notFile) {
             came(-got);
+            keep = false;
             return null;
           }
           rethrow;
         } on FileSystemException {
+          keep = false; // no room, most likely
           rethrow;
         } on _Stopped {
           rethrow;
@@ -617,8 +665,15 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
         check();
       }
     } finally {
+      if (!whole && keep && !job.dropped && got > 0) {
+        try {
+          if (got > noted) await note();
+        } catch (_) {} // then from the note before
+      } else if (!whole) {
+        if (big) await store.dropPart(job.id, f.rel).catchError((Object _) {});
+        await file.delete().catchError((Object _) => file);
+      }
       await out.close();
-      if (!whole) await file.delete().catchError((Object _) => file);
     }
   }
 

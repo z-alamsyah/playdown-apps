@@ -48,6 +48,7 @@ import 'composer.dart';
 import 'composer_slot.dart';
 import 'live_format.dart';
 import 'live_list.dart';
+import 'turns.dart' show replyText;
 import 'markdown.dart';
 import 'messages.dart';
 import 'pending_cards.dart';
@@ -88,6 +89,8 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
   ChatUiState _newUi() => ChatUiState()
     ..onLoadSteps = _loadSteps
     ..onLoadPicture = ((k, n) => _sync.loadPicture(k, n))
+    ..onLoadWhole = ((ix) => _sync.loadWhole(ix))
+    ..onWholeReply = _wholeReply
     ..onOpenLink = _openLink
     ..isOnline = (() => _sync.link.online)
     ..onPress = _menu;
@@ -132,6 +135,21 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
 
   void _loadSteps(String tool, String agent, {int? tc, bool again = false}) =>
       _sync.loadSteps(tool, agent, tc: tc, again: again);
+
+  SyncTurn? _turn(int ix) {
+    final turns = _sync.view.turns;
+    final at = turns.isEmpty ? -1 : ix - turns.first.ix;
+    return at < 0 || at >= turns.length ? null : turns[at];
+  }
+
+  /// Copying a reply that is here only in part brings the rest first.
+  Future<String?> _wholeReply(String copyKey, String text) async {
+    final ix = copyKey.endsWith(':r') ? int.tryParse(copyKey.substring(0, copyKey.length - 2)) : null;
+    if (ix == null || (_turn(ix)?.cut ?? 0) == 0) return text;
+    if (!await _sync.loadWhole(ix)) return null;
+    final t = _turn(ix);
+    return t == null ? null : replyText(t.json);
+  }
 
   /// A link or a path tapped in a message: Playdown's browser, or Files.
   void _openLink(String link) =>
@@ -220,6 +238,14 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
     for (var i = turns.length - 1; i >= 0; i--) {
       final rows = turns[i].json['rows'];
       if (rows is List && _hasTool(rows, id)) return _list.revealTurn(turns[i].ix);
+    }
+    // It may be in a part that was left out.
+    for (final t in turns.reversed.where((t) => t.cut > 0)) {
+      if (!await _sync.loadWhole(t.ix) || !mounted) return false;
+      final rows = _turn(t.ix)?.json['rows'];
+      if (rows is! List || !_hasTool(rows, id)) continue;
+      await WidgetsBinding.instance.endOfFrame;
+      return _list.revealTurn(t.ix);
     }
     return false;
   }

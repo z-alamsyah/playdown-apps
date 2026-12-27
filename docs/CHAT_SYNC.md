@@ -1,7 +1,7 @@
 # Chat sync v2: local cache, paging, instant send
 
 Goal: opening a session is instant (from the phone's own store), new turns are appended,
-older turns load 50 at a time while scrolling up, and a sent message appears at once.
+older turns load as you scroll up (20 at a time, see "In parts"), and a sent message appears at once.
 No blinking, no duplicates, no lost turns. Old clients (Tauri app, page.html) keep working:
 every change below is additive.
 
@@ -105,3 +105,16 @@ that chat (same fan-out as `ui`). Turns in `have` with the same hash are left ou
   merge replaces only what changed (no blink).
 - `ui_page` / `ui_ack` are not replayed if a companion lags: re-ask a page after a timeout
   (e.g. 8 s); sends rely on the 20 s timeout.
+
+## In parts (companion proto 10)
+
+Made by the companion (`src/shape.rs`) from what the desktop already sends; the desktop is
+unchanged. The wire format is in the companion's README, "From proto 10 on". In the app:
+
+- Opening shows 10 turns, then 20 and 20 more come by themselves; scrolling up loads 20 at a
+  time. From the phone's own store it is the same 10, 20, 20.
+- A turn over 64 KB comes with its last rows only (`SyncTurn.cut` = rows left out). "Show N
+  earlier steps" and copying the reply load all of it (`ChatSync.loadWhole`).
+- While Claude writes, only what changed comes (`steps.dart`), on top of the version held
+  here. A change that does not fit is dropped and the turn asked for again.
+- With an older companion everything works as before: 50 turns at once, whole turns.

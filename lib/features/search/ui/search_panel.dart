@@ -27,6 +27,8 @@ class LiveSearchPanel extends StatefulWidget {
     required this.onOpen,
     this.initialMode = SearchPanelMode.contents,
     this.initialQuery,
+    this.controller,
+    this.onMode,
     this.autofocus = true,
     this.timer,
   });
@@ -43,6 +45,11 @@ class LiveSearchPanel extends StatefulWidget {
   /// The text the field opens with (the phone search page's text after a
   /// phone → tablet switch, W4-DEV-12).
   final String? initialQuery;
+
+  /// The field's text when the caller keeps it (instead of [initialQuery]),
+  /// and told when the switch is tapped.
+  final TextEditingController? controller;
+  final ValueChanged<SearchPanelMode>? onMode;
   final bool autofocus;
 
   /// Debounce timer (tests).
@@ -80,7 +87,10 @@ class _LiveSearchPanelState extends State<LiveSearchPanel> {
           margin: const EdgeInsets.fromLTRB(PdSpace.s10, 0, PdSpace.s10, PdSpace.s8),
           segments: const [PdSegment(SearchTexts.findFile), PdSegment(SearchTexts.modeInFiles)],
           selected: _mode.index,
-          onChanged: (i) => setState(() => _mode = SearchPanelMode.values[i]),
+          onChanged: (i) {
+            setState(() => _mode = SearchPanelMode.values[i]);
+            widget.onMode?.call(_mode);
+          },
         ),
         Expanded(
           child: SearchView(
@@ -92,7 +102,7 @@ class _LiveSearchPanelState extends State<LiveSearchPanel> {
             onOpen: widget.onOpen,
             compact: true,
             autofocus: widget.autofocus,
-            controller: _text,
+            controller: widget.controller ?? _text,
             timer: widget.timer,
           ),
         ),

@@ -5,10 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/router.dart';
+import 'package:playdown_mobile/data/link/link.dart' show LinkState;
 import 'package:playdown_mobile/features/browser/ui/browser_screen.dart';
 import 'package:playdown_mobile/features/files/ui/files_panel_live.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
-import 'package:playdown_mobile/features/search/search.dart' show LiveSearchPanel;
+import 'package:playdown_mobile/features/search/search.dart';
 import 'package:playdown_mobile/features/sessions/data/sessions.dart';
 import 'package:playdown_mobile/features/sessions/ui/tablet/desk.dart';
 import 'package:playdown_mobile/features/terminal/terminal.dart' show TabletTerminalPane;
@@ -113,6 +114,28 @@ void main() {
       }
       expect(c.read(deskProvider).split, isFalse);
       expect(ids(c), isNotEmpty);
+    });
+
+    test('Playdown started again: a terminal goes on in the one of the same name, whenever that comes', () {
+      SessionsSnapshot office(List<LiveSession> sessions) => SessionsSnapshot(
+        computers: [ComputerSessions(id: 'office', name: 'Office Mac', state: LinkState.up, playdown: true, sessions: sessions)],
+      );
+      final c = open(), d = c.read(deskProvider.notifier);
+      final index = c.read(sessionsSnapshotProvider.notifier);
+      d.put(DeskTab.of(session('t2', 'build')));
+      d.put(DeskTab.of(session('t1', 'Terminal 1')));
+      // One was closed and another opened: that is not it.
+      index.set(office([session('t1', 'Terminal 1'), session('n0', 'build')]));
+      expect(ids(c), ['t2', 't1']);
+      index.set(office([session('t2', 'build'), session('t1', 'Terminal 1')]));
+      index.set(office([]));
+      expect(ids(c), ['t2', 't1']);
+      index.set(office([session('n1', 'Terminal 1', root: apiRoot), session('n2', 'Terminal 1', agent: true)]));
+      expect(ids(c), ['t2', 't1'], reason: 'another folder, another kind');
+      index.set(office([session('n1', 'zsh'), session('n3', 'Terminal 1')]));
+      expect(ids(c), ['t2', 'n3']);
+      index.set(office([session('n3', 'Terminal 1'), session('n4', 'build'), session('n5', 'build')]));
+      expect(ids(c), ['n4', 'n3']);
     });
 
     test('names follow; renamed and deleted files follow; a removed computer takes its tabs along', () {
@@ -232,6 +255,54 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Search: this folder, those on the desk, or all; found per folder', (t) async {
+    final source = MemorySearchSource({
+      '$officeRoot/a.ts': 'one\nneedle',
+      '$studioRoot/b.rs': 'needle b',
+      '$apiRoot/c.go': 'needle c',
+    });
+    await pumpTabletApp(t, Routes.tDesk, [
+      ...liveOverrides(twoComputers(), prefs: _onDesk([_s('t1'), _s('s1', folder: _tool)])),
+      searchSourceProvider.overrideWithValue(source),
+    ]);
+    Future<void> searched() async {
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 250));
+      await t.pumpAndSettle();
+    }
+
+    await t.tap(_rail('Search'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(EditableText).last, 'needle');
+    await searched();
+    expect(find.byType(SearchHitRow), findsOneWidget);
+    Finder head(FolderKey f) => find.byKey(ValueKey('folder:${f.computer}:${f.root}'));
+    await t.tap(find.text('On desk'));
+    await searched();
+    expect(find.byType(SearchHitRow), findsNWidgets(2), reason: 'the text stays');
+    expect(head(_web), findsOneWidget);
+    expect(head(_tool), findsOneWidget);
+    source.calls.clear();
+    await t.tap(find.text('All'));
+    await searched();
+    expect(find.byType(SearchHitRow), findsNWidgets(3));
+    expect(source.calls, ['search:needle'], reason: 'only the folder that is new');
+    // By name, and it opens where it is.
+    await t.tap(find.text(SearchTexts.findFile));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(EditableText).last, 'c.go');
+    await searched();
+    await t.tap(find.byType(QuickOpenRow));
+    await t.pumpAndSettle();
+    final tab = containerOf(t).read(deskProvider).active!;
+    expect((tab.folder, tab.id), (const FolderKey('office', apiRoot), '$apiRoot/c.go'));
+    await t.enterText(find.byType(EditableText).first, 'nowhere');
+    await searched();
+    expect(find.text(SearchTexts.noFilesMatch), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('split: the toolbar is about the panel used last', (t) async {
     await pumpTabletApp(
       t,
@@ -265,9 +336,40 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text(DeskTexts.gone('Studio')), findsOneWidget);
     expect(find.text(DeskTexts.openAgain), findsNothing, reason: 'a terminal cannot be');
+    expect(find.text(DeskTexts.newTerminal), findsOneWidget);
     await t.tap(find.text(DeskTexts.takeOff));
     await t.pumpAndSettle();
     expect(find.text(DeskTexts.empty), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a terminal that is gone: a new one takes its tab', (t) async {
+    final link = FakeSessionLink();
+    await pumpTabletApp(
+      t,
+      Routes.tDesk,
+      liveOverrides(twoComputers(), prefs: _onDesk([_s('old')]), links: {'office': link}),
+    );
+    await t.pump(const Duration(seconds: 3));
+    await t.pumpAndSettle();
+    await t.tap(find.text(DeskTexts.newTerminal));
+    await t.pump();
+    expect(link.last('open'), {'op': 'open', 'ws': 'win-1', 'agent': false});
+    final now = twoComputers(), office = now.computers.first;
+    containerOf(t).read(sessionsSnapshotProvider.notifier).set(SessionsSnapshot(computers: [
+      ComputerSessions(
+        id: 'office',
+        name: office.name,
+        state: LinkState.up,
+        playdown: true,
+        sessions: [...office.sessions, session('fresh', 'Terminal 9')],
+        folders: office.folders,
+      ),
+      now.computers.last,
+    ]));
+    await t.pumpAndSettle();
+    expect(containerOf(t).read(deskProvider).active!.id, 'fresh');
+    expect(find.byType(TabletTerminalPane), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 

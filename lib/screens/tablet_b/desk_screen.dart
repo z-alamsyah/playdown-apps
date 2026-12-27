@@ -35,7 +35,7 @@ import '../../features/files/ui/files_panel_live.dart';
 import '../../features/files/ui/files_format.dart' show samePath;
 import '../../features/files/ui/files_providers.dart' show filesRevealProvider;
 import '../../features/meters/meters.dart' show LiveMetersPanel, computerSysProvider;
-import '../../features/search/search.dart' show LiveSearchPanel, SearchPanelMode, showQuickOpen;
+import '../../features/search/search.dart' show FoldersSearchPanel, LiveSearchPanel, SearchFolder, SearchPanelMode, showQuickOpen;
 import '../../features/sessions/data/sessions.dart';
 import '../../features/sessions/ui/tablet/desk.dart';
 import '../../features/sessions/ui/tablet/new_session_dialog.dart';
@@ -63,8 +63,15 @@ abstract final class DeskTexts {
   static String gone(String computer) => 'This session is not open on $computer any more.';
   static const forgotten = 'This computer is not on this device any more.';
   static const openAgain = 'Open it again';
+  static const newTerminal = 'Open a new terminal';
+  static const searchIn = ['This folder', 'On desk', 'All'];
+  static const nothingOnDesk = 'No folder is on your desk yet.';
+  static const noFolders = 'No folder is open.';
   static const takeOff = 'Take it off the desk';
 }
+
+/// Where the Desk's Search looks, as [DeskTexts.searchIn].
+enum _SearchIn { folder, desk, all }
 
 class DeskScreen extends ConsumerStatefulWidget {
   const DeskScreen({super.key, this.folder, this.sessionId, this.file, this.line, this.panel, this.query});
@@ -92,7 +99,8 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
   double _fraction = .5;
   final _sideWidth = <TabletPanel, double>{};
   SearchPanelMode _searchMode = SearchPanelMode.contents;
-  String? _searchQuery;
+  _SearchIn _searchIn = _SearchIn.folder;
+  final _searchText = TextEditingController();
   int _searchGen = 0;
 
   /// The tab being dragged: its panel and key.
@@ -137,6 +145,7 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
     for (final w in _watches.values) {
       w.cancel();
     }
+    _searchText.dispose();
     super.dispose();
   }
 
@@ -160,7 +169,8 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
       if (widget.panel case final panel?) {
         _pin = f;
         _searchMode = panel == Routes.tPanelFindFile ? SearchPanelMode.files : SearchPanelMode.contents;
-        _searchQuery = widget.query;
+        _searchIn = _SearchIn.folder;
+        _searchText.text = widget.query ?? '';
         _searchGen++;
       }
     });
@@ -387,6 +397,68 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
     child: Text(text, style: PdText.small),
   );
 
+  /// The folders "On desk" and "All" search.
+  List<SearchFolder> _searchFolders(DeskState d) => [
+    for (final f in {
+      if (_searchIn == _SearchIn.all)
+        for (final f in ref.watch(tabletFolderBarProvider)) f.key,
+      for (final t in d.tabs)
+        if (t.folder.root.isNotEmpty) t.folder,
+    })
+      SearchFolder(
+        computer: f.computer,
+        root: f.root,
+        name: _folderName(f),
+        computerName: _computerName(f.computer),
+        color: _color(f.computer),
+      ),
+  ];
+
+  Widget _searchPanel(FolderKey? scope, DeskState d) {
+    void mode(SearchPanelMode m) => setState(() => _searchMode = m);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PdSegmented(
+          key: const ValueKey('desk-search-in'),
+          small: true,
+          margin: const EdgeInsets.fromLTRB(PdSpace.s10, PdSpace.s10, PdSpace.s10, 0),
+          segments: [for (final s in DeskTexts.searchIn) PdSegment(s)],
+          selected: _searchIn.index,
+          onChanged: (i) => setState(() => _searchIn = _SearchIn.values[i]),
+        ),
+        if (_searchIn != _SearchIn.folder)
+          Expanded(
+            child: FoldersSearchPanel(
+              folders: _searchFolders(d),
+              text: _searchText,
+              mode: _searchMode,
+              onMode: mode,
+              noFolders: _searchIn == _SearchIn.desk ? DeskTexts.nothingOnDesk : DeskTexts.noFolders,
+              onOpen: (f, t) => _openFile(FolderKey(f.computer, f.root), t.path, line: t.line),
+            ),
+          )
+        else if (scope == null)
+          _note(DeskTexts.noFolder)
+        else ...[
+          _scopeChip(scope),
+          Expanded(
+            // Not keyed by folder: the text stays when it changes.
+            child: LiveSearchPanel(
+              key: ValueKey('desk-search-$_searchGen'),
+              computerId: scope.computer,
+              root: scope.root,
+              initialMode: _searchMode,
+              controller: _searchText,
+              onMode: mode,
+              onOpen: (t) => _openFile(scope, t.path, line: t.line),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _sidePanel(TabletPanel p, DeskState d) {
     final active = d.active, scope = _scope(d);
     switch (p) {
@@ -424,36 +496,28 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
             ),
           ],
         );
-      case TabletPanel.files || TabletPanel.search:
+      case TabletPanel.search:
+        return _searchPanel(scope, d);
+      case TabletPanel.files:
         if (scope == null) return _note(DeskTexts.noFolder);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _scopeChip(scope),
             Expanded(
-              child: p == TabletPanel.files
-                  ? LiveFilesPanel(
-                      key: ValueKey('desk-files-${scope.computer}-${scope.root}'),
-                      computerId: scope.computer,
-                      root: scope.root,
-                      header: 'Files',
-                      activePath: active != null && active.file && active.computer == scope.computer ? active.id : null,
-                      onOpenFile: (path) => _openFile(scope, path),
-                      onSearch: () {
-                        setState(() => _searchMode = SearchPanelMode.files);
-                        _setPanel(TabletPanel.search);
-                      },
-                      onPathChanged: (from, to) => _desk.pathChanged(scope, from, to),
-                    )
-                  // Not keyed by folder: the text stays when it changes.
-                  : LiveSearchPanel(
-                      key: ValueKey('desk-search-$_searchMode-$_searchGen'),
-                      computerId: scope.computer,
-                      root: scope.root,
-                      initialMode: _searchMode,
-                      initialQuery: _searchQuery,
-                      onOpen: (t) => _openFile(scope, t.path, line: t.line),
-                    ),
+              child: LiveFilesPanel(
+                key: ValueKey('desk-files-${scope.computer}-${scope.root}'),
+                computerId: scope.computer,
+                root: scope.root,
+                header: 'Files',
+                activePath: active != null && active.file && active.computer == scope.computer ? active.id : null,
+                onOpenFile: (path) => _openFile(scope, path),
+                onSearch: () {
+                  setState(() => _searchMode = SearchPanelMode.files);
+                  _setPanel(TabletPanel.search);
+                },
+                onPathChanged: (from, to) => _desk.pathChanged(scope, from, to),
+              ),
             ),
           ],
         );
@@ -739,7 +803,7 @@ class _ComputerLoad extends ConsumerWidget {
 
 /// A tab whose session is not listed: closed on the computer, or Playdown
 /// started anew there. A chat is looked for under its new id, and can be
-/// opened again.
+/// opened again; for a terminal a new one can be opened in its folder.
 class _Gone extends ConsumerStatefulWidget {
   const _Gone({super.key, required this.tab, required this.text, this.again = false});
 
@@ -820,12 +884,40 @@ class _GoneState extends ConsumerState<_Gone> {
     }
   }
 
+  /// A new terminal in the folder, in this tab.
+  Future<void> _terminal() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final actions = ref.read(sessionActionsProvider), t = _tab;
+    String? error;
+    try {
+      final id = await ref.read(deskProvider.notifier).renew(t.key, () async {
+        final ws = await actions.ensureWindow(t.computer, t.folder.root);
+        return (await actions.newTerminal(t.computer, ws, agent: t.agent))?.id;
+      });
+      if (id == null) error = TabletTexts.notStarted(_name);
+    } on SessionActionError catch (e) {
+      error = e.text;
+    } catch (_) {
+      error = TabletTexts.notStarted(_name);
+    }
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _error = error;
+      });
+    }
+  }
+
   String get _name => ref.read(sessionsOfComputerProvider(_tab.computer))?.name ?? '';
 
   @override
   Widget build(BuildContext context) {
     if (!_shown) return const SizedBox.expand();
     final canOpen = widget.again && _tab.sid != null && ref.watch(liveFolderProvider(_tab.folder))?.ws != null;
+    final canRenew = widget.again && !_tab.chat && _tab.folder.root.isNotEmpty;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -839,8 +931,11 @@ class _GoneState extends ConsumerState<_Gone> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (canOpen) ...[
-                PdButton.tonal(_busy ? TabletTexts.starting : DeskTexts.openAgain, onPressed: _busy ? null : _again),
+              if (canOpen || canRenew) ...[
+                PdButton.tonal(
+                  _busy ? TabletTexts.starting : (canRenew ? DeskTexts.newTerminal : DeskTexts.openAgain),
+                  onPressed: _busy ? null : (canRenew ? _terminal : _again),
+                ),
                 const SizedBox(width: PdSpace.s8),
               ],
               PdButton(DeskTexts.takeOff, onPressed: () => ref.read(deskProvider.notifier).remove(_tab.key)),

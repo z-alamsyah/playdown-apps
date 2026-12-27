@@ -28,6 +28,9 @@ class SyncTurn {
   bool get isUser => json['u'] is String;
   bool get done => json['d'] == true;
 
+  /// Rows left out at the start of a very long turn ([ChatSync.loadWhole]).
+  int get cut => json['cut'] is int ? json['cut'] as int : 0;
+
   /// Stable key for a list row.
   String get key => 'ix$ix';
 

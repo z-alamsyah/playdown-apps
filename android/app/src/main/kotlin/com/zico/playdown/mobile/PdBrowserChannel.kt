@@ -1,6 +1,8 @@
 package com.zico.playdown.mobile
 
 import android.content.Context
+import android.os.Build
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -10,9 +12,10 @@ import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
-import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugins.webviewflutter.WebViewFlutterAndroidExternalApi
 
 /**
  * The `pd/browser` channel (lib/features/browser/data/browser_platform.dart).
@@ -23,18 +26,22 @@ import io.flutter.plugin.common.MethodChannel
  *   clearData       -> Boolean   cookies, storage, cache, saved passwords;
  *                                true when the sign-ins of the password
  *                                dialog (HTTP auth) went too
+ *   guard {id}      -> Boolean   the app outlives the end of WebView id's
+ *                                render process; false before Android 8, which
+ *                                has none
+ *   gone {id}       to Dart      that happened: the WebView is of no use now
  *
  * The proxy asks for a password; Dart answers that in the page's own
  * onReceivedHttpAuthRequest, so user and password are not used here.
  */
-class PdBrowserChannel(context: Context, messenger: BinaryMessenger) : MethodChannel.MethodCallHandler {
+class PdBrowserChannel(context: Context, private val engine: FlutterEngine) : MethodChannel.MethodCallHandler {
 
     companion object {
         const val CHANNEL = "pd/browser"
     }
 
     private val ctx: Context = context.applicationContext
-    private val channel = MethodChannel(messenger, CHANNEL)
+    private val channel = MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL)
 
     init {
         channel.setMethodCallHandler(this)
@@ -48,8 +55,27 @@ class PdBrowserChannel(context: Context, messenger: BinaryMessenger) : MethodCha
         when (call.method) {
             "setProxy" -> setProxy(call.argument<Int>("port") ?: 0, result)
             "clearData" -> clearData(result)
+            "guard" -> guard(call.argument<Number>("id")?.toLong() ?: -1, result)
             else -> result.notImplemented()
         }
+    }
+
+    private fun guard(id: Long, result: MethodChannel.Result) {
+        @Suppress("DEPRECATION") // the other one wants the plugin's own binding
+        val web = WebViewFlutterAndroidExternalApi.getWebView(engine, id)
+        if (web == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            result.success(false)
+            return
+        }
+        web.webViewClient = PdGuardedClient(web.webViewClient) { view ->
+            channel.invokeMethod("gone", mapOf("id" to id))
+            // Once Dart has taken it off the screen.
+            view.postDelayed({
+                (view.parent as? ViewGroup)?.removeView(view)
+                view.destroy()
+            }, 1000)
+        }
+        result.success(true)
     }
 
     private fun setProxy(port: Int, result: MethodChannel.Result) {

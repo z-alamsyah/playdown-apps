@@ -14,7 +14,10 @@
     <!-- "Keep connected": a foreground service keeps the app (and its links) alive (D-7). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- No backups: chats and files of the computers stay on this device. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="true"
         android:label="${appLabel}"
         android:name="${applicationName}"

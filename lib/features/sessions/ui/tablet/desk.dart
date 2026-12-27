@@ -152,8 +152,20 @@ class DeskState {
 final deskProvider = NotifierProvider<DeskNotifier, DeskState>(DeskNotifier.new);
 
 class DeskNotifier extends Notifier<DeskState> {
+  /// The sessions each computer listed last. Playdown gives every session a
+  /// new id when it starts, so a list with none of these = it was restarted.
+  final _listed = <String, Set<String>>{};
+
+  /// Keys of the terminal tabs a restart left without their session. One goes
+  /// to the first terminal of the same name in its folder.
+  final _lost = <String>{};
+
+  /// A terminal is being opened for a tab: nothing else may take it.
+  int _renewing = 0;
+
   @override
   DeskState build() {
+    _list(ref.read(sessionsSnapshotProvider));
     ref.listen(sessionsSnapshotProvider, _follow);
     final j = ref.watch(prefsStoreProvider).get(_deskPref);
     final seen = <String>{};
@@ -314,9 +326,59 @@ class DeskNotifier extends Notifier<DeskState> {
     if (changed) _set(panes: panes, shown: shown);
   }
 
+  /// Tab [key] gets the session [open] starts; null = it did not start.
+  Future<String?> renew(String key, Future<String?> Function() open) async {
+    _renewing++;
+    String? id;
+    try {
+      id = await open();
+    } finally {
+      _renewing--;
+    }
+    if (id != null) {
+      _lost.remove(key);
+      relink(key, id);
+    }
+    return id;
+  }
+
+  void _list(SessionsSnapshot now) {
+    for (final c in now.computers) {
+      if (c.sessions.isNotEmpty) _listed[c.id] = {for (final s in c.sessions) s.id};
+    }
+  }
+
+  void _afterRestart(SessionsSnapshot now) {
+    for (final c in now.computers) {
+      final before = _listed[c.id];
+      if (!c.online || c.sessions.isEmpty || c.sessions.any((s) => s.cached)) continue;
+      if (before != null && !c.sessions.any((s) => before.contains(s.id))) {
+        _lost.addAll([
+          for (final t in state.tabs)
+            if (!t.file && !t.chat && t.computer == c.id && before.contains(t.id)) t.key,
+        ]);
+      }
+    }
+    _list(now);
+    if (_lost.isEmpty || _renewing > 0) return;
+    for (final t in List.of(state.tabs)) {
+      if (!_lost.contains(t.key)) continue;
+      for (final s in now.computer(t.computer)?.sessions ?? const <LiveSession>[]) {
+        final to = DeskTab.of(s);
+        if (s.cached || s.chat || s.agent != t.agent || s.name != t.name || to.folder != t.folder || state.has(to.key)) {
+          continue;
+        }
+        _lost.remove(t.key);
+        relink(t.key, s.id);
+        break;
+      }
+    }
+  }
+
   /// Names follow the computers; a removed computer takes its tabs along.
   void _follow(SessionsSnapshot? was, SessionsSnapshot now) {
-    if (state.tabs.isEmpty) return;
+    if (state.tabs.isEmpty) return _list(now);
+    _afterRestart(now);
     if (was != null) {
       final gone = {for (final c in was.computers) c.id}.difference({for (final c in now.computers) c.id});
       if (gone.isNotEmpty) _removeWhere((t) => gone.contains(t.computer));

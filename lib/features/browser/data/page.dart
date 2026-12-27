@@ -11,6 +11,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import 'address.dart';
+import 'browser_platform.dart';
 
 /// What a page tells, and asks, its tab.
 abstract interface class PageHost {
@@ -25,6 +26,9 @@ abstract interface class PageHost {
 
   /// The page itself (not a picture in it) could not be shown.
   void onFailed(String? url, String message);
+
+  /// The page is lost: the system ended the process that drew it.
+  void onGone();
 
   /// The page's own history, for the back button.
   void onHistory({required bool back, required bool forward});
@@ -63,14 +67,21 @@ abstract interface class BrowserPage {
 typedef PageFactory = BrowserPage Function(PageHost host);
 
 /// Opens a page. Tests override it.
-final browserPageFactoryProvider = Provider<PageFactory>((ref) => WebViewPage.new);
+final browserPageFactoryProvider = Provider<PageFactory>(
+  (ref) => (host) => WebViewPage(host, ref.read(browserPlatformProvider)),
+);
 
 class WebViewPage implements BrowserPage {
-  WebViewPage(this.host) {
+  WebViewPage(this.host, this._platform) {
     _ready = _setUp();
   }
 
   final PageHost host;
+  final BrowserPlatform _platform;
+  int? _guard;
+
+  /// Nothing may be asked of the WebView any more.
+  bool _dead = false;
   late final WebViewController _web;
   late final Future<void> _ready;
   bool _gone = false;
@@ -139,6 +150,7 @@ class WebViewPage implements BrowserPage {
       },
       onWebResourceError: (e) {
         // -999: a newer navigation took over (iOS).
+        if (e.errorType == WebResourceErrorType.webContentProcessTerminated) return _lost();
         if (_gone || e.isForMainFrame != true || e.errorCode == -999) return;
         host.onFailed(e.url, e.description);
       },
@@ -158,6 +170,10 @@ class WebViewPage implements BrowserPage {
         await (go ? e.proceed() : e.cancel());
       },
     ));
+    if (platform is AndroidWebViewController) {
+      final id = _guard = platform.webViewIdentifier;
+      await _platform.guard(id, _lost);
+    }
     await _web.setOnJavaScriptAlertDialog((r) => _gone ? Future.value() : host.onAlert(r.message));
     await _web.setOnJavaScriptConfirmDialog((r) => _gone ? Future.value(false) : host.onConfirm(r.message));
     await _web.setOnJavaScriptTextInputDialog(
@@ -176,6 +192,12 @@ class WebViewPage implements BrowserPage {
     if (agent != null && agent.contains('; wv)')) {
       await _web.setUserAgent(agent.replaceFirst('; wv)', ')').replaceFirst(RegExp(r'Version/\d+\.\d+ '), ''));
     }
+  }
+
+  void _lost() {
+    if (_dead) return;
+    _dead = true;
+    if (!_gone) host.onGone();
   }
 
   NavigationDecision _onNavigation(NavigationRequest r) {
@@ -277,9 +299,11 @@ class WebViewPage implements BrowserPage {
   @override
   void dispose() {
     if (_gone) return;
+    _gone = true;
+    if (_guard case final id?) _platform.unguard(id);
+    if (_dead) return;
     // The plugin frees the WebView with its controller, at some later time;
     // an empty page ends sounds, timers and connections now.
     unawaited(_ready.then((_) => _web.loadRequest(Uri.parse('about:blank'))).catchError((Object _) {}));
-    _gone = true;
   }
 }

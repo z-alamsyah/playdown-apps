@@ -50,6 +50,10 @@ List<Override> liveFilesOverrides() => [
   searchSourceProvider.overrideWith((ref) => FilesRepoSearchSource(
         (c) => ref.read(filesRepoProvider(c)),
         copied: (c, root) async => ref.read(copyStoreProvider)?.pathsUnder(c, root),
+        searchCopy: (c, root, q) async {
+          final hits = await ref.read(copyStoreProvider)?.search(c, root, q);
+          return hits == null ? null : [for (final h in hits) SearchHit(path: h.path, line: h.line, text: h.text)];
+        },
       )),
   filesNavProvider.overrideWithValue(FilesNav(
     search: (context, at) =>

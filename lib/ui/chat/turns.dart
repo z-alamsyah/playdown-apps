@@ -22,6 +22,7 @@
 // height of the time row under it.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -135,14 +136,19 @@ List<ChatBlock> turnBlocks(
   }
   if (t['rows'] is List) {
     final rows = t['rows'] as List;
-    final end = to == null || to > rows.length ? rows.length : to;
-    for (var i = from; i < end; i++) {
-      final r = rows[i];
+    // Rows left out at the start count, so a row keeps its place and its key
+    // when they come.
+    final cut = _int(t['cut']) ?? 0;
+    final all = cut + rows.length;
+    final end = to == null || to > all ? all : to;
+    if (from == 0 && cut > 0) out.add(EarlierSteps(count: cut, turn: int.tryParse(k)).block());
+    for (var i = math.max(from, cut); i < end; i++) {
+      final r = rows[i - cut];
       if (r is! Map) continue;
       final row = r is Json ? r : r.cast<String, dynamic>();
       out.addAll(rowBlocks?.call(row, '$k:$i') ?? liveRowBlocks(row, '$k:$i', style, onTapLink));
     }
-    if (end < rows.length) return out;
+    if (end < all) return out;
   }
   if (t['d'] == true) {
     final te = _int(t['te']), ms = _int(t['ms']);
@@ -180,11 +186,63 @@ String? pinText(Json t) {
 /// Copies [text]; the ✓ shows at [copyKey].
 Future<void> copyMessage(ChatUiState? ui, String text, String copyKey) async {
   try {
+    if (ui?.onWholeReply case final whole?) {
+      final all = await whole(copyKey, text);
+      if (all == null) return ui?.showFlash('Could not load all of it. Nothing was copied.');
+      text = all;
+    }
     await Clipboard.setData(ClipboardData(text: text));
     ui?.markCopied(copyKey);
   } catch (_) {
     ui?.showFlash('Could not copy.');
   }
+}
+
+/// At the top of a very long turn that came without its first [count] rows:
+/// a tap brings them.
+class EarlierSteps extends StatefulWidget {
+  const EarlierSteps({super.key, required this.count, required this.turn});
+
+  final int count;
+
+  /// The turn's `ix`.
+  final int? turn;
+
+  ChatBlock block() => ChatBlock(this, top: 4, bottom: 4);
+
+  @override
+  State<EarlierSteps> createState() => _EarlierStepsState();
+}
+
+class _EarlierStepsState extends State<EarlierSteps> {
+  bool _busy = false;
+
+  Future<void> _load() async {
+    final ui = ChatScope.maybeOf(context), ix = widget.turn;
+    if (_busy || ix == null || ui?.onLoadWhole == null) return;
+    if (!ui!.isOnline()) return ui.showFlash('Not connected.');
+    setState(() => _busy = true);
+    final ok = await ui.onLoadWhole!(ix);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!ok) ui.showFlash('Could not load the earlier steps.');
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _load,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Text(
+          _busy ? 'Loading…' : 'Show ${widget.count} earlier ${widget.count == 1 ? 'step' : 'steps'}',
+          style: _small(_busy ? PdColors.faint : PdColors.primary),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Blocks of one row of a turn (also a subagent's rows inside a tool card).

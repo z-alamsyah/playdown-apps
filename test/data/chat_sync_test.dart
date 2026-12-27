@@ -205,7 +205,7 @@ void main() {
       h.answerAttach();
       await h.sync.loadOlder();
       h.answerPage();
-      expect(isRun(h.view, 130, 229), isTrue);
+      expect(isRun(h.view, 160, 229), isTrue);
       await h.reopenStore();
       // The desktop restarted: new row id, new hashes.
       h.desk.restart();
@@ -218,15 +218,15 @@ void main() {
       expect(isRun(h.view, 180, 229), isTrue);
       // Older turns now come from the stored copy at once (no spinner)...
       await h.sync.loadOlder();
-      expect(isRun(h.view, 130, 229), isTrue);
+      expect(isRun(h.view, 160, 229), isTrue);
       expect(h.view.loadingOlder, isFalse);
       // ...and are checked: after the restart every stored hash is stale, so
       // the check page replaces them in place.
       final check = h.link.last('ui_page')!;
       expect(check['before'], 180);
-      expect((check['have'] as List).length, 50);
+      expect((check['have'] as List).length, 20);
       h.link.deliver(desk2.page(check));
-      expect(isRun(h.view, 130, 229), isTrue);
+      expect(isRun(h.view, 160, 229), isTrue);
       for (final t in h.view.turns) {
         expect(t.h, desk2.hashOf(t.ix));
       }
@@ -364,7 +364,7 @@ void main() {
       await h.sync.loadOlder();
       final p = h.link.last('ui_page')!;
       expect(p['before'], 250);
-      expect((p['have'] as List).length, 30); // 200..229 from the store
+      expect((p['have'] as List), isEmpty); // 230..249 were never here
       h.answerPage();
       expect(isRun(h.view, 180, 299), isTrue);
       expect(h.view.loadingOlder, isFalse);
@@ -406,15 +406,15 @@ void main() {
   group('paging', () {
     test('to the very top, with store hits and misses', () async {
       final h = H();
-      // A previous visit paged back to 100.
+      // A previous visit paged back to 140.
       await h.open();
       h.answerAttach();
-      for (final before in [180, 130]) {
+      for (final before in [180, 160]) {
         await h.sync.loadOlder();
         expect(h.link.last('ui_page')!['before'], before);
         h.answerPage();
       }
-      expect(isRun(h.view, 80, 229), isTrue);
+      expect(isRun(h.view, 140, 229), isTrue);
       await h.reopenStore();
       h.link.sent.clear();
       await h.open();
@@ -423,19 +423,19 @@ void main() {
       // Store hits: shown at once without a spinner, then checked in the
       // background one page at a time (the addendum's re-validation).
       await h.sync.loadOlder();
-      expect(isRun(h.view, 130, 229), isTrue);
+      expect(isRun(h.view, 160, 229), isTrue);
       expect(h.view.loadingOlder, isFalse);
       final check1 = h.link.last('ui_page')!;
       expect(check1['before'], 180);
-      expect((check1['have'] as List).length, 50);
+      expect((check1['have'] as List).length, 20);
       await h.sync.loadOlder();
-      expect(isRun(h.view, 80, 229), isTrue);
+      expect(isRun(h.view, 140, 229), isTrue);
       expect(h.link.ops('ui_page').length, 1);
       expect(h.view.loadingOlder, isFalse);
       final shown = h.view.turns;
       h.answerPage(); // nothing changed: an empty page, no new view
       expect(identical(h.view.turns, shown), isTrue);
-      expect(h.link.last('ui_page')!['before'], 130);
+      expect(h.link.last('ui_page')!['before'], 160);
       h.answerPage();
       expect(identical(h.view.turns, shown), isTrue);
       expect(h.link.ops('ui_page').length, 2);
@@ -444,18 +444,20 @@ void main() {
       expect(h.view.loadingOlder, isTrue);
       await h.sync.loadOlder();
       expect(h.link.ops('ui_page').length, 3);
-      expect(h.link.last('ui_page')!['before'], 80);
+      expect(h.link.last('ui_page')!['before'], 140);
       h.answerPage();
-      expect(isRun(h.view, 30, 229), isTrue);
+      expect(isRun(h.view, 120, 229), isTrue);
       expect(h.view.loadingOlder, isFalse);
-      await h.sync.loadOlder();
-      expect(h.link.last('ui_page')!['before'], 30);
-      h.answerPage();
+      for (var before = 120; before > 0; before -= 20) {
+        await h.sync.loadOlder();
+        expect(h.link.last('ui_page')!['before'], before);
+        h.answerPage();
+      }
       expect(isRun(h.view, 0, 229), isTrue);
       expect(h.view.atTop, isTrue);
       expect(h.view.olderAvailable, isFalse);
       await h.sync.loadOlder();
-      expect(h.link.ops('ui_page').length, 4);
+      expect(h.link.ops('ui_page').length, 9);
       await h.dispose();
     });
 
@@ -470,7 +472,7 @@ void main() {
       expect(isRun(h.view, 180, 230), isTrue);
       expect(h.view.loadingOlder, isTrue);
       h.link.deliver(h.desk.page(pageOp));
-      expect(isRun(h.view, 130, 230), isTrue);
+      expect(isRun(h.view, 160, 230), isTrue);
       expect(h.view.loadingOlder, isFalse);
       // The same page again (another phone asked): nothing changes.
       await h.emits();
@@ -858,7 +860,7 @@ void main() {
       link.deliver(desk.attachReply(link.last('ui_attach')!));
       await a.loadOlder();
       link.deliver(desk.page(link.last('ui_page')!));
-      expect(isRun(a.view, 130, 229), isTrue);
+      expect(isRun(a.view, 160, 229), isTrue);
 
       hub.release(ref);
       clock.advance(const Duration(seconds: 61));
@@ -887,9 +889,9 @@ void main() {
       // Older ones come from the store.
       final pages = link.ops('ui_page').length;
       await a.loadOlder();
-      expect(a.view.lowestIx, 130);
+      expect(a.view.lowestIx, 160);
       expect(link.ops('ui_page').length, pages + 1, reason: 'the check of stored turns only');
-      expect(link.last('ui_page')!['have'], hasLength(50));
+      expect(link.last('ui_page')!['have'], hasLength(20));
       hub.release(ref);
 
       // The ones left last stay.
@@ -916,12 +918,12 @@ void main() {
       await h.sync.loadOlder();
       expect(h.sync.letGo(keep: 60), isFalse, reason: 'a page is on its way');
       h.answerPage();
-      expect(h.sync.letGo(keep: 60, from: 150), isTrue);
-      expect(isRun(h.view, 150, 229), isTrue);
+      expect(h.sync.letGo(keep: 60, from: 165), isTrue);
+      expect(isRun(h.view, 165, 229), isTrue);
       expect(h.view.olderAvailable, isTrue);
-      expect(h.sync.letGo(keep: 80), isFalse);
+      expect(h.sync.letGo(keep: 70), isFalse);
       await h.sync.loadOlder();
-      expect(h.view.lowestIx, lessThan(150));
+      expect(h.view.lowestIx, lessThan(165));
       await h.dispose();
     });
   });
@@ -998,7 +1000,7 @@ void main() {
       h.answerAttach();
       await h.sync.loadOlder();
       h.answerPage();
-      expect(isRun(h.view, 130, 229), isTrue);
+      expect(isRun(h.view, 160, 229), isTrue);
       await h.reopenStore();
       // Meanwhile the chat was rewound to 150 and grew back to 230 with other turns.
       h.desk.rewind(150);
@@ -1010,20 +1012,20 @@ void main() {
       expect(isRun(h.view, 180, 229), isTrue); // the stale copy shows at once
       h.answerAttach();
       expect(isRun(h.view, 180, 229), isTrue);
-      await h.sync.loadOlder(); // stored 130..179, 150..179 stale
-      expect(isRun(h.view, 130, 229), isTrue);
+      await h.sync.loadOlder(); // stored 160..179, all stale
+      expect(isRun(h.view, 160, 229), isTrue);
       expect(h.view.loadingOlder, isFalse);
       final check = h.link.last('ui_page')!;
       expect(check['before'], 180);
       final page = h.desk.page(check);
-      expect((page['turns'] as List).length, 30); // only what differs
+      expect((page['turns'] as List).length, 20);
       h.link.deliver(page);
-      expect(isRun(h.view, 130, 229), isTrue);
+      expect(isRun(h.view, 160, 229), isTrue);
       for (final t in h.view.turns) {
         expect(t.h, h.desk.hashOf(t.ix));
       }
       await h.store.flush();
-      final again = await h.store.before(h.sync.chatKey, 180, limit: 50);
+      final again = await h.store.before(h.sync.chatKey, 180, limit: 20);
       for (final t in again) {
         expect(t.h, h.desk.hashOf(t.ix));
       }
@@ -1040,7 +1042,7 @@ void main() {
       h.link.sent.clear();
       await h.open();
       h.answerAttach();
-      await h.sync.loadOlder(); // store hit 130..179, check before=180 goes out
+      await h.sync.loadOlder(); // store hit 160..179, check before=180 goes out
       expect(h.link.ops('ui_page').length, 1);
       await h.sync.loadOlder(); // store miss: waits for the check
       expect(h.view.loadingOlder, isTrue);
@@ -1048,10 +1050,10 @@ void main() {
       h.answerPage(); // the check
       await settle();
       expect(h.link.ops('ui_page').length, 2);
-      expect(h.link.last('ui_page')!['before'], 130);
+      expect(h.link.last('ui_page')!['before'], 160);
       expect(h.view.loadingOlder, isTrue);
       h.answerPage();
-      expect(isRun(h.view, 80, 229), isTrue);
+      expect(isRun(h.view, 140, 229), isTrue);
       expect(h.view.loadingOlder, isFalse);
       await h.dispose();
     });
@@ -1078,7 +1080,7 @@ void main() {
       final check = h.link.last('ui_page')!;
       expect(check['before'], 180);
       h.answerPage();
-      expect(isRun(h.view, 130, 229), isTrue);
+      expect(isRun(h.view, 160, 229), isTrue);
       for (final t in h.view.turns) {
         expect(t.h, h.desk.hashOf(t.ix));
       }
@@ -1109,6 +1111,200 @@ void main() {
       h.link.deliver(page);
       expect(isRun(h.view, 180, 239), isTrue);
       expect(h.link.ops('ui_page').length, 1);
+      await h.dispose();
+    });
+  });
+
+  group('in parts (companion proto 10)', () {
+    /// What `shape.rs` sends for the window of [d] from [lo] on.
+    Json part(FakeDesktop d, int lo, List<Json> turns, {Json? extra}) => {
+      'ev': 'ui',
+      'id': d.id,
+      'part': true,
+      'n': d.n,
+      'win': [for (final p in d.win) if ((p[0] as int) >= lo) p],
+      'turns': turns,
+      ...?extra,
+    };
+    Json opening(H h, {int first = 10}) {
+      final have = {for (final p in h.link.last('ui_attach')!['have'] as List) (p as List)[0]: p[1]};
+      final lo = max(0, h.desk.n - first);
+      return part(h.desk, lo, [
+        for (var i = lo; i < h.desk.n; i++)
+          if (have[i] != h.desk.hashOf(i)) h.desk.stamped(i),
+      ], extra: {'meta': h.desk.meta, 'pending': <Json>[]});
+    }
+
+    test('opens with 10, then 20 and 20 by themselves, then 20 per scroll', () async {
+      final h = H(proto: 10);
+      await h.open();
+      expect(h.link.last('ui_attach')!['first'], 10);
+      h.link.deliver(opening(h));
+      expect(isRun(h.view, 220, 229), isTrue);
+      expect(h.view.loadingOlder, isFalse, reason: 'no spinner for what comes by itself');
+      expect(h.link.last('ui_page'), containsPair('before', 220));
+      expect(h.link.last('ui_page')!['n'], 20);
+      h.answerPage();
+      expect(isRun(h.view, 200, 229), isTrue);
+      h.answerPage();
+      expect(isRun(h.view, 180, 229), isTrue);
+      expect(h.link.ops('ui_page').length, 2);
+      await h.sync.loadOlder();
+      expect(h.view.loadingOlder, isTrue);
+      expect([h.link.last('ui_page')!['before'], h.link.last('ui_page')!['n']], [180, 20]);
+      h.answerPage();
+      expect(isRun(h.view, 160, 229), isTrue);
+      expect(h.link.ops('ui_page').length, 3);
+      await h.dispose();
+    });
+
+    test('a kept copy: shown in steps; what is the same is only checked', () async {
+      final h = H(proto: 10, sid: 's');
+      await h.open();
+      h.link.deliver(opening(h));
+      h.answerPage();
+      h.answerPage();
+      await h.reopenStore();
+      h.link.sent.clear();
+      await h.open();
+      expect({for (final v in h.emitted) if (v.turns.isNotEmpty) v.turns.length}, {10, 30, 50});
+      final shown = h.view.turns;
+      h.link.deliver(opening(h));
+      expect(h.link.last('ui_page')!['have'], hasLength(20));
+      h.answerPage();
+      h.answerPage();
+      expect(identical(h.view.turns, shown), isTrue);
+      expect(h.link.ops('ui_page').length, 2);
+      await h.dispose();
+    });
+
+    test('much was written meanwhile: the newest at once, then the rest up to the kept copy', () async {
+      final h = H(proto: 10);
+      await h.open();
+      h.link.deliver(opening(h));
+      h.answerPage();
+      h.answerPage();
+      h.link.goOffline();
+      for (var i = 230; i < 260; i++) {
+        h.desk.add(h.desk.replyTurn('later $i'));
+      }
+      h.link.goOnline();
+      h.link.deliver(opening(h));
+      expect(isRun(h.view, 250, 259), isTrue);
+      h.answerPage(); // 230..249
+      expect(isRun(h.view, 180, 259), isTrue);
+      h.answerPage(); // 210..229, all the same
+      h.answerPage(); // what is shown below: checked too
+      h.answerPage();
+      expect(h.link.last('ui_page')!['before'], 190);
+      expect(h.link.ops('ui_page').length, 2 + 4);
+      await h.dispose();
+    });
+
+    test('a change comes as steps; rows that did not change stay the same objects', () async {
+      final h = H(proto: 10, turns: 2);
+      await h.open();
+      h.desk.turns[1] = {
+        ...h.desk.turns[1],
+        'd': false,
+        'rows': [
+          {'t': 'text', 'x': 'one'},
+          {'t': 'text', 'x': 'tw'},
+        ],
+      };
+      h.link.deliver(opening(h));
+      final was = h.view.turns.last;
+      final b = h.desk.hashOf(1);
+      h.desk.grow('o');
+      final steps = [
+        [['rows', 1, 'x'], 1, 'o'],
+      ];
+      h.link.deliver(
+        part(h.desk, 0, [
+          {'ix': 1, 'h': h.desk.hashOf(1), 'b': b, 'p': steps},
+        ], extra: {
+          'mp': [
+            [['busy'], 0, true],
+          ],
+        }),
+      );
+      final now = h.view.turns.last;
+      expect(now.json['rows'][1]['x'], 'two');
+      expect(was.json['rows'][1]['x'], 'tw', reason: 'the version before stays as it was');
+      expect(identical(now.json['rows'][0], was.json['rows'][0]), isTrue);
+      expect(now.h, h.desk.hashOf(1));
+      expect([h.view.meta!['busy'], h.view.meta!['mode']], [true, 'default']);
+
+      // Steps on a version that is not here: left out, and the turn is asked for.
+      h.clock.advance(const Duration(seconds: 5));
+      final asked = h.link.ops('ui_attach').length;
+      h.desk.grow('!');
+      h.link.deliver(
+        part(h.desk, 0, [
+          {'ix': 1, 'h': h.desk.hashOf(1), 'b': 'other', 'p': steps},
+        ]),
+      );
+      expect(h.view.turns.last.json['rows'][1]['x'], 'two');
+      expect(h.link.ops('ui_attach').length, asked + 1);
+      h.link.deliver(opening(h));
+      expect(h.view.turns.last.json['rows'][1]['x'], 'two!');
+      await h.dispose();
+    });
+
+    test('questions stay until told otherwise', () async {
+      final h = H(proto: 10, turns: 1);
+      await h.open();
+      h.link.deliver(opening(h)..['pending'] = [{'r': 'q1', 'n': 'Bash'}]);
+      expect(h.view.pending, hasLength(1));
+      h.link.deliver(part(h.desk, 0, const []));
+      expect(h.view.pending, hasLength(1));
+      h.link.deliver(part(h.desk, 0, const [], extra: {'pending': <Json>[]}));
+      expect(h.view.pending, isEmpty);
+      await h.dispose();
+    });
+
+    test('a very long turn: in part, whole when asked, and kept that way', () async {
+      final h = H(proto: 10, turns: 1, sid: 's');
+      final rows = [for (var i = 0; i < 6; i++) {'t': 'text', 'x': 'row $i'}];
+      h.desk.turns[0] = {...h.desk.turns[0], 'rows': rows};
+      final cut = {...h.desk.stamped(0), 'rows': rows.sublist(4), 'cut': 4};
+      await h.open();
+      h.link.deliver(part(h.desk, 0, [cut], extra: {'meta': h.desk.meta, 'pending': <Json>[]}));
+      expect(h.view.turns.single.cut, 4);
+      await h.reopenStore();
+      await h.open();
+      expect(h.link.last('ui_attach')!['have'], [[0, h.desk.hashOf(0), 4]]);
+      final last = h.view.turns.single.json['rows'][1];
+
+      final whole = h.sync.loadWhole(0);
+      expect(identical(h.sync.loadWhole(0), whole), isTrue, reason: 'asked once');
+      expect(h.link.last('ui_page'), {'op': 'ui_page', 'id': 'c1', 'before': 1, 'n': 1, 'have': [], 'whole': true});
+      h.answerPage();
+      expect(await whole, isTrue);
+      expect(h.view.turns.single.cut, 0);
+      expect(h.view.turns.single.json['rows'], hasLength(6));
+      expect(identical(h.view.turns.single.json['rows'][5], last), isTrue, reason: 'the same row, counted from the first');
+      // The part again (a check): what is here is more.
+      h.link.deliver(part(h.desk, 0, [cut]));
+      expect(h.view.turns.single.cut, 0);
+      await h.reopenStore();
+      await h.open();
+      expect(h.view.turns.single.cut, 0);
+      await h.dispose();
+    });
+
+    test('a whole turn that does not come: false after a while, or when the connection drops', () async {
+      final h = H(proto: 10, turns: 1);
+      await h.open();
+      h.link.deliver(part(h.desk, 0, [{...h.desk.stamped(0), 'cut': 4}]));
+      final a = h.sync.loadWhole(0);
+      h.clock.advance(ChatSync.pageTimeout);
+      expect(await a, isFalse);
+      final b = h.sync.loadWhole(0);
+      h.link.goOffline();
+      expect(await b, isFalse);
+      expect(await h.sync.loadWhole(0), isFalse, reason: 'not connected');
+      expect(await h.sync.loadWhole(7), isFalse, reason: 'no such turn');
       await h.dispose();
     });
   });

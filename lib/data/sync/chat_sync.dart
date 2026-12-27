@@ -19,6 +19,12 @@
 //   arrives (removed in the same view that adds the turn), an answer says it
 //   was not sent, or 20 s pass. It is kept in the store until then, so one
 //   that was not sent is still there (with its Retry) after the app was closed.
+// - In parts (companion proto 10, `first` in `ui_attach`): the newest 10 turns
+//   come first, then 20 and 20 up to the newest 50, then 20 at a time when
+//   scrolling up. A very long turn comes without its first rows (`cut`) until
+//   it is opened ([ChatSync.loadWhole]), and of a change only what changed
+//   (`p`, steps.dart) on top of the version held here (`b`). One that does not
+//   fit is left out: `win` then differs, and the turn is asked for again.
 // - Old desktop (turns without `h`, no `win`): the whole window replaces the
 //   turns as before (offset / from), paging off.
 //
@@ -39,6 +45,7 @@ import 'dart:typed_data';
 import 'clock.dart';
 import 'debug.dart';
 import 'models.dart';
+import 'steps.dart';
 import 'store.dart';
 
 /// What the engine needs from a computer's link (PdLink implements it).
@@ -98,7 +105,12 @@ Json _withRowsOf(SyncTurn? old, Map<dynamic, dynamic> t) {
   final json = Map<String, dynamic>.from(t);
   final was = old?.json['rows'], now = json['rows'];
   if (was is List && now is List) {
-    json['rows'] = [for (var i = 0; i < now.length; i++) i < was.length && _sameJson(was[i], now[i]) ? was[i] : now[i]];
+    // Rows are counted from the first of the turn, also when some were left out.
+    final by = (json['cut'] is int ? json['cut'] as int : 0) - old!.cut;
+    json['rows'] = [
+      for (var i = 0; i < now.length; i++)
+        i + by >= 0 && i + by < was.length && _sameJson(was[i + by], now[i]) ? was[i + by] : now[i],
+    ];
   }
   return json;
 }
@@ -126,9 +138,11 @@ class ChatSync {
     _view = ChatView(chat: _key, connected: link.online);
   }
 
-  /// Turns read from the store at once, and turns per page.
+  /// The newest turns a chat opens with, in steps: [first], then [pageSize]
+  /// at a time. Older ones come [pageSize] at a time when scrolling up.
   static const window = 50;
-  static const pageSize = 50;
+  static const first = 10;
+  static const pageSize = 20;
   static const reaskEvery = Duration(seconds: 2);
   static const sendTimeout = Duration(seconds: 20);
   static const pageTimeout = Duration(seconds: 10);
@@ -219,6 +233,18 @@ class ChatSync {
 
   // Older turns.
   bool _storeBusy = false;
+
+  /// The newest turns are still being read from the store, step by step.
+  bool _stepping = false;
+
+  /// Turns from here on are asked for by themselves after opening (null: done).
+  int? _warmTo;
+
+  /// The lowest turn in the computer's last `win`.
+  int? _winLo;
+
+  /// Turns asked for with all their rows, by ix.
+  final Map<int, _WholeAsk> _wholes = {};
   bool _storeExhausted = false;
   int? _pageBefore;
 
@@ -267,6 +293,9 @@ class ChatSync {
 
   bool get _canPage => !_legacy && link.proto >= 3;
 
+  /// The companion sends chats in parts.
+  bool get _parts => link.proto >= 10;
+
   // ---- open / close ----
 
   /// Reads the phone's copy, shows it, then asks the computer for the rest.
@@ -295,7 +324,7 @@ class ChatSync {
         _key = found.chat;
         _n = found.n;
         _setMeta(found.meta, persist: false);
-        final rows = await store.newest(_key, limit: window);
+        final rows = await store.newest(_key, limit: first);
         if (_closed) return;
         // Only the run that ends at the newest stored turn: a gap below it is
         // filled from the store or the computer when scrolling up.
@@ -304,6 +333,7 @@ class ChatSync {
           _held[rows[i].ix] = rows[i];
           _viewLo = rows[i].ix;
         }
+        _stepping = _held.length == first && _viewLo! > 0;
       }
       store.saveChat(_key, computer: computer, rid: rowId);
       store.touch(_key);
@@ -316,6 +346,7 @@ class ChatSync {
       // No store (it could not be opened or read): the chat still works from
       // the computer, it is just not kept.
       _store = null;
+      _stepping = false;
       if (_closed) return;
     }
     _loaded = true;
@@ -327,6 +358,39 @@ class ChatSync {
       name == 'ui' ? _onUi(e) : _onPage(e);
     }
     if (link.online && !_parked) _fetch();
+    if (!_stepping) return;
+    while (_stepping && _held.length < window) {
+      if (!await _step()) break;
+    }
+    _stepping = false;
+    if (_closed || _parked) return;
+    // An older companion answers with everything from the first turn missing
+    // in `have`: it was not asked before that is complete.
+    if (link.online && !_parts) _attach();
+    _maybeValidate();
+  }
+
+  /// Shows the next older turns of the store. False when there are none.
+  Future<bool> _step() async {
+    final store = _store, lo = _viewLo, key = _key;
+    if (store == null || lo == null || lo <= 0) return false;
+    List<SyncTurn> rows;
+    try {
+      rows = await store.before(key, lo, limit: pageSize);
+    } catch (_) {
+      return false;
+    }
+    if (_closed || _parked || key != _key || _viewLo != lo || !_held.containsKey(lo)) return false;
+    var at = lo;
+    for (final t in rows.reversed) {
+      if (t.ix != at - 1) break;
+      _held.putIfAbsent(t.ix, () => t);
+      at = t.ix;
+    }
+    if (at == lo) return false;
+    _viewLo = at;
+    _emit();
+    return at > 0;
   }
 
   /// Messages of an earlier run that were not sent: above those typed since.
@@ -342,6 +406,7 @@ class ChatSync {
   /// Asks for what is new since the link opened, and says so until the answer.
   void _fetch() {
     _fetching = true;
+    _warmTo = _parts ? -1 : null; // known with the answer
     _fetchTimer?.cancel();
     _fetchTimer = clock.timer(fetchTimeout, () {
       if (_closed) return;
@@ -372,6 +437,8 @@ class ChatSync {
     _pageBefore = null;
     _pageShows = false;
     _wantOlder = false;
+    _warmTo = null;
+    _dropWholes();
     // What the computer has may change unseen from here on.
     _freshLo = null;
     if (_opened && link.online) link.send({'op': 'ui_detach', 'id': rowId});
@@ -397,11 +464,12 @@ class ChatSync {
     final top = _held.lastKey();
     // Without a copy they would have to come over the network again.
     if (!_loaded || _closed || _store == null || _legacy || top == null) return false;
-    if (_storeBusy || _pageBefore != null || _wantOlder) return false;
+    if (_storeBusy || _stepping || _pageBefore != null || _wantOlder) return false;
     var lo = top - keep + 1;
     if (from != null) lo = min(lo, from);
     if (_held.firstKey()! >= lo) return false;
     _held.removeWhere((ix, _) => ix < lo);
+    _warmTo = null;
     _viewLo = max(_viewLo ?? lo, lo);
     _storeExhausted = false;
     final f = _freshLo;
@@ -433,6 +501,7 @@ class ChatSync {
       p.fail(const PictureError('closed'));
     }
     _pics.clear();
+    _dropWholes();
     if (_opened && !_parked && link.online) link.send({'op': 'ui_detach', 'id': rowId});
     await _views.close();
   }
@@ -446,7 +515,7 @@ class ChatSync {
 
   /// Loads the next older turns: from what is held, the store, or the computer.
   Future<void> loadOlder() async {
-    if (!_loaded || _closed || _storeBusy || _pageShows || _wantOlder) return;
+    if (!_loaded || _closed || _storeBusy || _stepping || _pageShows || _wantOlder) return;
     final lo = _view.lowestIx;
     if (lo == null || lo <= 0) return;
     final floor = max(0, lo - pageSize);
@@ -506,10 +575,18 @@ class ChatSync {
   /// Checks shown turns that came from the store (below [_freshLo]) with a
   /// page that leaves out every turn the computer has the same: usually an
   /// empty answer. One page at a time, from the top down.
+  ///
+  /// After opening in parts it goes on like this to the newest [window] turns,
+  /// whether they are held here or not.
   void _maybeValidate() {
-    if (_closed || _parked || !_canPage || !link.online || _pageBefore != null) return;
-    final fresh = _freshLo, lo = _view.lowestIx;
-    if (fresh == null || lo == null || fresh <= lo || fresh <= 0) return;
+    if (_closed || _parked || _stepping || !_canPage || !link.online || _pageBefore != null) return;
+    final fresh = _freshLo, shown = _view.lowestIx;
+    if (fresh == null || shown == null || fresh <= 0) return;
+    var warm = _warmTo;
+    if (warm != null && warm < 0) warm = _warmTo = max(0, (_n ?? 0) - window);
+    if (warm != null && fresh <= warm) warm = _warmTo = null;
+    final lo = min(shown, warm ?? shown);
+    if (fresh <= lo) return;
     _pageBefore = fresh;
     _pageN = min(pageSize, fresh - lo);
     _pageShows = false;
@@ -522,7 +599,7 @@ class ChatSync {
     if (before == null || !link.online) return;
     final have = <List<Object>>[
       for (final t in _held.values)
-        if (t.ix < before && t.ix >= before - _pageN) [t.ix, t.h],
+        if (t.ix < before && t.ix >= before - _pageN) _pair(t),
     ];
     link.send({'op': 'ui_page', 'id': rowId, 'before': before, 'n': _pageN, 'have': have});
     _pageSent = clock.now();
@@ -541,6 +618,35 @@ class ChatSync {
         _afterPage();
       }
     });
+  }
+
+  // ---- very long turns ----
+
+  /// Brings the rows that were left out of turn [ix]. True once it has them.
+  Future<bool> loadWhole(int ix) {
+    final t = _held[ix];
+    if (t == null || _closed) return Future.value(false);
+    if (t.cut == 0) return Future.value(true);
+    final have = _wholes[ix];
+    if (have != null) return have.done.future;
+    if (!_canPage || !link.send({'op': 'ui_page', 'id': rowId, 'before': ix + 1, 'n': 1, 'have': const [], 'whole': true})) {
+      return Future.value(false);
+    }
+    final ask = _wholes[ix] = _WholeAsk();
+    ask.timeout = clock.timer(pageTimeout, () => _endWhole(ix, false));
+    return ask.done.future;
+  }
+
+  void _endWhole(int ix, bool ok) {
+    final ask = _wholes.remove(ix);
+    ask?.timeout?.cancel();
+    ask?.done.complete(ok);
+  }
+
+  void _dropWholes() {
+    for (final ix in _wholes.keys.toList()) {
+      _endWhole(ix, false);
+    }
   }
 
   // ---- sending ----
@@ -910,6 +1016,7 @@ class ChatSync {
     if (_closed) return;
     _connected = false;
     _fetched();
+    _dropWholes();
     _pageTimer?.cancel();
     _pageTimer = null;
     for (final s in List.of(_sends)) {
@@ -933,19 +1040,22 @@ class ChatSync {
   }
 
   void _attach() {
-    if (!link.online || _closed || _parked) return;
+    if (!link.online || _closed || _parked || (_stepping && !_parts)) return;
     _lastAsk = clock.now();
     _askTimer?.cancel();
     _askTimer = null;
-    link.send({'op': 'ui_attach', 'id': rowId, 'v': 2, 'have': _have()});
+    link.send({'op': 'ui_attach', 'id': rowId, 'v': 2, 'have': _have(), if (_parts) 'first': first});
   }
 
-  /// The newest held turns, at most 50 `[ix, h]` pairs.
+  /// A turn in `have`: its place, its version, and how many rows it lacks.
+  static List<Object> _pair(SyncTurn t) => [t.ix, t.h, if (t.cut > 0) t.cut];
+
+  /// The newest held turns, at most 50 [_pair]s.
   List<List<Object>> _have() {
     final out = <List<Object>>[];
     var k = _held.lastKey();
     while (k != null && out.length < window) {
-      out.add([k, _held[k]!.h]);
+      out.add(_pair(_held[k]!));
       k = _held.lastKeyBefore(k);
     }
     return out;
@@ -956,14 +1066,25 @@ class ChatSync {
     if (ev['id'] != rowId || _closed || _parked) return;
     _seen = true;
     _fetched();
-    _setMeta(ev['meta'] is Map ? Map<String, dynamic>.from(ev['meta'] as Map) : _meta);
-    final pend = ev['pending'] is List
-        ? [for (final p in ev['pending'] as List) if (p is Map) Map<String, dynamic>.from(p)]
-        : const <Json>[];
-    final ps = jsonEncode(pend);
-    if (ps != _pendSig) {
-      _pendSig = ps;
-      _pending = List.unmodifiable(pend);
+    final part = ev['part'] == true;
+    final meta = _meta;
+    _setMeta(
+      ev['meta'] is Map
+          ? Map<String, dynamic>.from(ev['meta'] as Map)
+          : ev['mp'] != null && meta != null
+          ? applySteps(meta, ev['mp'])
+          : meta,
+    );
+    // In parts: not there when it is as before.
+    if (!part || ev['pending'] is List) {
+      final pend = ev['pending'] is List
+          ? [for (final p in ev['pending'] as List) if (p is Map) Map<String, dynamic>.from(p)]
+          : const <Json>[];
+      final ps = jsonEncode(pend);
+      if (ps != _pendSig) {
+        _pendSig = ps;
+        _pending = List.unmodifiable(pend);
+      }
     }
     if (ev['cmds'] is List) {
       final cs = jsonEncode(ev['cmds']);
@@ -974,6 +1095,12 @@ class ChatSync {
       }
     }
     final win = ev['win'];
+    if (win is List) {
+      _winLo = null;
+      for (final p in win) {
+        if (p is List && p.isNotEmpty && p[0] is int) _winLo = min(_winLo ?? p[0] as int, p[0] as int);
+      }
+    }
     final v2 = win is List && ev['n'] is int && _allStamped(ev['turns']);
     final changed = v2 ? _mergeV2(ev) : _mergeV1(ev);
     _legacy = !v2;
@@ -1008,8 +1135,8 @@ class ChatSync {
     if (n is int && (_n == null || n < _n!)) _truncate(n);
     final changed = _put(ev['turns']);
     final before = ev['before'];
-    if (_pageBefore != null && before == _pageBefore) {
-      final shows = _pageShows;
+    if (_pageBefore != null && before == _pageBefore && ev['whole'] != true) {
+      final shows = _pageShows || _warmTo != null;
       final sent = _pageSent;
       _pageTimer?.cancel();
       _pageTimer = null;
@@ -1126,9 +1253,21 @@ class ChatSync {
       if (ix is! int || h is! String || ix < 0) continue;
       final n = _n;
       if (n != null && ix >= n) continue;
-      if (_held[ix]?.h == h) continue;
-      final turn = SyncTurn(ix: ix, h: h, json: _withRowsOf(_held[ix], t));
+      final was = _held[ix];
+      final steps = t['p'];
+      final SyncTurn turn;
+      if (steps != null) {
+        if (was == null || was.h == h || was.h != t['b'] || was.cut != (t['c'] ?? 0)) continue;
+        final json = applySteps(was.json, steps);
+        if (json == null) continue;
+        turn = SyncTurn(ix: ix, h: h, json: json..['h'] = h);
+      } else {
+        turn = SyncTurn(ix: ix, h: h, json: _withRowsOf(was, t));
+        // The same version: only news when it has rows that were left out.
+        if (was != null && was.h == h && turn.cut >= was.cut) continue;
+      }
       _held[ix] = turn;
+      if (turn.cut == 0) _endWhole(ix, true);
       changed.add(turn);
     }
     _keep(changed);
@@ -1253,7 +1392,7 @@ class ChatSync {
   List<SyncTurn> _run() {
     final lo = _viewLo ?? 0;
     var top = _held.lastKey();
-    final winStart = max(0, (_n ?? ((top ?? -1) + 1)) - window);
+    final winStart = _winLo ?? max(0, (_n ?? ((top ?? -1) + 1)) - window);
     while (top != null && top >= lo) {
       final out = <SyncTurn>[];
       int? k = top;
@@ -1496,6 +1635,11 @@ class PictureError implements Exception {
 
   @override
   String toString() => 'PictureError($code)';
+}
+
+class _WholeAsk {
+  final done = Completer<bool>();
+  Timer? timeout;
 }
 
 class _PicAsk {

@@ -3,6 +3,7 @@
 //
 //   copies(id, computer, root, synced, skipped)
 //   files(copy, dir, name, size, changed, file)   PK (copy, dir, name)
+//   parts(copy, rel, size, changed, file, tag, done)   big files on their way
 //
 // [dir] is relative to the project ('' = its top). A file lies in
 // `<copy id>/<file>`, a number: names of the computer never become names
@@ -14,6 +15,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,6 +64,32 @@ class CopyFile {
 
   String get stamp => stampOf(changed, size);
 }
+
+/// The first [done] bytes of a big file are here.
+@immutable
+class CopyPart {
+  const CopyPart({
+    required this.rel,
+    required this.size,
+    required this.changed,
+    required this.file,
+    required this.tag,
+    required this.done,
+  });
+
+  final String rel;
+  final int size;
+  final int changed;
+  final int file;
+
+  /// The version, in the computer's words.
+  final String tag;
+  final int done;
+}
+
+/// A line of a kept file, as the desktop's search gives it: [line] from 0,
+/// [text] trimmed and cut.
+typedef KeptHit = ({String path, int line, String text});
 
 /// A file read from a copy.
 @immutable
@@ -130,7 +158,8 @@ class CopyStore {
     final db = await (factory ?? databaseFactory).openDatabase(
       '${folder.path}/copies.db',
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
+        onUpgrade: (db, _, _) => db.execute(_parts),
         onCreate: (db, _) async {
           await db.execute(
             'CREATE TABLE copies(id INTEGER PRIMARY KEY AUTOINCREMENT, computer TEXT NOT NULL, root TEXT NOT NULL, '
@@ -140,14 +169,19 @@ class CopyStore {
             'CREATE TABLE files(copy INTEGER NOT NULL, dir TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, '
             'changed INTEGER NOT NULL, file INTEGER NOT NULL, PRIMARY KEY(copy, dir, name)) WITHOUT ROWID',
           );
+          await db.execute(_parts);
         },
       ),
     );
     final s = CopyStore._(db, folder);
-    final r = await db.rawQuery('SELECT IFNULL(MAX(file), 0) AS n FROM files');
+    final r = await db.rawQuery('SELECT IFNULL(MAX(file), 0) AS n FROM (SELECT file FROM files UNION ALL SELECT file FROM parts)');
     s._last = r.first['n'] as int;
     return s;
   }
+
+  static const _parts =
+      'CREATE TABLE parts(copy INTEGER NOT NULL, rel TEXT NOT NULL, size INTEGER NOT NULL, changed INTEGER NOT NULL, '
+      'file INTEGER NOT NULL, tag TEXT NOT NULL, done INTEGER NOT NULL, PRIMARY KEY(copy, rel)) WITHOUT ROWID';
 
   final Database _db;
   final Directory folder;
@@ -185,6 +219,7 @@ class CopyStore {
   Future<void> remove(int id) async {
     await _db.transaction((t) async {
       await t.rawDelete('DELETE FROM files WHERE copy = ?', [id]);
+      await t.rawDelete('DELETE FROM parts WHERE copy = ?', [id]);
       await t.rawDelete('DELETE FROM copies WHERE id = ?', [id]);
     });
     await _delete(_folderOf(id));
@@ -236,6 +271,29 @@ class CopyStore {
     }
   }
 
+  // ---- big files on their way ----
+
+  Future<List<CopyPart>> partsOf(int id) async => [
+    for (final r in await _db.rawQuery('SELECT * FROM parts WHERE copy = ?', [id]))
+      CopyPart(
+        rel: r['rel'] as String,
+        size: r['size'] as int,
+        changed: r['changed'] as int,
+        file: r['file'] as int,
+        tag: r['tag'] as String,
+        done: r['done'] as int,
+      ),
+  ];
+
+  /// Its bytes must be on the disk already. Nothing when the copy was removed.
+  Future<void> setPart(int id, CopyPart p) => _db.rawInsert(
+    'INSERT OR REPLACE INTO parts(copy, rel, size, changed, file, tag, done) '
+    'SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM copies WHERE id = ?)',
+    [id, p.rel, p.size, p.changed, p.file, p.tag, p.done, id],
+  );
+
+  Future<void> dropPart(int id, String rel) => _db.rawDelete('DELETE FROM parts WHERE copy = ? AND rel = ?', [id, rel]);
+
   static CopyFile _file(Map<String, Object?> r) => CopyFile(
     rel: _join(r['dir'] as String, r['name'] as String),
     size: r['size'] as int,
@@ -257,6 +315,7 @@ class CopyStore {
       for (final f in got) {
         final dir = _dirOf(f.rel), name = f.rel.substring(dir.isEmpty ? 0 : dir.length + 1);
         await was(dir, name);
+        await t.rawDelete('DELETE FROM parts WHERE copy = ? AND rel = ?', [id, f.rel]);
         await t.rawInsert('INSERT OR REPLACE INTO files(copy, dir, name, size, changed, file) VALUES (?, ?, ?, ?, ?, ?)', [
           id,
           dir,
@@ -280,9 +339,12 @@ class CopyStore {
   }
 
   /// Removes files of copy [id] that are in no list: the app ended while they
-  /// were on their way.
+  /// were on their way. Big ones are in [partsOf].
   Future<void> tidy(int id) async {
-    final keep = {for (final f in (await filesOf(id)).values) '${f.file}'};
+    final keep = {
+      for (final f in (await filesOf(id)).values) '${f.file}',
+      for (final p in await partsOf(id)) '${p.file}',
+    };
     try {
       await for (final e in _folderOf(id).list(followLinks: false)) {
         if (!keep.contains(e.path.split(Platform.pathSeparator).last)) await _delete(e);
@@ -382,6 +444,57 @@ class CopyStore {
       return null;
     }
   }
+
+  /// Files bigger than this are not searched, as on the computer.
+  static const searchSize = 1500000;
+  static const searchHits = 500;
+  static const _atOnce = 200;
+  final _searches = <String, int>{};
+
+  /// The lines with [query] in the files kept under [path]; null when no copy
+  /// has it. A newer search of the same folder ends this one.
+  Future<List<KeptHit>?> search(String computer, String path, String query) async {
+    final key = '$computer\n$path', my = _searches[key] = (_searches[key] ?? 0) + 1;
+    final c = await _find(computer, path);
+    if (c == null || c.at == null && (await filesOf(c.id)).isEmpty) return null;
+    final top = c.rel.isEmpty ? '' : '${c.rel}/', base = cleanRoot(path);
+    final files = [
+      for (final f in (await filesOf(c.id)).values)
+        if (f.rel.startsWith(top) && f.size > 0 && f.size <= searchSize)
+          ('${base == '/' ? '' : base}/${f.rel.substring(top.length)}', fileOf(c.id, f.file).path),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    final out = <KeptHit>[], q = query.toLowerCase();
+    for (var i = 0; i < files.length && out.length < searchHits && _searches[key] == my; i += _atOnce) {
+      out.addAll(await _look(files.sublist(i, (i + _atOnce).clamp(0, files.length)), q, searchHits - out.length));
+    }
+    return out;
+  }
+
+  /// Off the screen's thread.
+  static Future<List<KeptHit>> _look(List<(String, String)> files, String q, int most) => Isolate.run(() {
+    final out = <KeptHit>[];
+    for (final (path, at) in files) {
+      final String text;
+      try {
+        text = utf8.decode(File(at).readAsBytesSync());
+      } on FormatException {
+        continue; // not text
+      } on FileSystemException {
+        continue; // replaced by a newer one just now
+      }
+      if (!text.toLowerCase().contains(q)) continue;
+      var n = 0;
+      for (final line in const LineSplitter().convert(text)) {
+        if (line.toLowerCase().contains(q)) {
+          final t = line.trim();
+          out.add((path: path, line: n, text: t.length > 200 ? t.substring(0, 200) : t));
+          if (out.length >= most) return out;
+        }
+        n++;
+      }
+    }
+    return out;
+  });
 
   Future<void> close() => _db.close();
 }

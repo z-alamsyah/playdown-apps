@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/features/files/data/files_link.dart';
+import 'package:playdown_mobile/features/files/data/errors.dart' show FilesError, FilesErrorKind;
 import 'package:playdown_mobile/features/files/data/files_repo.dart';
 import 'package:playdown_mobile/features/search/data/files_repo_source.dart';
 import 'package:playdown_mobile/features/search/search.dart';
@@ -85,6 +86,16 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(n, 1);
     await sub.cancel();
+    repo.dispose();
+  });
+
+  test('offline: the copy is searched; without one the reason stays', () async {
+    final link = _Link()..answer = (c, a) => throw const FilesError(FilesErrorKind.offline, 'away');
+    final repo = FilesRepo.over(link, computer: 'mac');
+    const hit = SearchHit(path: '/r/a', line: 1, text: 'x');
+    final src = FilesRepoSearchSource((c) => repo, searchCopy: (c, root, q) async => root == '/r' ? const [hit] : null);
+    expect((await src.searchInFiles('mac', '/r', 'x')).single.path, '/r/a');
+    await expectLater(src.searchInFiles('mac', '/s', 'x'), throwsA(isA<SearchFailure>()));
     repo.dispose();
   });
 
