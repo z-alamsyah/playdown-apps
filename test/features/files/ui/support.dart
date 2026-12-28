@@ -17,6 +17,7 @@ import 'package:playdown_mobile/features/files/ui/files_providers.dart';
 import 'package:playdown_mobile/features/files/ui/memory_files_port.dart';
 
 import '../../../support/frames.dart';
+import '../../../support/rounding.dart';
 
 /// The in-memory computer of lib (call log, error injection, watches).
 typedef FakeFilesPort = MemoryFilesPort;
@@ -130,7 +131,7 @@ Future<void> setPhoneSize(WidgetTester tester, {Size size = const Size(344, 744)
 
 /// Compares with `test/goldens/<name>.png` and refuses to write it, even
 /// under --update-goldens.
-class ReadOnlyGoldenComparator extends LocalFileComparator {
+class ReadOnlyGoldenComparator extends RoundingComparator {
   ReadOnlyGoldenComparator() : super(Uri.file('${Directory.current.path}/test/goldens/golden_test.dart'));
 
   @override

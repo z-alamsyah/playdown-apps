@@ -92,13 +92,18 @@ class TerminalCursorLayer extends LeafRenderObjectWidget {
 
 class RenderTerminalCursor extends RenderBox {
   RenderTerminalCursor({
-    required this._viewKey,
-    required this._terminal,
-    required this._focusNode,
-    required this._scroll,
-    required this._cursorType,
-    required this._color,
-  });
+    required GlobalKey<TerminalViewState> viewKey,
+    required Terminal terminal,
+    required FocusNode focusNode,
+    required ScrollController scroll,
+    required TerminalCursorType cursorType,
+    required Color color,
+  }) : _viewKey = viewKey,
+       _terminal = terminal,
+       _focusNode = focusNode,
+       _scroll = scroll,
+       _cursorType = cursorType,
+       _color = color;
 
   GlobalKey<TerminalViewState> _viewKey;
   set viewKey(GlobalKey<TerminalViewState> v) {

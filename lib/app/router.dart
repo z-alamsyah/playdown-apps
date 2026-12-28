@@ -379,38 +379,51 @@ GoRouter buildRouter({
     return map(uri);
   }
 
+  // One step of the redirect; null = [uri] is where to be.
+  String? step(BuildContext context, Uri uri) {
+    final path = uri.path;
+    if ((kDebugMode && path.startsWith(Routes.gallery)) || (_devTools && path == Routes.dev)) return null;
+    final tablet = isTabletLayout(context);
+    final onPair = path == PairRoutes.add ||
+        path.startsWith('${PairRoutes.add}/') ||
+        path == PairRoutes.tAdd ||
+        path.startsWith('${PairRoutes.tAdd}/');
+    if (!onPair && isPairLinkLocation(uri)) {
+      return _withQuery(tablet ? PairRoutes.tAdd : PairRoutes.add, uri);
+    }
+    final legacy = legacyRedirect(uri);
+    if (legacy != null) return legacy;
+    if ((path == Routes.sessions || path == Routes.tHome) && (needsWelcome?.call() ?? false)) {
+      return Routes.welcome;
+    }
+    if (path == Routes.welcome) return null; // both layouts
+    final onTabletRoute = path == Routes.tHome || path.startsWith('${Routes.tHome}/');
+    if (tablet && !onTabletRoute) return mapLayout(uri, (u) => phoneToTablet(u, sessionRoot: sessionRoot));
+    if (!tablet && onTabletRoute) return mapLayout(uri, tabletToPhone);
+    final seg = uri.pathSegments;
+    if (seg.length == 4 && seg[1] == 'folder' && (onDesk?.call() ?? false)) {
+      return Uri(
+        path: Routes.tDesk,
+        queryParameters: {'cid': seg[2], 'root': seg[3], ...uri.queryParameters},
+      ).toString();
+    }
+    return null;
+  }
+
   return router = GoRouter(
     initialLocation: initialLocation,
     observers: observers,
     refreshListenable: layoutClass,
+    // Every step here: this go_router asks once per navigation, and a session
+    // on a tablet takes two (its folder, then Desk).
     redirect: (context, state) {
-      final path = state.uri.path;
-      if ((kDebugMode && path.startsWith(Routes.gallery)) || (_devTools && path == Routes.dev)) return null;
-      final tablet = isTabletLayout(context);
-      final onPair = path == PairRoutes.add ||
-          path.startsWith('${PairRoutes.add}/') ||
-          path == PairRoutes.tAdd ||
-          path.startsWith('${PairRoutes.tAdd}/');
-      if (!onPair && isPairLinkLocation(state.uri)) {
-        return _withQuery(tablet ? PairRoutes.tAdd : PairRoutes.add, state.uri);
+      String? to;
+      for (var n = 0; n < 5; n++) {
+        final next = step(context, to == null ? state.uri : Uri.parse(to));
+        if (next == null || next == to) break;
+        to = next;
       }
-      final legacy = legacyRedirect(state.uri);
-      if (legacy != null) return legacy;
-      if ((path == Routes.sessions || path == Routes.tHome) && (needsWelcome?.call() ?? false)) {
-        return Routes.welcome;
-      }
-      if (path == Routes.welcome) return null; // both layouts
-      final onTabletRoute = path == Routes.tHome || path.startsWith('${Routes.tHome}/');
-      if (tablet && !onTabletRoute) return mapLayout(state.uri, (u) => phoneToTablet(u, sessionRoot: sessionRoot));
-      if (!tablet && onTabletRoute) return mapLayout(state.uri, tabletToPhone);
-      final seg = state.uri.pathSegments;
-      if (seg.length == 4 && seg[1] == 'folder' && (onDesk?.call() ?? false)) {
-        return Uri(
-          path: Routes.tDesk,
-          queryParameters: {'cid': seg[2], 'root': seg[3], ...state.uri.queryParameters},
-        ).toString();
-      }
-      return null;
+      return to;
     },
     routes: [
       // ---------------------------------------------------------- phone

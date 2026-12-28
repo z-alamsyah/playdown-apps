@@ -38,8 +38,9 @@ int cmpVersion(String a, String b) {
   return 0;
 }
 
-/// Every iOS plugin's minimum iOS version, read from its Package.swift or
-/// podspec (path from .flutter-plugins-dependencies).
+/// Every iOS plugin's minimum iOS version, read from its Package.swift, or
+/// its podspec when it has none (the app builds with Swift packages; path
+/// from .flutter-plugins-dependencies).
 Map<String, String> pluginMinimums() {
   final f = File('.flutter-plugins-dependencies');
   if (!f.existsSync()) return const {};
@@ -50,7 +51,10 @@ Map<String, String> pluginMinimums() {
     String? best;
     final dir = Directory(path);
     if (!dir.existsSync()) continue;
-    for (final e in dir.listSync(recursive: true).whereType<File>()) {
+    final files = dir.listSync(recursive: true).whereType<File>().toList();
+    final swift = files.any((e) => e.path.endsWith('/Package.swift') && !e.path.contains('/example/'));
+    for (final e in files) {
+      if (swift && e.path.endsWith('.podspec')) continue;
       if (e.path.contains('/example/') || e.path.contains('/.dart_tool/')) continue;
       final base = e.uri.pathSegments.last;
       if (base != 'Package.swift' && !base.endsWith('.podspec')) continue;

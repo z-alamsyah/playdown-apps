@@ -129,5 +129,31 @@ void main() {
       expect(loc(r), Routes.tFolderOf('macbook', '~/work/web-app', session: 'pnpm-dev'));
       expect(tester.widget<T3Screen>(find.byType(T3Screen)).sessionId, 'pnpm-dev');
     });
+
+    testWidgets('a session on a tablet with Desk chosen opens in Desk', (tester) async {
+      tester.view.physicalSize = _tablet;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final r = buildRouter(
+        initialLocation: Routes.sessionOf('pc-1', 't3'),
+        sessionRoot: (_, _) => '/home/z/api',
+        onDesk: () => true,
+      );
+      addTearDown(r.dispose);
+      late BuildContext at;
+      await tester.pumpWidget(Builder(builder: (c) {
+        at = c;
+        return MediaQuery(data: const MediaQueryData(size: _tablet), child: Builder(builder: (c) {
+          at = c;
+          return const SizedBox();
+        }));
+      }));
+      final to = await r.routeInformationParser.parseRouteInformationWithDependencies(
+        RouteInformation(uri: Uri.parse(Routes.sessionOf('pc-1', 't3')), state: null),
+        at,
+      );
+      expect(to.uri.path, Routes.tDesk);
+      expect(to.uri.queryParameters, {'cid': 'pc-1', 'root': '/home/z/api', 'session': 't3'});
+    });
   });
 }

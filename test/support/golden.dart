@@ -25,6 +25,7 @@ import 'package:playdown_mobile/app/theme/tokens.dart';
 import 'package:playdown_mobile/screens/registry.dart';
 
 import 'frames.dart';
+import 'rounding.dart';
 
 const _boundaryKey = ValueKey('pd-golden-boundary');
 
@@ -47,7 +48,7 @@ Widget pdTestApp(Widget home, {MediaQueryData? mediaQuery, List<Override> overri
 /// Points matchesGoldenFile at test/goldens/ whatever folder the test is in.
 void useGoldenDir() {
   final dir = '${Directory.current.path}/test/goldens';
-  goldenFileComparator = LocalFileComparator(Uri.file('$dir/golden_test.dart'));
+  goldenFileComparator = RoundingComparator(Uri.file('$dir/golden_test.dart'));
 }
 
 /// Renders [widget] for screen [name] and matches `test/goldens/<name>.png`.

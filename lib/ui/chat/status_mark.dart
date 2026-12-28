@@ -49,7 +49,7 @@ class _ChatStatusMarkState extends State<ChatStatusMark> with WidgetsBindingObse
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _visible = TickerMode.valuesOf(context).enabled && !MediaQuery.disableAnimationsOf(context);
+    _visible = TickerMode.of(context) && !MediaQuery.disableAnimationsOf(context);
     _set();
   }
 

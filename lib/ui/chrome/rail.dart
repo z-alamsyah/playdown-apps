@@ -307,7 +307,7 @@ class PdFolderBar extends StatelessWidget {
                   buildDefaultDragHandles: false,
                   proxyDecorator: _lifted,
                   onReorderStart: (_) => HapticFeedback.selectionClick(),
-                  onReorderItem: (from, to) => onMoveTab?.call(g.id, from, to),
+                  onReorder: (from, to) => onMoveTab?.call(g.id, from, _place(from, to)),
                   itemCount: g.count,
                   itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
                     key: ValueKey('folder-tab-${g.id}-${tabs[first + i].id ?? tabs[first + i].folder}'),
@@ -323,6 +323,9 @@ class PdFolderBar extends StatelessWidget {
     );
   }
 
+  /// `onReorder` counts the place with the moved one still in the list.
+  static int _place(int from, int to) => to > from ? to - 1 : to;
+
   Widget _grouped(List<PdFolderGroup> groups) {
     final first = <int>[];
     var n = 0;
@@ -336,7 +339,7 @@ class PdFolderBar extends StatelessWidget {
       buildDefaultDragHandles: false,
       proxyDecorator: _lifted,
       onReorderStart: (_) => HapticFeedback.selectionClick(),
-      onReorderItem: (from, to) => onMoveGroup?.call(from, to),
+      onReorder: (from, to) => onMoveGroup?.call(from, _place(from, to)),
       itemCount: groups.length,
       itemBuilder: (context, i) => _group(groups[i], i, first[i]),
       footer: Center(child: _add()),

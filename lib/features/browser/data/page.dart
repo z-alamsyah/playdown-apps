@@ -3,13 +3,13 @@
 
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
+import '../../../platform/pick_files.dart';
 import 'address.dart';
 import 'browser_platform.dart';
 
@@ -265,11 +265,8 @@ class WebViewPage implements BrowserPage {
   }
 
   Future<List<String>> _pickFiles(FileSelectorParams p) async {
-    final picked = await FilePicker.pickFiles();
-    return [
-      for (final f in p.mode == FileSelectorMode.openMultiple ? picked : picked.take(1))
-        if (f.path != null) Uri.file(f.path!).toString(),
-    ];
+    final picked = await pickAnyFiles(several: p.mode == FileSelectorMode.openMultiple);
+    return [for (final f in picked) Uri.file(f.path).toString()];
   }
 
   void _do(Future<void> Function() what) => unawaited(_ready.then((_) => _gone ? null : what()));

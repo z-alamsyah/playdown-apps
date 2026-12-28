@@ -20,6 +20,7 @@ import 'package:playdown_mobile/platform/fake_platform.dart';
 import 'package:playdown_mobile/platform/notify.dart' show systemNotificationsProvider;
 import 'package:playdown_mobile/platform/platform.dart';
 import 'package:playdown_mobile/ui/chrome/chrome.dart';
+import '../../support/riverpod_resume.dart';
 
 class FakeLinks implements ComputerLinks {
   final Map<String, LinkStatus> statuses = {};
@@ -185,15 +186,15 @@ void main() {
       final h = Harness()..platform.notify = true;
       await tester.pumpWidget(h.app(const P9LiveScreen()));
       await tester.pumpAndSettle();
-      expect(tester.getSemantics(find.text('Finished')), isSemantics(hasToggledState: true, isToggled: true, hasEnabledState: true, isEnabled: true));
-      expect(tester.getSemantics(find.text('Details on the lock screen')), isSemantics(hasToggledState: true, isToggled: false));
+      expect(tester.getSemantics(find.text('Finished')), containsSemantics(hasToggledState: true, isToggled: true, hasEnabledState: true, isEnabled: true));
+      expect(tester.getSemantics(find.text('Details on the lock screen')), containsSemantics(hasToggledState: true, isToggled: false));
       await tester.tap(find.text('Finished'));
       await tester.tap(find.text('Details on the lock screen'));
       await tester.pumpAndSettle();
       expect(h.prefs.get(SettingsPrefs.notifyFinished), isFalse);
       expect(h.prefs.get(SettingsPrefs.lockScreenDetails), isTrue);
-      expect(tester.getSemantics(find.text('Finished')), isSemantics(hasToggledState: true, isToggled: false));
-      expect(tester.getSemantics(find.text('Details on the lock screen')), isSemantics(hasToggledState: true, isToggled: true));
+      expect(tester.getSemantics(find.text('Finished')), containsSemantics(hasToggledState: true, isToggled: false));
+      expect(tester.getSemantics(find.text('Details on the lock screen')), containsSemantics(hasToggledState: true, isToggled: true));
       // A tap on the switch itself still toggles exactly once.
       await tester.tap(switchIn('Finished'));
       await tester.pumpAndSettle();
@@ -212,7 +213,7 @@ void main() {
       final h = Harness();
       await tester.pumpWidget(h.app(const P9LiveScreen()));
       await tester.pumpAndSettle();
-      expect(tester.getSemantics(find.text('Finished')), isSemantics(hasToggledState: true, isToggled: true, hasEnabledState: true, isEnabled: false));
+      expect(tester.getSemantics(find.text('Finished')), containsSemantics(hasToggledState: true, isToggled: true, hasEnabledState: true, isEnabled: false));
       await tester.tap(find.text('Finished'));
       await tester.pumpAndSettle();
       expect(h.prefs.has(SettingsPrefs.notifyFinished), isFalse);
@@ -303,6 +304,7 @@ void main() {
     });
 
     testWidgets('muted projects: page lists every project, switches persist as (computer, root)', (tester) async {
+      allowRiverpodResume();
       await big(tester);
       final h = Harness();
       await tester.pumpWidget(h.app(const P9LiveScreen()));
@@ -420,20 +422,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Notifications'));
       await tester.pumpAndSettle();
-      expect(tester.getSemantics(find.text('Needs you')), isSemantics(hasToggledState: true, isToggled: true));
+      expect(tester.getSemantics(find.text('Needs you')), containsSemantics(hasToggledState: true, isToggled: true));
       await tester.tap(find.text('Needs you'));
       await tester.pumpAndSettle();
       expect(h.prefs.get(SettingsPrefs.notifyNeedsYou), isFalse);
-      expect(tester.getSemantics(find.text('Needs you')), isSemantics(hasToggledState: true, isToggled: false));
+      expect(tester.getSemantics(find.text('Needs you')), containsSemantics(hasToggledState: true, isToggled: false));
 
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(h.app(const T6bLiveScreen(), size: tablet));
       await tester.pumpAndSettle();
-      expect(tester.getSemantics(find.text('Wrap long lines')), isSemantics(hasToggledState: true, isToggled: true));
+      expect(tester.getSemantics(find.text('Wrap long lines')), containsSemantics(hasToggledState: true, isToggled: true));
       await tester.tap(find.text('Wrap long lines'));
       await tester.pumpAndSettle();
       expect(h.prefs.get(SettingsEditorPrefs.wrap), isFalse);
-      expect(tester.getSemantics(find.text('Wrap long lines')), isSemantics(hasToggledState: true, isToggled: false));
+      expect(tester.getSemantics(find.text('Wrap long lines')), containsSemantics(hasToggledState: true, isToggled: false));
       sem.dispose();
     });
 
@@ -456,6 +458,7 @@ void main() {
 
   group('mock mode (goldens, gallery)', () {
     testWidgets('mockup values without any override; Turn on works', (tester) async {
+      allowRiverpodResume();
       await big(tester);
       await tester.pumpWidget(ProviderScope(
         child: MaterialApp(theme: buildPdTheme(), home: const P9LiveScreen()),

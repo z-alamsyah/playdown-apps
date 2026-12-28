@@ -168,8 +168,8 @@ class _PictureViewerState extends State<PictureViewer> {
       const s = 2.5;
       final p = d.localPosition;
       _zoom.value = Matrix4.identity()
-        ..translateByDouble(-p.dx * (s - 1), -p.dy * (s - 1), 0, 1)
-        ..scaleByDouble(s, s, 1, 1);
+        ..translate(-p.dx * (s - 1), -p.dy * (s - 1))
+        ..scale(s, s, 1);
     }
   }
 

@@ -23,13 +23,13 @@
 
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../platform/pick_files.dart';
 import '../../../data/models.dart' show GitMark;
 import '../../../data/offline/offline_store.dart';
 import '../../../data/providers.dart' show linkProvider, savedComputerProvider;
@@ -462,10 +462,10 @@ typedef FilesPicker = Future<List<PickedFile>> Function();
 /// The device's file picker (photos, PDFs, any file; several at once).
 final filesPickerProvider = Provider<FilesPicker>(
   (ref) => () async {
-    final files = await FilePicker.pickFiles();
+    final files = await pickAnyFiles();
     return [
       for (final f in files)
-        PickedFile(name: f.name, length: () async => f.lengthSync() ?? await f.length(), read: f.readAsBytes),
+        PickedFile(name: f.name, length: f.length, read: f.readAsBytes),
     ];
   },
 );

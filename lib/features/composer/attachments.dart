@@ -19,13 +19,12 @@ import 'dart:convert';
 
 // Always there: it is what file_picker itself uses on Android.
 // ignore: depend_on_referenced_packages
-import 'package:android_file_picker/android_file_picker.dart' show FilePickerAndroid;
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../platform/pick_files.dart';
 import '../../data/sync/models.dart';
 import '../housekeeping/files.dart';
 import 'composer_texts.dart';
@@ -282,25 +281,19 @@ class ImagePickerSource implements AttachmentSource {
           out.add(await _read(f));
         }
       } catch (_) {} // nothing to be had from it
-      try {
-        final r = await FilePickerAndroid().retrieveLostData();
-        for (final f in r?.files ?? const <PlatformFile>[]) {
-          final size = f.lengthSync() ?? await f.length() ?? 0;
-          final bytes = size <= AttachLimits.maxFile ? await f.readAsBytes() : Uint8List(0);
-          out.add(PickedMedia(name: f.name, bytes: bytes, size: size));
-        }
-      } catch (_) {}
+      // Files (not photos) picked while Android ended the app are lost: this
+      // version of the picker does not give them back.
       return out;
     });
   }
 
   @override
   Future<List<PickedMedia>> files({required int limit}) => _tidy(() async {
-    final picked = await FilePicker.pickFiles();
+    final picked = await pickAnyFiles();
     return [
       for (final (i, f) in picked.indexed)
         await () async {
-          final size = f.lengthSync() ?? await f.length() ?? 0;
+          final size = await f.length();
           final read = i < limit && size <= AttachLimits.maxFile;
           return PickedMedia(name: f.name, bytes: read ? await f.readAsBytes() : Uint8List(0), size: size);
         }(),

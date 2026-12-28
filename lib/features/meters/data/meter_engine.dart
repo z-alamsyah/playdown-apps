@@ -150,7 +150,7 @@ class MeterMemory {
 class ComputerMeters extends ChangeNotifier {
   ComputerMeters({
     required this.computer,
-    required this._port,
+    required MeterPort port,
     this.clock = const SyncClock(),
     ValueListenable<bool>? visible,
     String procsBy = 'cpu',
@@ -167,7 +167,8 @@ class ComputerMeters extends ChangeNotifier {
     this.procLimit = 10,
     this.keepEvery = const Duration(seconds: 30),
     this.kept,
-  }) : _visible = visible ?? _alwaysVisible,
+  }) : _port = port,
+       _visible = visible ?? _alwaysVisible,
        _by = normalizeBy(procsBy) {
     _online = _port.online(computer);
     _closedByIndex = _port.playdownClosed(computer);

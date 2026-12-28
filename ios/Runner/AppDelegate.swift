@@ -1,3 +1,4 @@
+import CommonCrypto
 import CryptoKit
 import Flutter
 import Network
@@ -7,19 +8,16 @@ import UserNotifications
 import WebKit
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+@objc class AppDelegate: FlutterAppDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
-  }
-
-  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
-    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    if let r = engineBridge.pluginRegistry.registrar(forPlugin: "PdPlatformPlugin") {
+    GeneratedPluginRegistrant.register(with: self)
+    if let r = registrar(forPlugin: "PdPlatformPlugin") {
       PdPlatformPlugin.register(with: r)
     }
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }
 
@@ -239,15 +237,15 @@ final class PdPlatformPlugin: NSObject, FlutterPlugin {
       } catch {
         let e = error as NSError
         let under = e.userInfo[NSUnderlyingErrorKey] as? NSError
-        let full = e.code == NSFileWriteOutOfSpaceError || under?.code == Int(ENOSPC)
+        let full = e.code == NSFileWriteOutOfSpaceError || e.code == Int(ENOSPC) || under?.code == Int(ENOSPC)
         DispatchQueue.main.async { result(FlutterError(code: full ? "full" : "failed", message: nil, details: nil)) }
       }
     }
   }
 
   private func shareFile(_ path: String) -> Bool {
-    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    let windows = scenes.flatMap { $0.windows }
+    // No scenes: those began with iOS 13.
+    let windows = UIApplication.shared.windows
     guard FileManager.default.fileExists(atPath: path),
           var top = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
     else { return false }
@@ -362,7 +360,7 @@ enum PdVault {
 
   /// The stored key; nil when there is none. Throws when the Keychain cannot
   /// be read now (for example before the first unlock after a restart).
-  private static func existingKey() throws -> SymmetricKey? {
+  private static func existingKey() throws -> Data? {
     var q = keyQuery()
     q[kSecReturnData as String] = true
     q[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -372,13 +370,13 @@ enum PdVault {
     guard st == errSecSuccess, let data = out as? Data, data.count == 32 else {
       throw PdUnavailable(why: "keychain read \(st)")
     }
-    return SymmetricKey(data: data)
+    return data
   }
 
-  private static func newKey() throws -> SymmetricKey {
-    let key = SymmetricKey(size: .bits256)
+  private static func newKey() throws -> Data {
+    let key = try PdGcm.random(32)
     var q = keyQuery()
-    q[kSecValueData as String] = key.withUnsafeBytes { Data($0) }
+    q[kSecValueData as String] = key
     q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
     let st = SecItemAdd(q as CFDictionary, nil)
     if st == errSecDuplicateItem, let k = try existingKey() { return k }
@@ -402,7 +400,7 @@ enum PdVault {
 /// Files on their way from a computer (`pd/files`), used on one queue. Each is
 /// in a folder of its own in the caches, so it keeps its name.
 final class PdDownloads {
-  private var open: [Int: (url: URL, handle: FileHandle)] = [:]
+  private var open: [Int: (url: URL, fd: Int32)] = [:]
   private var ids = 0
   private let home = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
     .appendingPathComponent("Downloads", isDirectory: true)
@@ -412,26 +410,42 @@ final class PdDownloads {
     let dir = home.appendingPathComponent(UUID().uuidString, isDirectory: true)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     let url = dir.appendingPathComponent(name.replacingOccurrences(of: "/", with: "_"))
-    try Data().write(to: url)
+    let fd = Darwin.open(url.path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+    if fd < 0 { throw Self.failure() }
     ids += 1
-    open[ids] = (url, try FileHandle(forWritingTo: url))
+    open[ids] = (url, fd)
     return ids
   }
 
   func write(_ id: Int, _ bytes: Data) throws {
     guard let file = open[id] else { throw CocoaError(.fileNoSuchFile) }
-    try file.handle.write(contentsOf: bytes)
+    // Not FileHandle: before iOS 13.4 a full disk ends the app there.
+    try bytes.withUnsafeBytes { (b: UnsafeRawBufferPointer) in
+      var done = 0
+      while done < b.count {
+        let n = Darwin.write(file.fd, b.baseAddress! + done, b.count - done)
+        if n < 0 {
+          if errno == EINTR { continue }
+          throw Self.failure()
+        }
+        done += n
+      }
+    }
+  }
+
+  private static func failure() -> NSError {
+    return NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
   }
 
   func finish(_ id: Int) throws -> [String: String] {
     guard let file = open.removeValue(forKey: id) else { throw CocoaError(.fileNoSuchFile) }
-    try file.handle.close()
+    if close(file.fd) != 0 { throw Self.failure() }
     return ["uri": file.url.path, "name": file.url.lastPathComponent]
   }
 
   func discard(_ id: Int) {
     guard let file = open.removeValue(forKey: id) else { return }
-    try? file.handle.close()
+    close(file.fd)
     try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent())
   }
 
@@ -448,7 +462,7 @@ final class PdDownloads {
 }
 
 // MARK: - BEGIN PdIosCore
-// Pure Swift + CryptoKit, no Flutter / UIKit: test/ios/swift/run_core_test.sh
+// Pure Swift + CryptoKit / CommonCrypto, no Flutter / UIKit: test/ios/swift/run_core_test.sh
 // compiles this block on the Mac and checks it, RunnerTests checks it in Xcode.
 
 struct PdUnavailable: Error {
@@ -460,9 +474,12 @@ enum PdSealedBox {
   static let nonceBytes = 12
   static let tagBytes = 16
 
-  static func seal(_ plain: String, key: SymmetricKey) throws -> String {
+  static func seal(_ plain: String, key: Data) throws -> String {
+    guard #available(iOS 13.0, macOS 10.15, *) else {
+      return try PdGcm.seal(Data(plain.utf8), key: key, nonce: PdGcm.random(nonceBytes)).base64EncodedString()
+    }
     do {
-      let box = try AES.GCM.seal(Data(plain.utf8), using: key)
+      let box = try AES.GCM.seal(Data(plain.utf8), using: SymmetricKey(data: key))
       guard let combined = box.combined else { throw PdUnavailable(why: "seal") }
       return combined.base64EncodedString()
     } catch let e as PdUnavailable {
@@ -480,15 +497,112 @@ enum PdSealedBox {
   }
 
   /// nil when it is not ours: bad base64, too short, or another key / changed data.
-  static func unseal(_ boxed: String, key: SymmetricKey) -> String? {
+  static func unseal(_ boxed: String, key: Data) -> String? {
     guard let raw = Data(base64Encoded: boxed), raw.count >= nonceBytes + tagBytes else { return nil }
+    guard #available(iOS 13.0, macOS 10.15, *) else {
+      return PdGcm.open(raw, key: key).flatMap { String(data: $0, encoding: .utf8) }
+    }
     do {
       let box = try AES.GCM.SealedBox(combined: raw)
-      let plain = try AES.GCM.open(box, using: key)
+      let plain = try AES.GCM.open(box, using: SymmetricKey(data: key))
       return String(data: plain, encoding: .utf8)
     } catch {
       return nil
     }
+  }
+}
+
+/// AES-256-GCM for iOS 12, which has no CryptoKit: the system's AES
+/// (CommonCrypto) for the blocks, and the counter mode and the tag of NIST
+/// SP 800-38D here. No extra data, 12-byte nonce, 16-byte tag. For tokens of
+/// a few bytes only: the tag is worked out bit by bit.
+/// test/ios/swift checks it against CryptoKit and Android's javax.crypto.
+enum PdGcm {
+  static func random(_ n: Int) throws -> Data {
+    var d = Data(count: n)
+    let st = d.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, n, $0.baseAddress!) }
+    guard st == errSecSuccess else { throw PdUnavailable(why: "random \(st)") }
+    return d
+  }
+
+  /// nonce ‖ ciphertext ‖ tag.
+  static func seal(_ plain: Data, key: Data, nonce: Data) throws -> Data {
+    guard let out = crypt([UInt8](plain), key: key, nonce: [UInt8](nonce)),
+          let t = tag(out, key: key, nonce: [UInt8](nonce))
+    else { throw PdUnavailable(why: "seal") }
+    return nonce + Data(out) + Data(t)
+  }
+
+  /// nil when the tag does not fit: another key, or changed.
+  static func open(_ box: Data, key: Data) -> Data? {
+    let b = [UInt8](box)
+    guard b.count >= 28 else { return nil }
+    let nonce = Array(b[0..<12]), ct = Array(b[12..<(b.count - 16)]), had = b[(b.count - 16)...]
+    guard let t = tag(ct, key: key, nonce: nonce) else { return nil }
+    // Every byte is looked at, whichever is wrong.
+    var diff: UInt8 = 0
+    for (x, y) in zip(t, had) { diff |= x ^ y }
+    guard diff == 0, let plain = crypt(ct, key: key, nonce: nonce) else { return nil }
+    return Data(plain)
+  }
+
+  /// One or more whole blocks through AES.
+  private static func aes(_ blocks: [UInt8], key: Data) -> [UInt8]? {
+    guard key.count == kCCKeySizeAES256 else { return nil }
+    var out = [UInt8](repeating: 0, count: blocks.count)
+    var n = 0
+    let k = [UInt8](key)
+    let st = CCCrypt(CCOperation(kCCEncrypt), CCAlgorithm(kCCAlgorithmAES), CCOptions(kCCOptionECBMode),
+                     k, k.count, nil, blocks, blocks.count, &out, out.count, &n)
+    return st == kCCSuccess && n == blocks.count ? out : nil
+  }
+
+  private static func counter(_ nonce: [UInt8], _ i: UInt32) -> [UInt8] {
+    return nonce + [UInt8(truncatingIfNeeded: i >> 24), UInt8(truncatingIfNeeded: i >> 16),
+                    UInt8(truncatingIfNeeded: i >> 8), UInt8(truncatingIfNeeded: i)]
+  }
+
+  /// Counter mode from 2 on (1 is the tag's).
+  private static func crypt(_ data: [UInt8], key: Data, nonce: [UInt8]) -> [UInt8]? {
+    if data.isEmpty { return [] }
+    var blocks = [UInt8]()
+    for i in 0..<((data.count + 15) / 16) { blocks += counter(nonce, UInt32(i) + 2) }
+    guard let pad = aes(blocks, key: key) else { return nil }
+    return zip(data, pad).map { $0 ^ $1 }
+  }
+
+  private static func tag(_ ct: [UInt8], key: Data, nonce: [UInt8]) -> [UInt8]? {
+    guard let h = aes([UInt8](repeating: 0, count: 16), key: key), let last = aes(counter(nonce, 1), key: key)
+    else { return nil }
+    var data = ct + [UInt8](repeating: 0, count: (16 - ct.count % 16) % 16)
+    data += [UInt8](repeating: 0, count: 8) // no extra data
+    let bits = UInt64(ct.count) * 8
+    for s in stride(from: 56, through: 0, by: -8) { data.append(UInt8(truncatingIfNeeded: bits >> UInt64(s))) }
+    let hh = (word(h, 0), word(h, 8))
+    var y: (UInt64, UInt64) = (0, 0)
+    for i in stride(from: 0, to: data.count, by: 16) {
+      y = times((y.0 ^ word(data, i), y.1 ^ word(data, i + 8)), hh)
+    }
+    var out = [UInt8]()
+    for w in [y.0, y.1] { for s in stride(from: 56, through: 0, by: -8) { out.append(UInt8(truncatingIfNeeded: w >> UInt64(s))) } }
+    return zip(out, last).map { $0 ^ $1 }
+  }
+
+  private static func word(_ b: [UInt8], _ at: Int) -> UInt64 {
+    return b[at..<(at + 8)].reduce(0) { $0 << 8 | UInt64($1) }
+  }
+
+  /// The product in GF(2^128), without branches on secret bits.
+  private static func times(_ x: (UInt64, UInt64), _ y: (UInt64, UInt64)) -> (UInt64, UInt64) {
+    var z: (UInt64, UInt64) = (0, 0), v = y
+    for i in 0..<128 {
+      let bit = (i < 64 ? x.0 >> UInt64(63 - i) : x.1 >> UInt64(127 - i)) & 1
+      let take = 0 &- bit
+      z = (z.0 ^ (v.0 & take), z.1 ^ (v.1 & take))
+      let carry = 0 &- (v.1 & 1)
+      v = ((v.0 >> 1) ^ (carry & 0xE100_0000_0000_0000), v.1 >> 1 | v.0 << 63)
+    }
+    return z
   }
 }
 

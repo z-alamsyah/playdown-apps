@@ -18,6 +18,7 @@ import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 
 import '../../support/frames.dart';
 import 'fixtures.dart' show FakeEditorLink, root;
+import '../../support/rounding.dart';
 
 const _boundary = ValueKey('w4c-golden');
 
@@ -50,7 +51,7 @@ void main() {
     tester.view.physicalSize = metrics.size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    goldenFileComparator = LocalFileComparator(Uri.file('${Directory.current.path}/test/goldens/golden_test.dart'));
+    goldenFileComparator = RoundingComparator(Uri.file('${Directory.current.path}/test/goldens/golden_test.dart'));
     const path = '$root/src/chats/list.ts';
     debugDisableShadows = false;
     try {

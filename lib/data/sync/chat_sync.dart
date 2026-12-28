@@ -137,8 +137,9 @@ class ChatSync {
     required this.rowId,
     this.clock = const SyncClock(),
     this.random,
-    this._unseen = false,
-  }) : _storeF = store,
+    bool unseen = false,
+  }) : _unseen = unseen,
+       _storeF = store,
        _key = ChatKeys.row(computer, rowId) {
     _view = ChatView(chat: _key, connected: link.online);
   }

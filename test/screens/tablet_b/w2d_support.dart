@@ -188,8 +188,8 @@ List<Override> liveOverrides(
 const tabletSize = Size(1180, 720);
 
 /// Pumps the whole app (real router) at [location] on a tablet.
-Future<void> pumpTabletApp(WidgetTester t, String location, List<Override> overrides) async {
-  t.view.physicalSize = tabletSize;
+Future<void> pumpTabletApp(WidgetTester t, String location, List<Override> overrides, {Size size = tabletSize}) async {
+  t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   await t.pumpWidget(ProviderScope(overrides: overrides, child: PlaydownApp(initialLocation: location)));

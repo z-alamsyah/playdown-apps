@@ -108,7 +108,7 @@ String _stripBrackets(String h) => h.replaceAll(RegExp(r'^\[+|\]+$'), '');
 /// `[fd7a::1]:7423`, `mac.tail1234.ts.net:7423`) or an `https://` URL.
 @immutable
 class LinkAddr {
-  const LinkAddr({required this.addr, this._kind});
+  const LinkAddr({required this.addr, String? kind}) : _kind = kind;
 
   /// As stored / scanned.
   final String addr;
@@ -178,14 +178,17 @@ class LinkAddr {
 @immutable
 class LinkTarget {
   const LinkTarget({
-    this._addrs = const [],
+    List<LinkAddr> addrs = const [],
     String? deviceToken,
     String? token,
     this.preferred,
-    this._host,
-    this._port = defaultLinkPort,
+    String? host,
+    int port = defaultLinkPort,
     bool paired = false,
-  }) : token = deviceToken ?? token ?? '',
+  }) : _addrs = addrs,
+       _host = host,
+       _port = port,
+       token = deviceToken ?? token ?? '',
        paired = paired || deviceToken != null;
 
   /// `host:port` as typed or scanned (`100.88.14.7:7423`; no port = 7423).

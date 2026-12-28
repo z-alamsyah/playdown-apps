@@ -155,8 +155,7 @@ void main() {
   }
 
   Future<void> phone(WidgetTester t) async {
-    await pumpTabletApp(t, Routes.sessions, overrides());
-    t.view.physicalSize = const Size(360, 760);
+    await pumpTabletApp(t, Routes.sessions, overrides(), size: const Size(360, 760));
     await frames(t);
     final router = GoRouter.of(t.element(find.byType(Navigator).first));
     router.go(Routes.sessions);

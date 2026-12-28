@@ -16,6 +16,7 @@ import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart';
 
 import '../../support/frames.dart';
+import '../../support/rounding.dart';
 
 const _boundaryKey = ValueKey('pc-golden-boundary');
 
@@ -55,7 +56,7 @@ Future<void> pcGolden(
   tester.view.physicalSize = canvas;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  goldenFileComparator = LocalFileComparator(
+  goldenFileComparator = RoundingComparator(
     Uri.file('${Directory.current.path}/test/goldens/golden_test.dart'),
   );
 

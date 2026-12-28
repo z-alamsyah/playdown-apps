@@ -33,6 +33,7 @@ import 'package:playdown_mobile/features/settings/theme/schedule.dart' show Them
 import 'package:playdown_mobile/features/session/data/providers.dart' show sessionLiveProvider;
 import 'package:playdown_mobile/ui/chrome/chrome.dart';
 
+import '../../support/riverpod_resume.dart';
 import 'w2d_support.dart';
 
 class _Platform implements BrowserPlatform {
@@ -254,9 +255,7 @@ void main() {
   });
 
   Future<void> pumpPhone(WidgetTester t, String at, [List<Override> more = const []]) async {
-    await pumpTabletApp(t, web, [...overrides(), ...more]);
-    t.view.physicalSize = const Size(360, 760);
-    await t.pumpAndSettle();
+    await pumpTabletApp(t, web, [...overrides(), ...more], size: const Size(360, 760));
     GoRouter.of(t.element(find.byType(Navigator).first)).go(at);
     await t.pumpAndSettle();
   }
@@ -357,6 +356,7 @@ void main() {
   });
 
   testWidgets('phone: from a session the bar comes back to it, also over the settings', (t) async {
+    allowRiverpodResume();
     await pumpPhone(t, Routes.sessions);
     final router = GoRouter.of(t.element(find.byType(Navigator).first));
     router.push(Routes.sessionOf('office', 'c1')).ignore();

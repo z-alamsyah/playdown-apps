@@ -7,7 +7,7 @@
 import CryptoKit
 import Foundation
 
-func keyFromHex(_ hex: String) -> SymmetricKey {
+func keyFromHex(_ hex: String) -> Data {
   var bytes = [UInt8]()
   var i = hex.startIndex
   while i < hex.endIndex {
@@ -15,7 +15,7 @@ func keyFromHex(_ hex: String) -> SymmetricKey {
     bytes.append(UInt8(hex[i..<j], radix: 16)!)
     i = j
   }
-  return SymmetricKey(data: Data(bytes))
+  return Data(bytes)
 }
 
 var checks = 0
@@ -39,6 +39,22 @@ func selftest() {
     check(raw.count == 12 + plain.utf8.count + 16, "layout nonce12 ‖ ct ‖ tag16 for \(plain.debugDescription)")
     check(PdSealedBox.unseal(boxed, key: other) == nil, "other key → nil for \(plain.debugDescription)")
   }
+
+  // iOS 12's own AES-GCM gives the same bytes as CryptoKit, and each opens the other's.
+  for n in [0, 1, 15, 16, 17, 31, 32, 33, 43, 64, 100, 255, 1000] {
+    for _ in 0..<20 {
+      let k = try! PdGcm.random(32), nonce = try! PdGcm.random(12), plain = n == 0 ? Data() : try! PdGcm.random(n)
+      let mine = try! PdGcm.seal(plain, key: k, nonce: nonce)
+      let theirs = try! AES.GCM.seal(plain, using: SymmetricKey(data: k), nonce: AES.GCM.Nonce(data: nonce)).combined!
+      check(mine == theirs, "GCM of \(n) bytes is CryptoKit's")
+      check(PdGcm.open(theirs, key: k) == plain, "GCM opens CryptoKit's \(n) bytes")
+      var bad = mine
+      bad[Int.random(in: 0..<bad.count)] ^= 1 << UInt8.random(in: 0..<8)
+      check(PdGcm.open(bad, key: k) == nil, "GCM: a changed bit in \(n) bytes → nil")
+      check(PdGcm.open(mine, key: nonce + nonce + nonce.prefix(8)) == nil, "GCM: another key → nil")
+    }
+  }
+  check(PdGcm.open(Data(count: 27), key: key) == nil, "GCM: too short → nil")
 
   // A fresh nonce per seal.
   let a = try! PdSealedBox.seal("same", key: key)

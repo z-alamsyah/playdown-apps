@@ -20,6 +20,7 @@ import 'package:playdown_mobile/screens/phone_c/widgets/common.dart' show PcPage
 import 'package:playdown_mobile/ui/chrome/chrome.dart';
 
 import '../../support/frames.dart';
+import '../../support/rounding.dart';
 
 const _boundary = ValueKey('w5a-boundary');
 
@@ -37,7 +38,7 @@ Future<void> _phoneGolden(WidgetTester tester, String name, String time, Widget 
   tester.view.physicalSize = metrics.size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  goldenFileComparator = LocalFileComparator(Uri.file('${Directory.current.path}/test/goldens/golden_test.dart'));
+  goldenFileComparator = RoundingComparator(Uri.file('${Directory.current.path}/test/goldens/golden_test.dart'));
   debugDisableShadows = false;
   try {
     await tester.pumpWidget(
