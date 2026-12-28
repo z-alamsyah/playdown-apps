@@ -114,6 +114,14 @@ Typography _typography(TextTheme text) {
   return Typography.material2021(englishLike: geometry, dense: geometry, tall: geometry);
 }
 
+/// Pages come in from the right and go back there, on Android as on iOS.
+const pdPageTransitions = PageTransitionsTheme(
+  builders: {
+    TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+    TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+  },
+);
+
 ThemeData buildPdTheme() {
   final text = _textTheme();
   return ThemeData(
@@ -128,13 +136,7 @@ ThemeData buildPdTheme() {
     canvasColor: PdColors.bg,
     dividerColor: PdColors.border,
     splashFactory: InkRipple.splashFactory,
-    // Pages come in from the right and go back there, on Android as on iOS.
-    pageTransitionsTheme: const PageTransitionsTheme(
-      builders: {
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      },
-    ),
+    pageTransitionsTheme: pdPageTransitions,
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     iconTheme: const IconThemeData(color: PdColors.muted, size: PdSize.iconButtonIcon),

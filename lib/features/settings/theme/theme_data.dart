@@ -11,6 +11,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/theme.dart' show pdPageTransitions;
 import '../../../app/theme/tokens.dart' show PdFonts, PdFontSize, PdRadius, PdSize, PdText;
 import 'palettes.dart';
 import 'themed_color.dart';
@@ -135,6 +136,7 @@ ThemeData buildPdThemeFor(PdPalette p) {
     canvasColor: c(PdTone.bg),
     dividerColor: c(PdTone.border),
     splashFactory: InkRipple.splashFactory,
+    pageTransitionsTheme: pdPageTransitions,
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     iconTheme: IconThemeData(color: c(PdTone.muted), size: PdSize.iconButtonIcon),
