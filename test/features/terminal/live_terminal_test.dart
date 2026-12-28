@@ -85,6 +85,22 @@ TerminalKeyButton _button(WidgetTester tester, String label) =>
     tester.widget<TerminalKeyButton>(find.byWidgetPredicate((w) => w is TerminalKeyButton && w.label == label));
 
 void main() {
+  testWidgets('an empty new terminal says it is starting, then that nothing came', (tester) async {
+    final env = _Env();
+    await env.pump(tester);
+    env.link.scrollback('t1', '');
+    await tester.pump();
+    expect(find.text(TerminalTexts.starting), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pump();
+    expect(find.text(TerminalTexts.silent), findsOneWidget);
+    env.link.output('t1', '\$ ');
+    await tester.pump();
+    expect(find.text(TerminalTexts.silent), findsNothing);
+    expect(_text(_state(tester).session.terminal), '\$');
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('phone: attaches, shows the replay, key row of T6b + paste / Links / A− / A+', (tester) async {
     final env = _Env();
     await env.pump(tester);

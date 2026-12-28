@@ -59,6 +59,81 @@ void main() {
     });
   });
 
+  group('a terminal whose shell does not run yet', () {
+    testWidgets('asks again until the first bytes, then sends the size again', (tester) async {
+      final link = FakeTermLink();
+      final t = PdTerminal(link: link, id: 't1');
+      expect(t.wait, TermWait.none);
+      link.scrollback('t1', '');
+      expect(t.wait, TermWait.starting);
+      final screen = t.terminal;
+      await tester.pump(const Duration(seconds: 2));
+      expect(link.ops('attach'), hasLength(2));
+      link.scrollback('t1', '');
+      expect(identical(screen, t.terminal), isTrue);
+      await tester.pump(const Duration(milliseconds: 300));
+      final sizes = link.ops('resize').length;
+      link.output('t1', '\$ ');
+      expect(t.wait, TermWait.none);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(link.ops('resize'), hasLength(sizes + 1), reason: 'the sizes before it were lost');
+      await tester.pump(const Duration(minutes: 1));
+      expect(link.ops('attach'), hasLength(2), reason: 'no more asking');
+      expect(screenText(t.terminal), '\$');
+      t.dispose();
+    });
+
+    testWidgets('says so after a while, and asks less often', (tester) async {
+      final link = FakeTermLink();
+      final t = PdTerminal(link: link, id: 't1');
+      link.scrollback('t1', '');
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 2));
+        link.scrollback('t1', '');
+      }
+      expect(t.wait, TermWait.silent);
+      final asked = link.ops('attach').length;
+      await tester.pump(const Duration(seconds: 9));
+      expect(link.ops('attach'), hasLength(asked));
+      await tester.pump(const Duration(seconds: 1));
+      expect(link.ops('attach'), hasLength(asked + 1));
+      link.scrollback('t1', '\$ ls');
+      expect(t.wait, TermWait.none);
+      expect(screenText(t.terminal), '\$ ls');
+      t.dispose();
+    });
+
+    testWidgets('stops asking when the link closes, off screen and when closed', (tester) async {
+      final link = FakeTermLink();
+      final t = PdTerminal(link: link, id: 't1');
+      link.scrollback('t1', '');
+      link.close();
+      expect(t.wait, TermWait.none);
+      link.open();
+      link.scrollback('t1', '');
+      t.sleep();
+      final asked = link.ops('attach').length;
+      await tester.pump(const Duration(minutes: 1));
+      expect(link.ops('attach'), hasLength(asked));
+      t.resumed();
+      link.scrollback('t1', '');
+      t.dispose();
+      await tester.pump(const Duration(minutes: 1));
+      expect(link.ops('attach'), hasLength(asked + 1));
+    });
+
+    testWidgets('a running terminal is never asked again', (tester) async {
+      final link = FakeTermLink();
+      final t = PdTerminal(link: link, id: 't1');
+      link.scrollback('t1', '\$ ');
+      link.scrollback('t1', '');
+      expect(t.wait, TermWait.none);
+      await tester.pump(const Duration(minutes: 1));
+      expect(link.ops('attach'), hasLength(1));
+      t.dispose();
+    });
+  });
+
   group('scrollback and output', () {
     test('queries inside a replay get no answer typed back (verifier W3)', () {
       final link = FakeTermLink();

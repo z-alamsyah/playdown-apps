@@ -16,6 +16,10 @@ abstract final class TerminalTexts {
   static const pasteAction = 'Paste';
   static const copied = 'Copied';
 
+  // nothing on the screen yet
+  static const starting = 'Starting the terminal…';
+  static const silent = 'Nothing from this terminal yet. If it stays empty, open the Playdown window on the computer.';
+
   // sheets
   static const done = 'Done';
   static const pasteTitle = 'Paste';

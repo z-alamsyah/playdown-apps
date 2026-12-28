@@ -367,6 +367,21 @@ class LiveTerminalState extends State<LiveTerminal> {
                     ),
                   ),
                 ),
+                if (_term.wait != TermWait.none && _term.online)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(PdSpace.s24),
+                          child: Text(
+                            _term.wait == TermWait.silent ? TerminalTexts.silent : TerminalTexts.starting,
+                            textAlign: TextAlign.center,
+                            style: PdText.sheetSub.copyWith(color: PdColors.terminalText),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ?bar,
               ],
             ),

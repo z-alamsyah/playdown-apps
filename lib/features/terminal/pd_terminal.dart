@@ -18,6 +18,11 @@
 // front. The bell vibrates (when the pref says so) except while a replay is
 // written, so old bells in the scrollback stay quiet.
 //
+// A terminal just made may be listed before its shell runs on the computer:
+// its replay is empty and whatever is typed or resized is lost there. Until
+// the first byte arrives the app asks again now and then, and says so
+// ([PdTerminal.wait]); the size is sent again once the shell is there.
+//
 // Owner: W3-C (terminal).
 
 import 'dart:async';
@@ -33,12 +38,18 @@ import 'term_link.dart';
 /// The modifier keys of the key row: armed by a tap, used by the next key.
 enum TermModifier { ctrl, alt }
 
+/// Whether the terminal has shown anything yet: [starting] right after an
+/// empty replay, [silent] when nothing came for a while.
+enum TermWait { none, starting, silent }
+
 class PdTerminal extends ChangeNotifier {
   PdTerminal({
     required this.link,
     required this.id,
     this.maxLines = 5000,
     this.resizeDelay = const Duration(milliseconds: 250),
+    this.askAgain = const Duration(seconds: 2),
+    this.silentAfter = const Duration(seconds: 6),
     this.vibrate,
   }) {
     _terminal = _make(null);
@@ -50,7 +61,10 @@ class PdTerminal extends ChangeNotifier {
         _attach();
         notifyListeners();
       }),
-      link.on('close', (_) => notifyListeners()),
+      link.on('close', (_) {
+        _stopWaiting();
+        notifyListeners();
+      }),
       // Access may change with a new hello (view-only on / off).
       link.on('hello', (_) => notifyListeners()),
     ]);
@@ -63,6 +77,11 @@ class PdTerminal extends ChangeNotifier {
   final String id;
   final int maxLines;
   final Duration resizeDelay;
+
+  /// While the terminal is still empty: how often it is attached again (five
+  /// times less often once it is [TermWait.silent]), and when it is silent.
+  final Duration askAgain;
+  final Duration silentAfter;
 
   /// Called for a bell outside a replay when [vibrateOnBell] is on.
   final void Function()? vibrate;
@@ -98,6 +117,44 @@ class PdTerminal extends ChangeNotifier {
   int get replays => _replays;
   int _replays = 0;
 
+  // -------------------------------------------------------------- waiting
+  /// Nothing has come from the terminal yet.
+  TermWait get wait => _wait;
+  TermWait _wait = TermWait.none;
+  bool _alive = false;
+  Timer? _again;
+  Timer? _silent;
+
+  /// An empty replay: the shell may not run yet.
+  void _nothingYet() {
+    if (_alive || _disposed || _asleep || !link.online) return;
+    if (_wait == TermWait.none) _wait = TermWait.starting;
+    _silent ??= Timer(silentAfter, () {
+      _wait = TermWait.silent;
+      notifyListeners();
+    });
+    _again?.cancel();
+    _again = Timer(_wait == TermWait.silent ? askAgain * 5 : askAgain, _attach);
+  }
+
+  void _stopWaiting() {
+    _again?.cancel();
+    _silent?.cancel();
+    _again = _silent = null;
+    _wait = TermWait.none;
+  }
+
+  /// The first bytes. The size sent before them went nowhere.
+  void _cameAlive() {
+    if (_alive) return;
+    _alive = true;
+    if (_wait == TermWait.none) return;
+    _stopWaiting();
+    _forceResize = true;
+    _scheduleResize();
+    notifyListeners();
+  }
+
   // ------------------------------------------------------------- terminal
   Terminal _make((int, int)? size) {
     final t = PdXterm(maxLines: maxLines);
@@ -119,6 +176,13 @@ class PdTerminal extends ChangeNotifier {
     if (ev['id'] != id) return;
     final bytes = _bytes(ev['data']);
     if (bytes == null) return;
+    if (bytes.isEmpty) {
+      _nothingYet();
+      // Asked again and still empty: the empty screen stays as it is.
+      if (!_alive && _replays > 0) return;
+    } else {
+      _cameAlive();
+    }
     final old = _terminal;
     final fresh = _make((old.viewWidth, old.viewHeight));
     _decoder = _Utf8Chunks();
@@ -138,6 +202,7 @@ class PdTerminal extends ChangeNotifier {
     if (ev['id'] != id) return;
     final bytes = _bytes(ev['data']);
     if (bytes == null) return;
+    if (bytes.isNotEmpty) _cameAlive();
     _terminal.write(_decoder.add(bytes));
   }
 
@@ -177,6 +242,7 @@ class PdTerminal extends ChangeNotifier {
   void sleep() {
     if (_disposed || _asleep) return;
     _asleep = true;
+    _stopWaiting();
     if (link.attachments.release(id) == 0 && link.online) link.send({'op': 'detach', 'id': id});
   }
 
@@ -282,6 +348,7 @@ class PdTerminal extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _stopWaiting();
     _resizeTimer?.cancel();
     for (final off in _offs) {
       off();
