@@ -242,9 +242,12 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
     }
     // While Playdown is closed there, the last list is stale: as offline.
     final presence = shellPresence(listed: s != null && c.live, online: c.live, seen: _seen, waited: _waited);
-    if (presence == ShellPresence.closed && !_left) {
+    // Under another screen it would close that one: it goes when it is on top
+    // again (which builds it again).
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    if (presence == ShellPresence.closed && !_left && onTop) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _leave();
+        if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) _leave();
       });
     }
     // Offline and never listed here: show the phone's copy of the chat (a

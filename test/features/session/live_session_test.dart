@@ -3,8 +3,11 @@
 // actions (computer side) and a chat engine on a fake link.
 // Owner: W2-C (session screen).
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/icons.dart';
@@ -299,6 +302,25 @@ void main() {
     final h = await open(t, '/session/mb/t1');
     links.set('mb', up(sessions: [mbRows[0]], workspaces: mbWs));
     await t.pumpAndSettle();
+    expect(h.location, '/');
+  });
+
+  testWidgets('closed on the computer under another session: that one stays; Back passes over the closed one', (t) async {
+    final h = await open(t, '/session/mb/t1');
+    unawaited(GoRouter.of(t.element(find.byType(LiveSessionScreen))).push('/session/mb/c1'));
+    await t.pumpAndSettle();
+    links.set('mb', up(sessions: [mbRows[0]], workspaces: mbWs));
+    await t.pumpAndSettle();
+    // The keyboard comes and goes: the screen below builds again too.
+    for (final bottom in [300.0, 0.0]) {
+      t.view.viewInsets = FakeViewPadding(bottom: bottom);
+      t.view.padding = FakeViewPadding(bottom: bottom > 0 ? 0 : 34);
+      await t.pumpAndSettle();
+    }
+    expect(find.text('Wave 2 build'), findsOneWidget);
+    await t.tap(find.byTooltip('Back'));
+    await t.pumpAndSettle();
+    expect(find.byType(LiveSessionScreen), findsNothing);
     expect(h.location, '/');
   });
 

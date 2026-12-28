@@ -105,9 +105,12 @@ class _ComputerDetailState extends State<ComputerDetail> {
     final c = context.watch<ComputerViewCubit>(widget.computerId).state ?? (live ? null : ComputerView.fromMock(Mock.macbook));
     if (c == null) {
       // Forgotten (or never paired): nothing to show; back to the list.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _leave();
-      });
+      // Not from under another screen: that would close the other one.
+      if (ModalRoute.isCurrentOf(context) ?? true) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) _leave();
+        });
+      }
       return PcPage(
         content: [PdAppBar(onBack: () => pcBack(context, PcRoutes.computers), title: Mock.computersTitle)],
       );
