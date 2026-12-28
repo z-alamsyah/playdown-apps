@@ -110,6 +110,65 @@ void main() {
     expect((errors.join(), done), ('', 0));
   });
 
+  void after(int ms) => now = now.add(Duration(milliseconds: ms));
+  String text() => heard.last.$1;
+
+  test('the recognizer starts its text again after a pause in one listen: the words before stay', () async {
+    stt.say('tolong perbaiki');
+    after(300);
+    stt.say('tolong perbaiki halaman login');
+    after(2500);
+    stt.say('lalu');
+    expect(text(), 'tolong perbaiki halaman login lalu');
+    after(300);
+    stt.say('lalu jalankan tes');
+    after(3000);
+    stt.say('tolong'); // begins like the first part
+    after(300);
+    stt.say('tolong kirim');
+    expect(text(), 'tolong perbaiki halaman login lalu jalankan tes tolong kirim');
+    stt.say('tolong kirim.', last: true);
+    await settle();
+    stt.say('sudah');
+    expect(text(), 'tolong perbaiki halaman login lalu jalankan tes tolong kirim. sudah');
+    expect((stt.langs.length, done, errors.join()), (2, 0, ''));
+  });
+
+  test('short parts between pauses are all kept', () {
+    stt.say('halo');
+    after(2000);
+    stt.say('cek');
+    after(2000);
+    stt.say('satu dua');
+    expect(text(), 'halo cek satu dua');
+  });
+
+  test('a correction replaces, it is not added', () {
+    stt.say('to long');
+    after(200);
+    stt.say('tolong');
+    after(200);
+    stt.say('tolong perbaiki halaman log in');
+    after(200);
+    stt.say('tolong perbaiki halaman login');
+    after(2000);
+    stt.say('Tolong, perbaiki halaman login.');
+    expect(text(), 'Tolong, perbaiki halaman login.');
+    after(2000);
+    stt.say('Tolong, perbaiki halaman login. Lalu');
+    expect(text(), 'Tolong, perbaiki halaman login. Lalu');
+  });
+
+  test('a last result with everything in it does not double the words', () async {
+    stt.say('buka file utama');
+    after(2000);
+    stt.say('lalu simpan');
+    expect(text(), 'buka file utama lalu simpan');
+    stt.say('Buka file utama, lalu simpan.', last: true);
+    expect(text(), 'Buka file utama, lalu simpan.');
+    await settle();
+  });
+
   test('a listen without words goes on, until nothing was said for a while', () async {
     stt.say('cek');
     stt.fail('error_no_match');

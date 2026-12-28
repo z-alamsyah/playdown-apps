@@ -87,6 +87,10 @@ abstract class VoiceEngine {
 /// [pause] later, with the microphone already off. So every final result
 /// starts the next listen at once and the texts are joined: to the person it
 /// is one recording, until nothing is said for [idle].
+///
+/// Within one listen a recognizer may also forget its text at a pause and go
+/// on with only the new words (iOS does since 18, and the plugin does not
+/// catch it every time): [joinHeard] keeps what was there.
 class SpeechToTextEngine implements VoiceEngine {
   SpeechToTextEngine({SpeechToText? stt, this.gap = const Duration(milliseconds: 100), DateTime Function()? now})
     : _stt = stt ?? SpeechToText(),
@@ -118,17 +122,19 @@ class SpeechToTextEngine implements VoiceEngine {
   int _failed = 0;
   String _language = '';
 
-  /// The finished listens' words, and this one's so far.
+  /// The finished listens' words; this listen's from before the recognizer
+  /// started its text again, and those it reports now.
   String _before = '';
+  String _kept = '';
   String _words = '';
-  DateTime _began = DateTime(0), _heardAt = DateTime(0);
+  DateTime _began = DateTime(0), _heardAt = DateTime(0), _changedAt = DateTime(0);
 
   void Function(String, bool)? _onWords;
   void Function(double)? _onLevel;
   void Function(String, bool)? _onError;
   void Function()? _onDone;
 
-  String get _all => [_before, _words].where((s) => s.isNotEmpty).join(' ');
+  String get _all => [_before, _kept, _words].where((s) => s.isNotEmpty).join(' ');
 
   @override
   Future<bool> start({
@@ -143,7 +149,7 @@ class SpeechToTextEngine implements VoiceEngine {
     _onError = onError;
     _onDone = onDone;
     _language = language;
-    _before = _words = '';
+    _before = _kept = _words = '';
     _failed = 0;
     _on = true;
     final run = ++_run;
@@ -172,8 +178,13 @@ class SpeechToTextEngine implements VoiceEngine {
           _failed = 0;
           final words = r.recognizedWords.trim();
           if (words.isNotEmpty) {
-            _heardAt = _now();
-            _words = words;
+            final now = _heardAt = _now();
+            if (words != _words) {
+              final j = joinHeard(_kept, _words, words, now.difference(_changedAt));
+              _kept = j.kept;
+              _words = j.words;
+              _changedAt = now;
+            }
           }
           _onWords?.call(_all, r.finalResult);
           if (r.finalResult) unawaited(_next());
@@ -203,7 +214,7 @@ class SpeechToTextEngine implements VoiceEngine {
     _live = false;
     final run = ++_run;
     _before = _all;
-    _words = '';
+    _kept = _words = '';
     final now = _now();
     if (now.difference(_heardAt) >= idle || now.difference(_began) >= longest) return _end();
     if (wait) await Future<void>.delayed(gap);
@@ -270,6 +281,44 @@ class SpeechToTextEngine implements VoiceEngine {
       await f();
     } catch (_) {}
   }
+}
+
+/// Takes in a result of a listen, [next], after [words] (the last one) and
+/// [kept] (from before the recognizer started its text again). Mostly [next]
+/// is [words] with more or better words, and replaces it. When it is a new
+/// text instead, [words] is kept: [next] does not begin as [words] did, or is
+/// much shorter, and comes after a pause ([since] the last change) or is too
+/// short to be a correction. A [next] with all of it again replaces all.
+({String kept, String words}) joinHeard(String kept, String words, String next, Duration since) {
+  final was = _plain(words), now = _plain(next), all = [..._plain(kept), ...was];
+  if (kept.isNotEmpty && all.length > 1 && now.length >= all.length * .7 && _inOrder(all, now) >= all.length * .7) {
+    return (kept: '', words: next);
+  }
+  if (was.isEmpty || now.isEmpty) return (kept: kept, words: next);
+  final paused = since >= const Duration(seconds: 1);
+  final shrunk = now.length * 2 <= was.length;
+  final same = _inOrder(was.take(now.length + 1).toList(), now) * 2 >= now.length;
+  final again = shrunk ? paused || (!same && was.length > 2) : paused && !same;
+  return again ? (kept: kept.isEmpty ? words : '$kept $words', words: next) : (kept: kept, words: next);
+}
+
+/// The words without capitals and punctuation: those change as it listens.
+List<String> _plain(String s) => [
+  for (final w in s.toLowerCase().split(RegExp(r'\s+')))
+    if (w.replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '') case final p when p.isNotEmpty) p,
+];
+
+/// How many words [a] and [b] have in common, in the same order.
+int _inOrder(List<String> a, List<String> b) {
+  var row = List.filled(b.length + 1, 0);
+  for (final w in a) {
+    final next = List.filled(b.length + 1, 0);
+    for (var j = 0; j < b.length; j++) {
+      next[j + 1] = w == b[j] ? row[j] + 1 : math.max(row[j + 1], next[j]);
+    }
+    row = next;
+  }
+  return row.last;
 }
 
 /// Splits a partial result into words that held since the last result and
