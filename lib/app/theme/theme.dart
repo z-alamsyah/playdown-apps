@@ -128,6 +128,13 @@ ThemeData buildPdTheme() {
     canvasColor: PdColors.bg,
     dividerColor: PdColors.border,
     splashFactory: InkRipple.splashFactory,
+    // Pages come in from the right and go back there, on Android as on iOS.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      },
+    ),
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     iconTheme: const IconThemeData(color: PdColors.muted, size: PdSize.iconButtonIcon),
