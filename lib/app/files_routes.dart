@@ -20,68 +20,59 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:go_router/go_router.dart';
 
-import '../features/editor/data/doc_store.dart' show editorDocsProvider, movedPath;
+import '../features/editor/data/doc_store.dart';
 import '../features/editor/data/file_kind.dart' show pathInside;
-import '../features/editor/data/open_files.dart' show EditorFolder, openFilesProvider;
-import '../features/files/data/files_repo.dart' show FsWatch;
-import '../features/files/data/providers.dart' show filesRepoProvider;
-import '../features/files/ui/files_providers.dart'
-    show
-        FilesNav,
-        FilesRoot,
-        FilesRoutes,
-        filesComputerNameProvider,
-        filesNavProvider,
-        filesPathChangedProvider,
-        filesPortProvider;
+import '../features/editor/data/open_files.dart';
+import '../features/files/data/files_repo.dart';
+import '../features/files/ui/files_cubits.dart';
+import '../features/files/ui/files_port.dart';
 import '../features/files/ui/repo_files_port.dart';
-import '../features/offline_copy/data/copy_store.dart' show copyStoreProvider;
+import '../features/offline_copy/data/copy_store.dart';
 import '../features/search/data/files_repo_source.dart';
 import '../features/search/search.dart';
+import 'di/di.dart';
 
 /// The app's files wiring (main.dart's container; tests keep the units'
 /// own defaults).
-List<Override> liveFilesOverrides() => [
-  filesPortProvider.overrideWith((ref, cid) => RepoFilesPort(ref.watch(filesRepoProvider(cid)))),
-  searchSourceProvider.overrideWith((ref) => FilesRepoSearchSource(
-        (c) => ref.read(filesRepoProvider(c)),
-        copied: (c, root) async => ref.read(copyStoreProvider)?.pathsUnder(c, root),
+List<Setup> liveFilesOverrides() => [
+  makeKeyed<FilesPort, String>((deps, cid) => RepoFilesPort(deps.read<FilesRepo>(cid))),
+  make<SearchSource>((deps) => FilesRepoSearchSource(
+        (c) => deps.read<FilesRepo>(c),
+        copied: (c, root) async => deps.read<AppCopyStore>().it?.pathsUnder(c, root),
         searchCopy: (c, root, q) async {
-          final hits = await ref.read(copyStoreProvider)?.search(c, root, q);
+          final hits = await deps.read<AppCopyStore>().it?.search(c, root, q);
           return hits == null ? null : [for (final h in hits) SearchHit(path: h.path, line: h.line, text: h.text)];
         },
       )),
-  filesNavProvider.overrideWithValue(FilesNav(
+  put<FilesNav>(FilesNav(
     search: (context, at) =>
         GoRouter.maybeOf(context)?.push(SearchRoutes.page(at.computer, at.root, mode: SearchMode.all)),
   )),
-  filesPathChangedProvider.overrideWith((ref) => (project, from, to) => editorFollowsPath(ref, project, from, to)),
+  make<PathChanged>((deps) => PathChanged((project, from, to) => editorFollowsPath(deps, project, from, to))),
 ];
 
 /// An own rename / move ([to]) or delete ([to] null) of [from] in
 /// [project] (P7c, the tablet Files panel): the editor's open file tabs of
 /// that folder (`editor.openFiles`, the phone P8 strip) and its open
 /// documents follow or close, like the tablet workspace tabs do (W4-DEV-1).
-void editorFollowsPath(Ref ref, FilesRoot project, String from, String? to) {
+void editorFollowsPath(Deps deps, FilesRoot project, String from, String? to) {
   final folder = EditorFolder(project.computer, project.root);
-  final tabs = ref.read(openFilesProvider(folder).notifier);
-  for (final p in List.of(ref.read(openFilesProvider(folder)).paths)) {
+  final tabs = deps.read<OpenFilesCubit>(folder);
+  for (final p in List.of(deps.read<OpenFilesCubit>(folder).state.paths)) {
     if (to == null) {
-      if (pathInside(p, from)) tabs.close(p);
+      if (pathInside(p, from)) tabs.closeFile(p);
     } else {
       final next = movedPath(p, from, to);
       if (next != null && next != p) tabs.rename(p, next);
     }
   }
-  final docs = ref.read(editorDocsProvider(project.computer));
+  final docs = deps.read<EditorDocs>(project.computer);
   to == null ? docs.closeUnder(from) : docs.renamed(from, to);
 }
 
-class FilesRootWatch extends ConsumerStatefulWidget {
+class FilesRootWatch extends StatefulWidget {
   const FilesRootWatch({super.key, required this.computer, required this.root, required this.child});
 
   final String computer;
@@ -91,10 +82,10 @@ class FilesRootWatch extends ConsumerStatefulWidget {
   final Widget child;
 
   @override
-  ConsumerState<FilesRootWatch> createState() => _FilesRootWatchState();
+  State<FilesRootWatch> createState() => _FilesRootWatchState();
 }
 
-class _FilesRootWatchState extends ConsumerState<FilesRootWatch> {
+class _FilesRootWatchState extends State<FilesRootWatch> {
   FsWatch? _watch;
 
   @override
@@ -113,7 +104,7 @@ class _FilesRootWatchState extends ConsumerState<FilesRootWatch> {
   }
 
   void _start() {
-    _watch = widget.root.isEmpty ? null : ref.read(filesRepoProvider(widget.computer)).watch(widget.root);
+    _watch = widget.root.isEmpty ? null : context.read<FilesRepo>(widget.computer).watch(widget.root);
   }
 
   @override
@@ -131,7 +122,7 @@ class _FilesRootWatchState extends ConsumerState<FilesRootWatch> {
 /// is written into the page's location (`&q=`, [queryDelay] after typing
 /// stops; same page, state kept), so a layout switch can carry it to the
 /// tablet Search panel (W4-DEV-12).
-class LiveSearchRoute extends ConsumerStatefulWidget {
+class LiveSearchRoute extends StatefulWidget {
   const LiveSearchRoute({
     super.key,
     required this.computerId,
@@ -150,10 +141,10 @@ class LiveSearchRoute extends ConsumerStatefulWidget {
   final Duration queryDelay;
 
   @override
-  ConsumerState<LiveSearchRoute> createState() => _LiveSearchRouteState();
+  State<LiveSearchRoute> createState() => _LiveSearchRouteState();
 }
 
-class _LiveSearchRouteState extends ConsumerState<LiveSearchRoute> {
+class _LiveSearchRouteState extends State<LiveSearchRoute> {
   late final _text = TextEditingController(text: widget.query ?? '')..addListener(_onText);
   Timer? _write;
 
@@ -199,7 +190,7 @@ class _LiveSearchRouteState extends ConsumerState<LiveSearchRoute> {
       mode: widget.mode,
       initialQuery: widget.query,
       controller: _text,
-      computerName: ref.watch(filesComputerNameProvider(widget.computerId)),
+      computerName: context.watch<FilesComputerNameCubit>(widget.computerId).state,
       onOpen: (t) {
         final line = t.line;
         GoRouter.maybeOf(context)?.push(

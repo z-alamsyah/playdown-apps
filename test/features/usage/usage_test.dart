@@ -1,16 +1,18 @@
 // What the app notes about itself, and the page that draws it.
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:playdown_mobile/app/theme/theme.dart';
-import 'package:playdown_mobile/features/housekeeping/device.dart';
 import 'package:playdown_mobile/app/di/deps.dart';
 import 'package:playdown_mobile/app/di/scope.dart';
+import 'package:playdown_mobile/app/theme/theme.dart';
+import 'package:playdown_mobile/features/housekeeping/device.dart';
 import 'package:playdown_mobile/features/usage/data/usage_log.dart';
 import 'package:playdown_mobile/features/usage/data/usage_recorder.dart';
 import 'package:playdown_mobile/features/usage/data/usage_view.dart';
 import 'package:playdown_mobile/features/usage/ui/usage_chart.dart';
+import 'package:playdown_mobile/features/usage/ui/usage_cubit.dart';
 import 'package:playdown_mobile/features/usage/ui/usage_page.dart';
 
 import '../../data/support.dart';
@@ -264,7 +266,9 @@ void main() {
     final r = UsageRecorder(log, device: _Device()..now = null, clock: clock);
     await t.pumpWidget(
       DepsScope(
-        deps: Deps()..value<UsageRecorder>(r),
+        deps: Deps()
+          ..lazy<UsageRecorder>((_) => r)
+          ..lazy<UsageCubit>((deps) => UsageCubit(deps.read()), temporary: true),
         child: MaterialApp(theme: buildPdTheme(), home: const Scaffold(body: SingleChildScrollView(child: UsageSection()))),
       ),
     );
@@ -295,7 +299,9 @@ void main() {
     final r = UsageRecorder(_Log(), device: _Device()..now = null, clock: FakeClock(t0));
     await t.pumpWidget(
       DepsScope(
-        deps: Deps()..value<UsageRecorder>(r),
+        deps: Deps()
+          ..lazy<UsageRecorder>((_) => r)
+          ..lazy<UsageCubit>((deps) => UsageCubit(deps.read()), temporary: true),
         child: MaterialApp(theme: buildPdTheme(), home: const Scaffold(body: UsageSection())),
       ),
     );

@@ -12,13 +12,13 @@
 // Owner (wave 2): W2-D.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/sessions/data/sessions.dart' show sessionsLiveProvider, sessionsOfComputerProvider;
+import '../../app/di/di.dart';
+import '../../features/sessions/data/cubits.dart';
 import 'mock_extra.dart';
 import 'workspace.dart';
 
-class T3Screen extends ConsumerWidget {
+class T3Screen extends StatelessWidget {
   const T3Screen({
     super.key,
     this.folderId = 'web-app',
@@ -63,7 +63,7 @@ class T3Screen extends ConsumerWidget {
   final List<WsTab>? liveTabs;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final live = liveTabs;
     if (live != null && live.isNotEmpty) {
       return FolderWorkspace(
@@ -72,7 +72,7 @@ class T3Screen extends ConsumerWidget {
       );
     }
     final cid = computerId, r = root;
-    if (cid != null && r != null && ref.watch(sessionsLiveProvider) && ref.watch(sessionsOfComputerProvider(cid)) != null) {
+    if (cid != null && r != null && context.read<SessionsLive>().it && context.watch<SessionsOfComputerCubit>(cid).state != null) {
       return FolderWorkspace(
         key: ValueKey('live-folder:$cid\n$r'),
         folderId: folderId,

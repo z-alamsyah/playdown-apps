@@ -2,7 +2,7 @@
 // the files data's error texts, capability tracking and its one `fs_change`
 // fan-out (S-D7 `root` included). The integrator switches to it with
 //
-//   searchSourceProvider.overrideWith((ref) => FilesRepoSearchSource((c) => ref.read(filesRepoProvider(c)))),
+//   make<SearchSource>((deps) => FilesRepoSearchSource((c) => deps.read<FilesRepo>(c))),
 //
 // (or makes it the default in search_source.dart). Written against the
 // W4-A API of 2026-12-25: FilesRepo.tree / search / changesUnder /
@@ -30,7 +30,7 @@ class FilesRepoSearchSource extends SearchSource {
   static bool _away(Object e) =>
       e is FilesError && (e.kind == FilesErrorKind.offline || e.kind == FilesErrorKind.timeout);
 
-  /// The files data of a computer (`filesRepoProvider(computer)`).
+  /// The files data of a computer (`FilesRepo(computer)`).
   final FilesRepo Function(String computer) repoOf;
 
   Never _fail(Object e) => throw SearchFailure(e is FilesError ? e.text : searchErrorText(e));

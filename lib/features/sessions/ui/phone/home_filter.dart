@@ -11,8 +11,8 @@
 // Owner: W2-B (phone home + new session).
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/di/di.dart';
 import '../../../../data/mock/fixtures.dart';
 import '../../../../data/models.dart' show SessionStatus;
 import '../../../prefs/prefs_store.dart';
@@ -130,20 +130,19 @@ class HomeFilter {
 final homeFilterKey = PrefKey<HomeFilter?>.custom('sessions.phone.filter', null, HomeFilter.fromJson);
 
 /// The P1 filter, saved in the prefs on every change.
-final homeFilterProvider = NotifierProvider<HomeFilterNotifier, HomeFilter>(HomeFilterNotifier.new);
+class HomeFilterCubit extends AppCubit<HomeFilter> {
+  HomeFilterCubit(this.deps)
+    : super(
+        deps.read<PrefsStore>().get(homeFilterKey) ??
+            (deps.read<PhoneSessionsPort>().live ? HomeFilter.live : HomeFilter.mock),
+      );
 
-class HomeFilterNotifier extends Notifier<HomeFilter> {
-  @override
-  HomeFilter build() {
-    final saved = ref.watch(prefsStoreProvider).get(homeFilterKey);
-    if (saved != null) return saved;
-    return ref.watch(phoneSessionsPortProvider).live ? HomeFilter.live : HomeFilter.mock;
-  }
+  final Deps deps;
 
   void set(HomeFilter f) {
     if (f == state) return;
-    state = f;
-    ref.read(prefsStoreProvider).set<HomeFilter?>(homeFilterKey, f);
+    emit(f);
+    deps.read<PrefsStore>().set<HomeFilter?>(homeFilterKey, f);
   }
 }
 
@@ -214,4 +213,8 @@ HomeSections homeSections(
         if (!s.cached && (s.status == SessionStatus.idle || s.status == SessionStatus.finished)) s,
     ],
   );
+}
+
+void registerSessionsHomeFilter(Deps deps) {
+  deps.lazy<HomeFilterCubit>(HomeFilterCubit.new);
 }

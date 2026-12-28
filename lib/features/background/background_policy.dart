@@ -28,7 +28,7 @@
 //    app is back in front, whichever comes first. A no-op on Android.
 //
 // [BackgroundPolicy] is plain Dart (tests drive [appPaused] / [appResumed]);
-// background_providers.dart connects it to the app's lifecycle.
+// background_cubits.dart connects it to the app's lifecycle.
 //
 // Owner: W6-C (background policy).
 

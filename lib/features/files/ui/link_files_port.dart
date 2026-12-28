@@ -272,7 +272,7 @@ class LinkFilesPort implements FilesPort {
     });
   }
 
-  /// Stops listening (the port's provider was disposed).
+  /// Stops listening (the port's cubit was disposed).
   void dispose() {
     for (final holders in _watches.values) {
       for (final w in List.of(holders)) {

@@ -14,15 +14,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/router.dart';
 import '../../app/shell/phone_shell.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/mock/fixtures.dart';
 import '../../data/models.dart';
-import '../../features/computers/ui/providers.dart' show arrivingComputerProvider, computerActionsProvider, offlineComputerProvider;
+import '../../features/computers/ui/cubits.dart';
 import '../../features/sessions/ui/phone/home_filter.dart';
 import '../../features/sessions/ui/phone/home_models.dart';
 import '../../features/sessions/ui/phone/home_port.dart';
@@ -38,17 +38,17 @@ import 'widgets/common.dart';
 /// answer brings the card back).
 const answeredHold = Duration(seconds: 15);
 
-class P1Screen extends ConsumerStatefulWidget {
+class P1Screen extends StatefulWidget {
   const P1Screen({super.key, this.clock});
 
   /// Time source for the card times (tests).
   final DateTime Function()? clock;
 
   @override
-  ConsumerState<P1Screen> createState() => _P1ScreenState();
+  State<P1Screen> createState() => _P1ScreenState();
 }
 
-class _P1ScreenState extends ConsumerState<P1Screen> {
+class _P1ScreenState extends State<P1Screen> {
   final _search = TextEditingController();
 
   /// Answered requests: session key + req → when.
@@ -61,7 +61,7 @@ class _P1ScreenState extends ConsumerState<P1Screen> {
   @override
   void initState() {
     super.initState();
-    _showIdle = ref.read(homeFilterProvider).statuses.contains(SessionStatus.idle);
+    _showIdle = context.read<HomeFilterCubit>().state.statuses.contains(SessionStatus.idle);
     _search.addListener(() => setState(() {}));
     // Card times ("now", "2m") and answered holds move with the clock.
     _tick = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -77,10 +77,10 @@ class _P1ScreenState extends ConsumerState<P1Screen> {
   }
 
   Future<void> _openFilter() async {
-    final current = ref.read(homeFilterProvider);
+    final current = context.read<HomeFilterCubit>().state;
     final result = await showPdSheet<HomeFilter>(context, (_) => FilterSheet(initial: current));
     if (result == null || !mounted) return;
-    ref.read(homeFilterProvider.notifier).set(result);
+    context.read<HomeFilterCubit>().set(result);
     // "Show N sessions" counts Idle sessions only when Idle is ticked, so the
     // Idle section opens then (and stays collapsed, as in the mockup, when not).
     setState(() => _showIdle = result.statuses.contains(SessionStatus.idle));
@@ -103,7 +103,7 @@ class _P1ScreenState extends ConsumerState<P1Screen> {
 
   void _answer(HomeSession s, {required bool allow}) {
     final req = s.pending!.req;
-    final port = ref.read(phoneSessionsPortProvider);
+    final port = context.read<PhoneSessionsPort>();
     final key = _answerKey(s, req);
     setState(() => _answered[key] = _now());
     // Not sent (offline, view-only): the card comes back at once instead of
@@ -117,12 +117,12 @@ class _P1ScreenState extends ConsumerState<P1Screen> {
 
   @override
   Widget build(BuildContext context) {
-    final sessions = ref.watch(phoneHomeSessionsProvider);
-    final computers = ref.watch(phoneHomeComputersProvider);
-    final folders = ref.watch(phoneHomeFoldersProvider);
-    final filter = ref.watch(homeFilterProvider);
-    final needsYouAll = ref.watch(phoneNeedsYouCountProvider);
-    final canWrite = ref.watch(phoneCanWriteProvider);
+    final sessions = context.watch<PhoneHomeSessionsCubit>().state;
+    final computers = context.watch<PhoneHomeComputersCubit>().state;
+    final folders = context.watch<PhoneHomeFoldersCubit>().state;
+    final filter = context.watch<HomeFilterCubit>().state;
+    final needsYouAll = context.watch<PhoneNeedsYouCountCubit>().state;
+    final canWrite = context.watch<PhoneCanWriteCubit>().state;
     final now = _now();
 
     // Answers confirmed by the computer (request gone) need no hold.
@@ -178,7 +178,7 @@ class _P1ScreenState extends ConsumerState<P1Screen> {
             byId[id]!.name,
             selected: true,
             icon: PdIcons.pc,
-            onRemove: () => ref.read(homeFilterProvider.notifier).set(filter.toggleComputer(id)),
+            onRemove: () => context.read<HomeFilterCubit>().set(filter.toggleComputer(id)),
           ),
       for (final f in filter.folders)
         if (byId[f.computerId] != null)
@@ -186,7 +186,7 @@ class _P1ScreenState extends ConsumerState<P1Screen> {
             folderNames[f] ?? folderNameOf(f.root),
             selected: true,
             icon: PdIcons.folder,
-            onRemove: () => ref.read(homeFilterProvider.notifier).set(filter.toggleFolder(f)),
+            onRemove: () => context.read<HomeFilterCubit>().set(filter.toggleFolder(f)),
           ),
     ];
     final filterCount = chips.length;
@@ -227,11 +227,11 @@ class _P1ScreenState extends ConsumerState<P1Screen> {
       for (final c in away) ...[
         PdOfflineBar(
           c.offline
-              ? ref.watch(offlineComputerProvider(c.id))?.line() ?? HomeTexts.offline(c.name)
+              ? context.watch<OfflineComputerCubit>(c.id).state?.line() ?? HomeTexts.offline(c.name)
               : '${c.name} · ${HomeTexts.connecting}',
           margin: const EdgeInsets.only(top: PdSpace.s14, bottom: PdSpace.s8),
-          onReconnect: c.offline ? () => ref.read(computerActionsProvider).retry(c.id) : null,
-          busy: !c.offline || ref.watch(arrivingComputerProvider(c.id)),
+          onReconnect: c.offline ? () => context.read<ComputerActions>().retry(c.id) : null,
+          busy: !c.offline || context.watch<ArrivingComputerCubit>(c.id).state,
         ),
         for (final s in keptOf(c)) Opacity(opacity: .7, child: card(s)),
       ],

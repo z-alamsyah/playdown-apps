@@ -25,23 +25,24 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/mock/cubits.dart';
 import '../../data/mock/fixtures.dart';
-import '../../data/mock/providers.dart';
 import '../../data/models.dart';
 import '../../features/browser/ui/open_browser.dart';
 import '../../features/computers/data/computer_color.dart';
-import '../../features/computers/ui/providers.dart' show computerViewProvider;
+import '../../features/computers/ui/cubits.dart';
 import '../../features/prefs/prefs_store.dart';
+import '../../features/sessions/data/cubits.dart';
 import '../../features/sessions/data/sessions.dart'
-    show FolderKey, LiveFolder, liveFolderProvider, needsYouCountProvider, sessionsLiveProvider;
+    show FolderKey, LiveFolder;
 import '../../features/sessions/ui/tablet/desk.dart';
 import '../../features/sessions/ui/tablet/folder_order.dart';
 import '../../features/sessions/ui/tablet/new_session_dialog.dart';
 import '../../features/sessions/ui/tablet/tablet_sessions.dart';
 import '../../ui/chrome/chrome.dart';
+import '../di/di.dart';
 import '../icons.dart';
 import '../router.dart';
 import '../theme/tokens.dart';
@@ -62,21 +63,19 @@ class LastSpace {
   FolderKey? folder;
 }
 
-final lastSpaceProvider = Provider<LastSpace>((ref) => LastSpace());
-
 /// Opens the chosen one of Space and Desk. Space: the folder it showed last
 /// when that is still on the bar, else the first one; with no folder open,
 /// Computers (where one is opened).
-void openWork(BuildContext context, WidgetRef ref) {
+void openWork(BuildContext context) {
   final router = GoRouter.maybeOf(context);
-  if (ref.read(workModeProvider) == WorkMode.desk) return router?.go(Routes.tDesk);
-  final bar = ref.read(tabletFolderBarProvider);
+  if (context.read<WorkModeCubit>().state == WorkMode.desk) return router?.go(Routes.tDesk);
+  final bar = context.read<TabletFolderBarCubit>().state;
   if (bar.isEmpty) return router?.go(Routes.tComputers);
-  final last = ref.read(lastSpaceProvider).folder;
+  final last = context.read<LastSpace>().folder;
   router?.go(bar.firstWhere((f) => f.key == last, orElse: () => bar.first).location());
 }
 
-class TabletShell extends ConsumerWidget {
+class TabletShell extends StatelessWidget {
   const TabletShell({
     super.key,
     required this.child,
@@ -158,7 +157,7 @@ class TabletShell extends ConsumerWidget {
 
   void _go(BuildContext context, String location) => GoRouter.maybeOf(context)?.go(location);
 
-  void _tap(BuildContext context, WidgetRef ref, RailItem item) {
+  void _tap(BuildContext context, RailItem item) {
     if (onRailTap != null) return onRailTap!(item);
     switch (item) {
       case RailItem.sessions:
@@ -166,12 +165,12 @@ class TabletShell extends ConsumerWidget {
       case RailItem.space:
         // Under the browser the folder is still open: back to it as it was.
         if (space) return onBrowser?.call();
-        ref.read(workModeProvider.notifier).choose(WorkMode.space);
-        openWork(context, ref);
+        context.read<WorkModeCubit>().choose(WorkMode.space);
+        openWork(context);
       case RailItem.desk:
         if (desk) return selected == RailItem.browser ? onBrowser?.call() : null;
-        ref.read(workModeProvider.notifier).choose(WorkMode.desk);
-        openWork(context, ref);
+        context.read<WorkModeCubit>().choose(WorkMode.desk);
+        openWork(context);
       case RailItem.computers:
         _go(context, Routes.tComputers);
       case RailItem.settings:
@@ -179,27 +178,27 @@ class TabletShell extends ConsumerWidget {
       case RailItem.files || RailItem.search || RailItem.meters || RailItem.outline:
         if (onPanel != null) return onPanel!(item);
         final p = panelOfRail(item)!;
-        final layout = ref.read(tabletLayoutProvider.notifier);
+        final layout = context.read<TabletLayoutCubit>();
         layout.setPanel(p);
-        openWork(context, ref);
+        openWork(context);
       case RailItem.browser:
-        onBrowser != null ? onBrowser!() : openBrowser(context, ref, near: activeFolder?.computer);
+        onBrowser != null ? onBrowser!() : openBrowser(context, near: activeFolder?.computer);
     }
   }
 
-  void _split(BuildContext context, WidgetRef ref) {
+  void _split(BuildContext context) {
     if (onSplit != null) return onSplit!();
-    ref.read(tabletLayoutProvider.notifier).toggleSplit();
-    openWork(context, ref);
+    context.read<TabletLayoutCubit>().toggleSplit();
+    openWork(context);
   }
 
-  void _hideBar(WidgetRef ref) {
+  void _hideBar(BuildContext context) {
     if (onHideBar != null) return onHideBar!();
-    ref.read(tabletLayoutProvider.notifier).toggleFolderBar();
+    context.read<TabletLayoutCubit>().toggleFolderBar();
   }
 
   /// The computers of [folders] (each one's stand together).
-  List<PdFolderGroup> _groups(BuildContext context, WidgetRef ref, List<LiveFolder> folders) {
+  List<PdFolderGroup> _groups(BuildContext context, List<LiveFolder> folders) {
     final ids = {for (final f in folders) f.computer};
     return [
       for (final id in ids)
@@ -208,7 +207,7 @@ class TabletShell extends ConsumerWidget {
           return PdFolderGroup(
             id: id,
             name: mine.first.computerName,
-            color: (ref.watch(computerViewProvider(id))?.color ?? ComputerColor.iris).of(context),
+            color: (context.watch<ComputerViewCubit>(id).state?.color ?? ComputerColor.iris).of(context),
             count: mine.length,
             away: mine.every((f) => f.cached),
           );
@@ -217,18 +216,18 @@ class TabletShell extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final layout = ref.watch(tabletLayoutProvider);
-    final live = ref.watch(sessionsLiveProvider);
-    final split = splitOn ?? (desk ? ref.watch(deskProvider).split : layout.split);
+  Widget build(BuildContext context) {
+    final layout = context.watch<TabletLayoutCubit>().state;
+    final live = context.read<SessionsLive>().it;
+    final split = splitOn ?? (desk ? context.watch<DeskCubit>().state.split : layout.split);
     final hidden = barHidden ?? layout.hideFolderBar;
-    final badge = homeBadge == autoBadge ? ref.watch(needsYouCountProvider) : homeBadge;
+    final badge = homeBadge == autoBadge ? context.watch<NeedsYouCountCubit>().state : homeBadge;
     final shownBadge = badge != null && badge > 0 ? badge : null;
 
     final inSpace = space || folderTabs != null;
     final working = inSpace || desk;
-    final mode = ref.watch(workModeProvider);
-    if (inSpace && activeFolder != null) ref.read(lastSpaceProvider).folder = activeFolder;
+    final mode = context.watch<WorkModeCubit>().state;
+    if (inSpace && activeFolder != null) context.read<LastSpace>().folder = activeFolder;
 
     PdRailItem item(String label, IconData icon, RailItem id, {int? badge, bool toggled = false, bool outlined = false}) => PdRailItem(
       icon: icon,
@@ -237,7 +236,7 @@ class TabletShell extends ConsumerWidget {
       toggled: toggled,
       outlined: outlined,
       badge: badge,
-      onTap: () => _tap(context, ref, id),
+      onTap: () => _tap(context, id),
     );
     final rail = PdRail(
       children: [
@@ -273,13 +272,13 @@ class TabletShell extends ConsumerWidget {
                 label: 'Split',
                 quarterTurns: 1,
                 toggled: split,
-                onTap: () => _split(context, ref),
+                onTap: () => _split(context),
               ),
               PdRailItem(
                 icon: PdIcons.topbar,
                 label: hidden ? Mock.railShowBar : 'Hide bar',
                 toggled: hidden,
-                onTap: () => _hideBar(ref),
+                onTap: () => _hideBar(context),
               ),
             ],
           ],
@@ -303,23 +302,23 @@ class TabletShell extends ConsumerWidget {
           onAdd: onFolderAdd ?? () => showNewSessionDialog(context),
         );
       } else {
-        var folders = ref.watch(tabletFolderBarProvider);
+        var folders = context.watch<TabletFolderBarCubit>().state;
         // The folder on screen stays on the bar while its computer is away
         // (its tabs are kept, see the workspace), so the user keeps their
         // place; it is back in line when the computer returns.
         final here = activeFolder;
         if (here != null && !folders.any((f) => f.key == here)) {
-          final kept = ref.watch(liveFolderProvider(here));
-          if (kept != null) folders = arrangeFolders([...folders, kept], ref.watchPref(folderOrderPref));
+          final kept = context.watch<LiveFolderCubit>(here).state;
+          if (kept != null) folders = arrangeFolders([...folders, kept], context.watchPref(folderOrderPref));
         }
         void keep(Map<String, Object?> Function(Map<String, Object?> order) change) {
-          final prefs = ref.read(prefsStoreProvider);
+          final prefs = context.read<PrefsStore>();
           unawaited(prefs.set(folderOrderPref, change(prefs.get(folderOrderPref))));
         }
 
         bar = PdFolderBar(
           tabs: [for (final f in folders) f.tab(active: f.key == activeFolder, sub: folderSub?.call(f))],
-          groups: _groups(context, ref, folders),
+          groups: _groups(context, folders),
           onMoveGroup: (from, to) => keep((o) => moveComputer(o, folders, from, to)),
           onMoveTab: (id, from, to) => keep((o) => moveFolder(o, folders, id, from, to)),
           onSelect: (i) {
@@ -380,4 +379,8 @@ class TabletShell extends ConsumerWidget {
       ),
     );
   }
+}
+
+void registerShellTabletShell(Deps deps) {
+  deps.lazy<LastSpace>((deps) => LastSpace());
 }

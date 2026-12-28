@@ -14,27 +14,27 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/router.dart';
 import '../../app/shell/tablet_shell.dart';
 import '../../app/theme/tokens.dart';
-import '../../data/mock/providers.dart' show TabletPanel, tabletLayoutProvider;
+import '../../data/mock/cubits.dart';
 import '../../data/models.dart';
 import '../../data/sync/chat_sync.dart' show ChatRef;
 import '../../features/alerts/ui/on_screen_session.dart' show OnScreenSessionsReporter;
 import '../../features/browser/ui/open_browser.dart' show openBrowser;
 import '../../features/computers/data/computer_color.dart';
-import '../../features/computers/ui/providers.dart' show computerViewProvider, computerViewsProvider;
+import '../../features/computers/ui/cubits.dart';
 import '../../features/editor/editor.dart';
-import '../../features/files/data/files_repo.dart' show FsWatch;
-import '../../features/files/data/providers.dart' show filesRepoProvider;
-import '../../features/files/ui/files_panel_live.dart';
+import '../../features/files/data/files_repo.dart';
+import '../../features/files/ui/files_cubits.dart';
 import '../../features/files/ui/files_format.dart' show samePath;
-import '../../features/files/ui/files_providers.dart' show filesRevealProvider;
-import '../../features/meters/meters.dart' show LiveMetersPanel, computerGlanceProvider;
+import '../../features/files/ui/files_panel_live.dart';
+import '../../features/meters/data/meter_cubits.dart';
+import '../../features/meters/meters.dart' show LiveMetersPanel;
 import '../../features/search/search.dart' show FoldersSearchPanel, LiveSearchPanel, SearchFolder, SearchPanelMode, showQuickOpen;
 import '../../features/sessions/data/sessions.dart';
 import '../../features/sessions/ui/tablet/desk.dart';
@@ -42,7 +42,8 @@ import '../../features/sessions/ui/tablet/new_session_dialog.dart';
 import '../../features/sessions/ui/tablet/tablet_sessions.dart';
 import '../../features/sessions/ui/tablet/tablet_texts.dart';
 import '../../features/terminal/terminal.dart' show TabletTerminalPane;
-import '../../ui/chat/chat.dart' show LiveChatBody, chatMetaProvider;
+import '../../ui/chat/chat.dart' show LiveChatBody;
+import '../../ui/chat/chat_cubits.dart';
 import '../../ui/chrome/chrome.dart';
 import 'mock_extra.dart' show WsMock;
 import 'widgets/pane_layout.dart';
@@ -74,7 +75,7 @@ abstract final class DeskTexts {
 /// Where the Desk's Search looks, as [DeskTexts.searchIn].
 enum _SearchIn { folder, desk, all }
 
-class DeskScreen extends ConsumerStatefulWidget {
+class DeskScreen extends StatefulWidget {
   const DeskScreen({super.key, this.folder, this.sessionId, this.file, this.line, this.panel, this.query});
 
   /// The folder of [sessionId] or [file]; alone, its sessions are shown.
@@ -88,10 +89,10 @@ class DeskScreen extends ConsumerStatefulWidget {
   final String? query;
 
   @override
-  ConsumerState<DeskScreen> createState() => _DeskScreenState();
+  State<DeskScreen> createState() => _DeskScreenState();
 }
 
-class _DeskScreenState extends ConsumerState<DeskScreen> {
+class _DeskScreenState extends State<DeskScreen> with Listens {
   /// The folder whose sessions are shown under the bar.
   FolderKey? _tray;
 
@@ -113,15 +114,15 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
   /// As the desktop's WATCH_PER_DEVICE.
   static const _maxWatches = 8;
 
-  DeskNotifier get _desk => ref.read(deskProvider.notifier);
+  DeskCubit get _desk => context.read<DeskCubit>();
 
   @override
   void initState() {
     super.initState();
     _applyLater();
-    ref.listenManual(deskProvider, (_, _) => _syncWatches(), fireImmediately: true);
+    listen((DeskCubit c) => c.state, (_, _) => _syncWatches(), now: true);
     // A path tapped in a chat is shown in Files: of that chat's folder.
-    ref.listenManual(filesRevealProvider, (_, r) {
+    listen((FilesRevealCubit c) => c.state, (_, r) {
       final pin = _pin;
       if (r == null || !mounted || pin == null) return;
       if (pin.computer != r.computer || !samePath(pin.root, r.root)) {
@@ -160,7 +161,7 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
     if (f == null) return;
     final session = widget.sessionId, file = widget.file;
     if (session != null) {
-      final s = ref.read(liveSessionProvider(SessionKey(f.computer, session)));
+      final s = context.read<LiveSessionCubit>(SessionKey(f.computer, session)).state;
       _desk.put(s == null ? DeskTab.session(f, session) : DeskTab.of(s));
     } else if (file != null && file.isNotEmpty) {
       _openFile(f, absolutePath(f.root, file), line: widget.line);
@@ -182,11 +183,11 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
   /// The folders on the Desk are watched, so files open here follow changes on
   /// the computer; the one Files shows last (an old desktop keeps only that).
   void _syncWatches() {
-    final scope = _scope(ref.read(deskProvider));
+    final scope = _scope(context.read<DeskCubit>().state);
     final want = <FolderKey>[];
     for (final f in {
       ?scope,
-      for (final t in ref.read(deskProvider).tabs)
+      for (final t in context.read<DeskCubit>().state.tabs)
         if (t.folder.root.isNotEmpty) t.folder,
     }) {
       if (want.where((w) => w.computer == f.computer).length < _maxWatches) want.add(f);
@@ -194,7 +195,7 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
     for (final f in want.reversed) {
       if (_watches.containsKey(f) && (f != scope || f == _newest)) continue;
       final old = _watches.remove(f);
-      _watches[f] = ref.read(filesRepoProvider(f.computer)).watch(f.root);
+      _watches[f] = context.read<FilesRepo>(f.computer).watch(f.root);
       old?.cancel();
       _newest = f;
     }
@@ -214,21 +215,21 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
     _syncWatches();
   }
 
-  String _folderName(FolderKey f) => ref.watch(liveFolderProvider(f))?.name ?? folderNameOf(f.root);
+  String _folderName(FolderKey f) => context.watch<LiveFolderCubit>(f).state?.name ?? folderNameOf(f.root);
   String _computerName(String id) =>
-      ref.watch(computerViewProvider(id))?.name ?? ref.watch(sessionsOfComputerProvider(id))?.name ?? '';
-  Color _color(String id) => (ref.watch(computerViewProvider(id))?.color ?? ComputerColor.iris).of(context);
-  bool _online(String id) => ref.watch(sessionsOfComputerProvider(id))?.online ?? false;
+      context.watch<ComputerViewCubit>(id).state?.name ?? context.watch<SessionsOfComputerCubit>(id).state?.name ?? '';
+  Color _color(String id) => (context.watch<ComputerViewCubit>(id).state?.color ?? ComputerColor.iris).of(context);
+  bool _online(String id) => context.watch<SessionsOfComputerCubit>(id).state?.online ?? false;
 
   // --------------------------------------------------------------- actions
 
-  void _setPanel(TabletPanel p) => ref.read(tabletLayoutProvider.notifier).setPanel(p);
+  void _setPanel(TabletPanel p) => context.read<TabletLayoutCubit>().setPanel(p);
 
   void _togglePanel(RailItem item) {
     final p = panelOfRail(item)!;
     // The rail's Search is "Search in files".
     if (p == TabletPanel.search) setState(() => _searchMode = SearchPanelMode.contents);
-    ref.read(tabletLayoutProvider.notifier).togglePanel(p);
+    context.read<TabletLayoutCubit>().togglePanel(p);
   }
 
   void _openFile(FolderKey f, String path, {int? line}) {
@@ -236,7 +237,7 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
     if (line == null || line <= 0) return;
     // After the frame that builds the tab's editor (it listens for it).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(editorSessionProvider(DocKey(f.computer, path))).reveal(line);
+      if (mounted) context.read<EditorSession>(DocKey(f.computer, path)).reveal(line);
     });
   }
 
@@ -248,9 +249,9 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
   Future<void> _close(DeskTab t) async {
     if (t.file) {
       // Open in Space too: its edits stay there.
-      final elsewhere = ref.read(openFilesProvider(EditorFolder(t.computer, t.folder.root))).paths.contains(t.id);
+      final elsewhere = context.read<OpenFilesCubit>(EditorFolder(t.computer, t.folder.root)).state.paths.contains(t.id);
       if (!elsewhere &&
-          !await confirmCloseEditorTab(context, ref, computer: t.computer, root: t.folder.root, path: t.id)) {
+          !await confirmCloseEditorTab(context, computer: t.computer, root: t.folder.root, path: t.id)) {
         return;
       }
       if (!mounted) return;
@@ -284,7 +285,7 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
     if (box == null) return;
     unawaited(
       showPdMenuAt(context, box.localToGlobal(Offset(0, box.size.height)), [
-        for (final f in ref.read(tabletFolderBarProvider))
+        for (final f in context.read<TabletFolderBarCubit>().state)
           PdMenuEntry.item(icon: PdIcons.folder, label: '${f.name} · ${f.computerName}', onTap: () => _setPin(f.key)),
       ]),
     );
@@ -294,7 +295,7 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
 
   Widget _trayRow(FolderKey f, DeskState d) {
     final color = _online(f.computer) ? _color(f.computer) : PdColors.faint;
-    final sessions = ref.watch(folderSessionsProvider(f));
+    final sessions = context.watch<FolderSessionsCubit>(f).state;
     return Container(
       height: 48,
       decoration: BoxDecoration(
@@ -402,7 +403,7 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
   List<SearchFolder> _searchFolders(DeskState d) => [
     for (final f in {
       if (_searchIn == _SearchIn.all)
-        for (final f in ref.watch(tabletFolderBarProvider)) f.key,
+        for (final f in context.watch<TabletFolderBarCubit>().state) f.key,
       for (final t in d.tabs)
         if (t.folder.root.isNotEmpty) t.folder,
     })
@@ -470,7 +471,7 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
           // Those with a tab first, then the others that are paired.
           computers: {
             for (final t in d.tabs) t.computer,
-            for (final c in ref.watch(computerViewsProvider)) c.id,
+            for (final c in context.watch<ComputerViewsCubit>().state) c.id,
           }.toList(),
           front: active?.computer ?? _tray?.computer,
           sessionId: active == null || active.file ? null : active.id,
@@ -523,10 +524,10 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
         color: color,
         active: active,
         quiet: quiet,
-        dirty: ref.watch(editorDirtyProvider(DocKey(t.computer, t.id))),
+        dirty: context.watch<EditorDirtyCubit>(DocKey(t.computer, t.id)).state,
       );
     }
-    final s = ref.watch(liveSessionProvider(t.session));
+    final s = context.watch<LiveSessionCubit>(t.session).state;
     return WorkspaceTab(
       kind: t.chat || t.agent ? WorkspaceTabKind.agent : WorkspaceTabKind.terminal,
       label: s?.name ?? (t.name.isEmpty ? 'Session' : t.name),
@@ -558,15 +559,15 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
     if (t.file) {
       return LiveEditorPane(key: ValueKey('desk-${t.key}'), computer: t.computer, root: t.folder.root, path: t.id);
     }
-    final c = ref.watch(sessionsOfComputerProvider(t.computer));
+    final c = context.watch<SessionsOfComputerCubit>(t.computer).state;
     if (c == null) return _Gone(tab: t, text: DeskTexts.forgotten);
     if (c.playdownClosed) return Center(child: Text(TabletTexts.playdownClosed(c.name), style: PdText.body));
-    if (c.online && ref.watch(liveSessionProvider(t.session)) == null) {
+    if (c.online && context.watch<LiveSessionCubit>(t.session).state == null) {
       return _Gone(key: ValueKey('desk-gone-${t.key}'), tab: t, text: DeskTexts.gone(c.name), again: !c.viewOnly);
     }
     if (!t.chat) return TabletTerminalPane(key: ValueKey('desk-${t.key}'), computerId: t.computer, sessionId: t.id);
     final chat = ChatRef(t.computer, t.id);
-    final sid = ref.watch(chatMetaProvider(chat).select((m) => m?['sid']));
+    final sid = context.select((ChatMetaCubit c) => c.state?['sid'], chat);
     if (sid is String && sid.isNotEmpty && sid != t.sid) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _desk.learn(t.key, sid);
@@ -636,8 +637,8 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final d = ref.watch(deskProvider);
-    final layout = ref.watch(tabletLayoutProvider);
+    final d = context.watch<DeskCubit>().state;
+    final layout = context.watch<TabletLayoutCubit>().state;
     final tray = _tray, panel = layout.panel;
     final open = panel != TabletPanel.none;
     Widget pane(int k) => _pane(k, d, panel: open, barHidden: layout.hideFolderBar);
@@ -664,14 +665,14 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
         activeFolder: tray,
         onFolder: (f) => setState(() => _tray = _tray == f.key ? null : f.key),
         folderSub: (f) {
-          final all = ref.watch(folderSessionsProvider(f.key));
+          final all = context.watch<FolderSessionsCubit>(f.key).state;
           final n = all.where((s) => d.has(DeskTab.of(s).key)).length;
           return n == 0 ? null : DeskTexts.onDesk(n, all.length);
         },
         belowBar: tray == null ? null : _trayRow(tray, d),
         onPanel: _togglePanel,
         onSplit: _desk.toggleSplit,
-        onBrowser: () => unawaited(openBrowser(context, ref, near: d.active?.computer ?? tray?.computer)),
+        onBrowser: () => unawaited(openBrowser(context, near: d.active?.computer ?? tray?.computer)),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -745,7 +746,7 @@ class _TrayChip extends StatelessWidget {
 /// The meters of one computer, and above them every computer as a card to tap:
 /// its name, and how busy it is. The one of the tab in front is shown until
 /// another card is tapped; a tab of another computer brings its own again.
-class _DeskMeters extends ConsumerStatefulWidget {
+class _DeskMeters extends StatefulWidget {
   const _DeskMeters({required this.computers, required this.front, required this.sessionId});
 
   final List<String> computers;
@@ -755,10 +756,10 @@ class _DeskMeters extends ConsumerStatefulWidget {
   final String? sessionId;
 
   @override
-  ConsumerState<_DeskMeters> createState() => _DeskMetersState();
+  State<_DeskMeters> createState() => _DeskMetersState();
 }
 
-class _DeskMetersState extends ConsumerState<_DeskMeters> {
+class _DeskMetersState extends State<_DeskMeters> {
   String? _picked;
 
   @override
@@ -818,7 +819,7 @@ class _DeskMetersState extends ConsumerState<_DeskMeters> {
 }
 
 /// One computer to pick: its colour and name, CPU and RAM as bars.
-class _ComputerCard extends ConsumerWidget {
+class _ComputerCard extends StatelessWidget {
   const _ComputerCard({super.key, required this.id, required this.selected, required this.onTap});
 
   final String id;
@@ -826,12 +827,12 @@ class _ComputerCard extends ConsumerWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final view = ref.watch(computerViewProvider(id));
-    final name = view?.name ?? ref.watch(sessionsOfComputerProvider(id))?.name ?? '';
+  Widget build(BuildContext context) {
+    final view = context.watch<ComputerViewCubit>(id).state;
+    final name = view?.name ?? context.watch<SessionsOfComputerCubit>(id).state?.name ?? '';
     final color = (view?.color ?? ComputerColor.iris).of(context);
     // The one shown is read often anyway.
-    final sys = ref.watch(computerGlanceProvider(id));
+    final sys = context.watch<ComputerGlanceCubit>(id).state;
     Widget bar(String label, int? v) => Expanded(
       child: Row(
         children: [
@@ -906,7 +907,7 @@ class _ComputerCard extends ConsumerWidget {
 /// A tab whose session is not listed: closed on the computer, or Playdown
 /// started anew there. A chat is looked for under its new id, and can be
 /// opened again; for a terminal a new one can be opened in its folder.
-class _Gone extends ConsumerStatefulWidget {
+class _Gone extends StatefulWidget {
   const _Gone({super.key, required this.tab, required this.text, this.again = false});
 
   final DeskTab tab;
@@ -914,10 +915,10 @@ class _Gone extends ConsumerStatefulWidget {
   final bool again;
 
   @override
-  ConsumerState<_Gone> createState() => _GoneState();
+  State<_Gone> createState() => _GoneState();
 }
 
-class _GoneState extends ConsumerState<_Gone> {
+class _GoneState extends State<_Gone> {
   /// Just connected, the list may not be here yet.
   static const _wait = Duration(seconds: 2);
   Timer? _timer;
@@ -942,17 +943,15 @@ class _GoneState extends ConsumerState<_Gone> {
     super.dispose();
   }
 
-  String? get _ws => ref.read(liveFolderProvider(_tab.folder))?.ws;
+  String? get _ws => context.read<LiveFolderCubit>(_tab.folder).state?.ws;
 
   /// The chat may be open under another id: then the tab shows that one.
   Future<bool> _find() async {
     final sid = _tab.sid, ws = _ws;
     if (sid == null || ws == null) return false;
-    final desk = ref.read(deskProvider.notifier);
+    final desk = context.read<DeskCubit>();
     try {
-      final page = await ref.read(
-        sessionHistoryProvider(HistoryQuery(computer: _tab.computer, ws: ws, root: _tab.folder.root)).future,
-      );
+      final page = await context.read<SessionHistoryCubit>(HistoryQuery(computer: _tab.computer, ws: ws, root: _tab.folder.root)).future;
       for (final e in page.entries) {
         if (e.id == sid && e.rowId != null && e.rowId != _tab.id) {
           desk.relink(_tab.key, e.rowId!);
@@ -968,7 +967,7 @@ class _GoneState extends ConsumerState<_Gone> {
       _busy = true;
       _error = null;
     });
-    final desk = ref.read(deskProvider.notifier), actions = ref.read(sessionActionsProvider), ws = _ws;
+    final desk = context.read<DeskCubit>(), actions = context.read<SessionActions>(), ws = _ws;
     String? error;
     try {
       if (!await _find()) {
@@ -992,10 +991,10 @@ class _GoneState extends ConsumerState<_Gone> {
       _busy = true;
       _error = null;
     });
-    final actions = ref.read(sessionActionsProvider), t = _tab;
+    final actions = context.read<SessionActions>(), t = _tab;
     String? error;
     try {
-      final id = await ref.read(deskProvider.notifier).renew(t.key, () async {
+      final id = await context.read<DeskCubit>().renew(t.key, () async {
         final ws = await actions.ensureWindow(t.computer, t.folder.root);
         return (await actions.newTerminal(t.computer, ws, agent: t.agent))?.id;
       });
@@ -1013,12 +1012,12 @@ class _GoneState extends ConsumerState<_Gone> {
     }
   }
 
-  String get _name => ref.read(sessionsOfComputerProvider(_tab.computer))?.name ?? '';
+  String get _name => context.read<SessionsOfComputerCubit>(_tab.computer).state?.name ?? '';
 
   @override
   Widget build(BuildContext context) {
     if (!_shown) return const SizedBox.expand();
-    final canOpen = widget.again && _tab.sid != null && ref.watch(liveFolderProvider(_tab.folder))?.ws != null;
+    final canOpen = widget.again && _tab.sid != null && context.watch<LiveFolderCubit>(_tab.folder).state?.ws != null;
     final canRenew = widget.again && !_tab.chat && _tab.folder.root.isNotEmpty;
     return Center(
       child: Column(
@@ -1040,7 +1039,7 @@ class _GoneState extends ConsumerState<_Gone> {
                 ),
                 const SizedBox(width: PdSpace.s8),
               ],
-              PdButton(DeskTexts.takeOff, onPressed: () => ref.read(deskProvider.notifier).remove(_tab.key)),
+              PdButton(DeskTexts.takeOff, onPressed: () => context.read<DeskCubit>().remove(_tab.key)),
             ],
           ),
         ],

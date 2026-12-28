@@ -9,8 +9,9 @@
 //
 // Owner: W3-C (terminal).
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 
+import '../../app/di/di.dart';
 import '../prefs/prefs_store.dart';
 
 /// T6b "Cursor": Block / Bar / Line. Bar = a vertical bar, Line = an
@@ -112,7 +113,7 @@ class TerminalSettings {
 const termKeyLabels = {'esc', 'tab', 'ctrl', 'alt', '↑', '↓', '←', '→', '↵', '^C', '^D', '^Z', 'home', 'end', 'pgup', 'pgdn'};
 
 /// Reads every terminal pref (rebuilds the watcher on a change of any).
-extension WatchTerminalSettings on WidgetRef {
+extension WatchTerminalSettings on BuildContext {
   TerminalSettings watchTerminalSettings() => TerminalSettings(
     textSize: TerminalPrefs.clampSize(watchPref(TerminalPrefs.textSize)),
     extraKeys: watchPref(TerminalPrefs.extraKeys),
@@ -123,12 +124,18 @@ extension WatchTerminalSettings on WidgetRef {
   );
 }
 
-/// The same in a provider.
-final terminalSettingsProvider = Provider.autoDispose<TerminalSettings>((ref) => TerminalSettings(
-  textSize: TerminalPrefs.clampSize(ref.watchPref(TerminalPrefs.textSize)),
-  extraKeys: ref.watchPref(TerminalPrefs.extraKeys),
-  keys: ref.watchPref(TerminalPrefs.keys),
-  cursor: ref.watchPref(TerminalPrefs.cursor),
-  vibrateOnBell: ref.watchPref(TerminalPrefs.vibrateOnBell),
-  copyOnSelect: ref.watchPref(TerminalPrefs.copyOnSelect),
+/// The same in a cubit.
+class TerminalSettingsCubit extends ComputedCubit<TerminalSettings> {
+  TerminalSettingsCubit(Deps deps) : super(deps, (deps) => TerminalSettings(
+  textSize: TerminalPrefs.clampSize(deps.watchPref(TerminalPrefs.textSize)),
+  extraKeys: deps.watchPref(TerminalPrefs.extraKeys),
+  keys: deps.watchPref(TerminalPrefs.keys),
+  cursor: deps.watchPref(TerminalPrefs.cursor),
+  vibrateOnBell: deps.watchPref(TerminalPrefs.vibrateOnBell),
+  copyOnSelect: deps.watchPref(TerminalPrefs.copyOnSelect),
 ));
+}
+
+void registerTerminalPrefs(Deps deps) {
+  deps.lazy<TerminalSettingsCubit>(TerminalSettingsCubit.new, temporary: true);
+}

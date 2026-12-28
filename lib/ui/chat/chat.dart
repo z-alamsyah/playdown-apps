@@ -11,11 +11,11 @@
 //   LiveChatBody / LiveChatList / turnBlocks   live chats (chat sync v2)
 //   LivePendingCard / LiveToolRow / WorkflowCard / PictureViewer   live chat pieces
 //   ChatUiState / ChatScope   what the pieces of one live chat share
-//   chatCommandsProvider / chatMetaProvider / liveComposerBuilderProvider   for the composer unit
+//   ChatCommandsCubit / ChatMetaCubit / ComposerSlot   for the composer unit
 
 export 'blocks.dart';
 export 'chat_list.dart';
-export 'chat_providers.dart';
+export 'chat_cubits.dart';
 export 'chat_scope.dart';
 export 'chat_status.dart';
 export 'composer.dart';

@@ -21,8 +21,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import 'appearance.dart';
 import 'palettes.dart';
 import 'refresh.dart';
@@ -42,7 +42,7 @@ SystemUiOverlayStyle systemBarsFor(PdPalette p) => SystemUiOverlayStyle(
 
 typedef PdThemedAppBuilder = Widget Function(BuildContext context, ThemeData theme, ThemeMode mode);
 
-class PdThemeHost extends ConsumerStatefulWidget {
+class PdThemeHost extends StatefulWidget {
   const PdThemeHost({super.key, required this.builder, this.applySystemBars = true, this.repaint = refreshThemedColors});
 
   final PdThemedAppBuilder builder;
@@ -54,10 +54,10 @@ class PdThemeHost extends ConsumerStatefulWidget {
   final VoidCallback repaint;
 
   @override
-  ConsumerState<PdThemeHost> createState() => _PdThemeHostState();
+  State<PdThemeHost> createState() => _PdThemeHostState();
 }
 
-class _PdThemeHostState extends ConsumerState<PdThemeHost> {
+class _PdThemeHostState extends State<PdThemeHost> with Listens {
   late final AppLifecycleListener _life;
   PdPalette? _applied;
 
@@ -65,14 +65,14 @@ class _PdThemeHostState extends ConsumerState<PdThemeHost> {
   void initState() {
     super.initState();
     // Before the first frame: the first build already draws the right colours.
-    _apply(ref.read(activePaletteProvider), first: true);
-    ref.listenManual<PdPalette>(activePaletteProvider, (_, next) => _apply(next));
+    _apply(context.read<ActivePaletteCubit>().state, first: true);
+    listen((ActivePaletteCubit c) => c.state, (_, next) => _apply(next));
     _life = AppLifecycleListener(onResume: _onResume);
   }
 
   void _onResume() {
-    ref.read(effectiveThemeProvider.notifier).recheck();
-    if (ref.read(wallpaperColoursOnProvider)) ref.invalidate(wallpaperAccentProvider);
+    context.read<EffectiveThemeCubit>().recheck();
+    if (context.read<WallpaperColoursOnCubit>().state) context.read<WallpaperAccentCubit>().reload();
   }
 
   void _apply(PdPalette p, {bool first = false}) {
@@ -97,7 +97,7 @@ class _PdThemeHostState extends ConsumerState<PdThemeHost> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = ref.watch(activeThemeDataProvider);
+    final theme = context.watch<ActiveThemeDataCubit>().state;
     final mode = theme.brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light;
     return widget.builder(context, theme, mode);
   }
@@ -105,14 +105,14 @@ class _PdThemeHostState extends ConsumerState<PdThemeHost> {
 
 /// Keeps the system bars transparent with icons for the active palette.
 /// Put it inside `MaterialApp.builder` (see the file comment).
-class PdSystemBars extends ConsumerWidget {
+class PdSystemBars extends StatelessWidget {
   const PdSystemBars({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: systemBarsFor(ref.watch(activePaletteProvider)),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: systemBarsFor(context.watch<ActivePaletteCubit>().state),
     child: child,
   );
 }

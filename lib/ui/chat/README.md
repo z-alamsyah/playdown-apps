@@ -6,7 +6,7 @@
 Built from `design/mockup.html` (CSS rules named in each file) with `PdColors` /
 `PdFontSize` / `PdRadius` / `PdSize` from `lib/app/theme/tokens.dart` and icons
 from `lib/app/icons.dart`. No mock data inside components; feed them from
-`Mock.*` / providers.
+`Mock.*` / cubits.
 
 | Component | Mockup CSS | Use |
 |---|---|---|
@@ -40,8 +40,8 @@ Dim a background chat (P4a 0.5, P5 0.55) with `Opacity` in the screen.
 | `TurnBubble`, `TurnTime`, `BubbleAttachments`, `PictureViewer` / `showPictureViewer` | Your message: thumbnails (`ims`), files, command, long-press copy; full picture via `ui_pic`. |
 | `ChatErrorBox`, `BackgroundPill`, `BackgroundSheet`, `ChatStatusBar` | Above the composer. |
 | `ChatStatusMark` | The small moving picture before the status text (`status_mark.dart`). |
-| `liveComposerBuilderProvider`, `LiveComposerInput` | Plug-in point for the composer unit's composer. |
-| `chatCommandsProvider`, `chatMetaProvider` | Slash commands (`cmds`) and `meta` of a chat. |
+| `ComposerSlot`, `LiveComposerInput` | Plug-in point for the composer unit's composer. |
+| `ChatCommandsCubit`, `ChatMetaCubit` | Slash commands (`cmds`) and `meta` of a chat. |
 | `live_format.dart` | Pure helpers: `dayBreak`, `chatStatus`, `ChatBackground`, `PendingRequest`, `diffLine`, `safePicBytes`. |
 
 Tests: `test/ui/chat/` (`live_*_test.dart`), engine: `test/data/chat_sync_test.dart`.

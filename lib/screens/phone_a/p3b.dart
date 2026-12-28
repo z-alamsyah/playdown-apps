@@ -11,8 +11,8 @@
 // Change → Mac mini.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/mock/fixtures.dart';
@@ -39,7 +39,7 @@ class P3bScreen extends StatelessWidget {
 
 /// Body of the Where page. Stateless: the New session sheet owns the
 /// picked computer and folder.
-class WherePicker extends ConsumerWidget {
+class WherePicker extends StatelessWidget {
   const WherePicker({
     super.key,
     required this.computerId,
@@ -77,12 +77,12 @@ class WherePicker extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final computers = ref.watch(phoneHomeComputersProvider);
+  Widget build(BuildContext context) {
+    final computers = context.watch<PhoneHomeComputersCubit>().state;
     final all = [
-      ...ref.watch(phoneHomeFoldersProvider),
+      ...context.watch<PhoneHomeFoldersCubit>().state,
       for (final t in extra)
-        if (!ref.watch(phoneHomeFoldersProvider).any((f) => f.ref == t.ref)) t,
+        if (!context.watch<PhoneHomeFoldersCubit>().state.any((f) => f.ref == t.ref)) t,
     ];
     final computer = computers.where((c) => c.id == computerId).firstOrNull;
     final open = [

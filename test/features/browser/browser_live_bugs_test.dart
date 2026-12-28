@@ -1,8 +1,9 @@
 // Bugs found live on the emulators (BR-D1…BR-D6), fixed in round 1.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/features/browser/data/address.dart';
 import 'package:playdown_mobile/features/browser/data/browser_controller.dart';
@@ -36,18 +37,18 @@ void main() {
   late List<FakePage> pages;
   late MemoryPrefsStore prefs;
 
-  ProviderContainer container() {
-    final c = ProviderContainer(overrides: [
-      prefsStoreProvider.overrideWithValue(prefs),
-      browserPlatformProvider.overrideWithValue(platform),
-      browserPageFactoryProvider.overrideWithValue((h) {
+  Deps container() {
+    final c = appDeps([
+      put<PrefsStore>(prefs),
+      put<BrowserPlatform>(platform),
+      put(BrowserPageFactory((h) {
         final p = FakePage(h);
         pages.add(p);
         return p;
-      }),
-      tunnelOpenerProvider.overrideWith((ref, _) => (h, p, {plain = false}) async => throw const TunnelException(TunnelFailure.refused)),
+      })),
+      makeKeyed<ComputerTunnels, String>((deps, _) => ComputerTunnels((h, p, {plain = false}) async => throw const TunnelException(TunnelFailure.refused))),
     ]);
-    addTearDown(c.dispose);
+    addTearDown(c.close);
     return c;
   }
 
@@ -57,13 +58,13 @@ void main() {
     prefs = MemoryPrefsStore();
   });
 
-  Future<ProviderContainer> show(WidgetTester t) async {
+  Future<Deps> show(WidgetTester t) async {
     t.view.physicalSize = const Size(400, 800);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final c = container();
-    await t.pumpWidget(UncontrolledProviderScope(
-      container: c,
+    await t.pumpWidget(DepsScope(
+      deps: c,
       child: const MaterialApp(home: BrowserScreen(computerId: 'm1')),
     ));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
@@ -73,7 +74,7 @@ void main() {
 
   Future<void> leave(WidgetTester t) async {
     await t.pumpWidget(const SizedBox());
-    await t.pump(BrowserController.idleAfter + const Duration(seconds: 1));
+    await t.pump(BrowserCubit.idleAfter + const Duration(seconds: 1));
   }
 
   Future<void> type(WidgetTester t, String text) async {
@@ -85,18 +86,18 @@ void main() {
   group('BR-D6 tab title', () {
     test('the address the WebView gives as title is not a title; the real one read later is', () async {
       final c = container();
-      final b = c.read(browserProvider.notifier);
+      final b = c.read<BrowserCubit>();
       await b.open('m1');
       b.go('flutter webview proxy');
       const rewritten = 'https://www.google.com/search?q=flutter+webview+proxy&sei=abc';
       pages.single.host.onUrl(rewritten);
       pages.single.host.onFinished(rewritten, rewritten);
-      expect(c.read(browserProvider).tab!.label, 'google.com');
+      expect(c.read<BrowserCubit>().state.tab!.label, 'google.com');
       pages.single.host.onTitle('flutter webview proxy - Google Search');
-      expect(c.read(browserProvider).tab!.label, 'flutter webview proxy - Google Search');
+      expect(c.read<BrowserCubit>().state.tab!.label, 'flutter webview proxy - Google Search');
       // Kept for the next run, and a later address-as-title does not undo it.
       pages.single.host.onTitle(rewritten);
-      expect(c.read(browserProvider).tab!.title, 'flutter webview proxy - Google Search');
+      expect(c.read<BrowserCubit>().state.tab!.title, 'flutter webview proxy - Google Search');
       final saved = prefs.get(browserTabsPref)['m1'] as Map;
       expect((saved['tabs'] as List).single['title'], 'flutter webview proxy - Google Search');
     });
@@ -113,7 +114,7 @@ void main() {
   group('BR-D1 clear data', () {
     test('says so when the WebView kept the password-dialog sign-ins', () async {
       final c = container();
-      final b = c.read(browserProvider.notifier);
+      final b = c.read<BrowserCubit>();
       final prompts = NoticePrompts();
       b.prompts = prompts;
       await b.open('m1', url: Uri.parse('http://localhost:8080/auth'));

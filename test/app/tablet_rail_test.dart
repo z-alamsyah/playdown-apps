@@ -3,10 +3,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/features/browser/ui/browser_screen.dart';
 import 'package:playdown_mobile/features/computers/ui/computer_view.dart';
-import 'package:playdown_mobile/features/computers/ui/providers.dart' show computerViewsProvider;
+import 'package:playdown_mobile/features/computers/ui/cubits.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:playdown_mobile/ui/chrome/chrome.dart';
 
@@ -77,7 +78,7 @@ void main() {
 
     Future<void> pump(WidgetTester t, List<ComputerView> computers) => pumpTabletApp(t, Routes.tHome, [
       ...liveOverrides(twoComputers()),
-      computerViewsProvider.overrideWithValue(computers),
+      stub<ComputerViewsCubit>(computers),
     ]);
 
     testWidgets('several computers: asks which; closing the sheet opens nothing', (t) async {

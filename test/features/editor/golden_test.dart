@@ -1,5 +1,5 @@
 // P8 live against the design: LiveP8Screen with the mock's file, tabs and
-// outline (providers overridden as the integrator's goldens will), Outline
+// outline (cubits overridden as the integrator's goldens will), Outline
 // open. Writes test/goldens/W4C_P8.png.
 // Update: flutter test --update-goldens test/features/editor/golden_test.dart
 // Compare: python3 tool/compare.py test/goldens/W4C_P8.png design/reference/19-P8.png
@@ -8,17 +8,17 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
 import 'package:playdown_mobile/features/editor/editor.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 
 import '../../support/frames.dart';
-import 'fixtures.dart' show FakeEditorLink, root;
 import '../../support/rounding.dart';
+import 'fixtures.dart' show FakeEditorLink, root;
 
 const _boundary = ValueKey('w4c-golden');
 
@@ -26,23 +26,39 @@ const _boundary = ValueKey('w4c-golden');
 String get mockListTs => [for (final l in Mock.codeListTs) l.tokens.map((t) => t.text).join()].join('\n');
 
 /// Every override a golden of the live editor needs (mock data in).
-List<Override> editorGoldenOverrides({required String path}) {
+List<Setup> editorGoldenOverrides({required String path}) {
   final docs = EditorDocs.offline()..seed(path, mockListTs, root: root, head: mockListTs);
   final selected = Mock.outlineP8.indexWhere((s) => s.selected);
   return [
-    prefsStoreProvider.overrideWithValue(MemoryPrefsStore()),
-    editorLinkProvider.overrideWith((ref, c) => FakeEditorLink()),
-    editorDocsProvider.overrideWith((ref, c) => docs),
-    editorSettingsProvider.overrideWith((ref) => EditorSettings.mockup),
-    openFilesProvider.overrideWithBuild(
-      (ref, n) => OpenFiles([for (final t in Mock.editorTabs) t == 'list.ts' ? path : '$root/$t'], path),
+    put<PrefsStore>(MemoryPrefsStore()),
+    makeKeyed<EditorLink, String>((deps, c) => FakeEditorLink()),
+    makeKeyed<EditorDocs, String>((deps, c) => docs),
+    stubWith<EditorSettingsCubit>((deps, _) => EditorSettings.mockup),
+    makeKeyed<OpenFilesCubit, EditorFolder>(
+      (deps, f) => _Open(deps, f, OpenFiles([for (final t in Mock.editorTabs) t == 'list.ts' ? path : '$root/$t'], path)),
     ),
-    editorOutlineProvider.overrideWithBuild(
-      (ref, n) => OutlineData([
-        for (final s in Mock.outlineP8) OutlineEntry(s.name, s.line ?? 0, depth: s.depth),
-      ], selected),
+    makeKeyed<EditorOutlineCubit, DocKey>(
+      (deps, key) => _Outline(
+        key,
+        OutlineData([
+          for (final s in Mock.outlineP8) OutlineEntry(s.name, s.line ?? 0, depth: s.depth),
+        ], selected),
+      ),
     ),
   ];
+}
+
+class _Open extends OpenFilesCubit {
+  _Open(super.deps, super.folder, OpenFiles fixed) {
+    emit(fixed);
+  }
+}
+
+class _Outline extends AppCubit<OutlineData> implements EditorOutlineCubit {
+  _Outline(this.key, super.fixed);
+
+  @override
+  final DocKey key;
 }
 
 void main() {
@@ -61,8 +77,8 @@ void main() {
           child: PhoneFrame(
             time: '14:05',
             statusScrim: 0,
-            child: ProviderScope(
-              overrides: editorGoldenOverrides(path: path),
+            child: AppScope(
+              setups: editorGoldenOverrides(path: path),
               child: MaterialApp(
                 debugShowCheckedModeBanner: false,
                 theme: buildPdTheme(),

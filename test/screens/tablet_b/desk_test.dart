@@ -1,8 +1,9 @@
 // Desk: tabs from any folder, kept across restarts; the Space / Desk pair.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/data/link/link.dart' show LinkState;
@@ -46,35 +47,35 @@ PrefsStore _onDesk(List<DeskTab> tabs, {List<DeskTab> right = const []}) => Memo
 void main() {
   group('state', () {
     late PrefsStore prefs;
-    ProviderContainer open() {
-      final c = ProviderContainer(overrides: liveOverrides(twoComputers(), prefs: prefs));
-      addTearDown(c.dispose);
-      c.listen(deskProvider, (_, _) {});
+    Deps open() {
+      final c = appDeps(liveOverrides(twoComputers(), prefs: prefs));
+      addTearDown(c.close);
+      c.listen((DeskCubit c) => c.state, (_, _) {});
       return c;
     }
 
-    List<String> ids(ProviderContainer c, [int k = 0]) => [for (final t in c.read(deskProvider).panes[k]) t.id];
+    List<String> ids(Deps c, [int k = 0]) => [for (final t in c.read<DeskCubit>().state.panes[k]) t.id];
     setUp(() => prefs = MemoryPrefsStore());
 
     test('starts empty on Space; what is put there is back after a restart', () {
       var c = open();
-      expect(c.read(workModeProvider), WorkMode.space);
-      expect(c.read(deskProvider).tabs, isEmpty);
-      final d = c.read(deskProvider.notifier);
+      expect(c.read<WorkModeCubit>().state, WorkMode.space);
+      expect(c.read<DeskCubit>().state.tabs, isEmpty);
+      final d = c.read<DeskCubit>();
       d.put(_s('t1'));
       d.put(_s('s1', folder: _tool));
       d.put(const DeskTab.file(_web, '$officeRoot/a.ts'));
       d.select(0, _s('s1', folder: _tool).key);
-      c.read(workModeProvider.notifier).choose(WorkMode.desk);
+      c.read<WorkModeCubit>().choose(WorkMode.desk);
       c = open();
-      expect(c.read(workModeProvider), WorkMode.desk);
+      expect(c.read<WorkModeCubit>().state, WorkMode.desk);
       expect(ids(c), ['t1', 's1', '$officeRoot/a.ts']);
-      expect(c.read(deskProvider).active!.id, 's1');
-      expect(c.read(deskProvider).active!.folder, _tool);
+      expect(c.read<DeskCubit>().state.active!.id, 's1');
+      expect(c.read<DeskCubit>().state.active!.folder, _tool);
     });
 
     test('put next to the one in front, once; a removed one leaves its left neighbour in front', () {
-      final c = open(), d = c.read(deskProvider.notifier);
+      final c = open(), d = c.read<DeskCubit>();
       for (final id in ['a', 'b', 'c']) {
         d.put(_s(id));
       }
@@ -83,15 +84,15 @@ void main() {
       expect(ids(c), ['a', 'd', 'b', 'c']);
       d.put(_s('c'));
       expect(ids(c), ['a', 'd', 'b', 'c']);
-      expect(c.read(deskProvider).active!.id, 'c');
+      expect(c.read<DeskCubit>().state.active!.id, 'c');
       d.remove(_s('c').key);
-      expect(c.read(deskProvider).active!.id, 'b');
+      expect(c.read<DeskCubit>().state.active!.id, 'b');
       d.toggle(_s('b'));
       expect(ids(c), ['a', 'd']);
     });
 
     test('order, split, the other panel; an empty panel closes', () {
-      final c = open(), d = c.read(deskProvider.notifier);
+      final c = open(), d = c.read<DeskCubit>();
       for (final id in ['a', 'b', 'c']) {
         d.put(_s(id, chat: true));
       }
@@ -100,46 +101,51 @@ void main() {
       d.move(_s('a').key, 0, 0);
       expect(ids(c), ['a', 'b', 'c']);
       d.move(_s('b').key, 1);
-      expect([ids(c), ids(c, 1), c.read(deskProvider).split], [['a', 'c'], ['b'], true]);
-      expect(c.read(deskProvider).active!.id, 'b');
+      expect([ids(c), ids(c, 1), c.read<DeskCubit>().state.split], [['a', 'c'], ['b'], true]);
+      expect(c.read<DeskCubit>().state.active!.id, 'b');
       d.put(_s('d'));
       expect(ids(c, 1), ['b', 'd'], reason: 'the panel used last');
       d.toggleSplit();
-      expect([ids(c), c.read(deskProvider).split], [['a', 'c', 'b', 'd'], false]);
-      expect(c.read(deskProvider).active!.id, 'd');
+      expect([ids(c), c.read<DeskCubit>().state.split], [['a', 'c', 'b', 'd'], false]);
+      expect(c.read<DeskCubit>().state.active!.id, 'd');
       d.toggleSplit();
-      expect(c.read(deskProvider).split, isTrue);
-      for (final t in List.of(c.read(deskProvider).panes[0])) {
+      expect(c.read<DeskCubit>().state.split, isTrue);
+      for (final t in List.of(c.read<DeskCubit>().state.panes[0])) {
         d.remove(t.key);
       }
-      expect(c.read(deskProvider).split, isFalse);
+      expect(c.read<DeskCubit>().state.split, isFalse);
       expect(ids(c), isNotEmpty);
     });
 
-    test('Playdown started again: a terminal goes on in the one of the same name, whenever that comes', () {
+    test('Playdown started again: a terminal goes on in the one of the same name, whenever that comes', () async {
       SessionsSnapshot office(List<LiveSession> sessions) => SessionsSnapshot(
         computers: [ComputerSessions(id: 'office', name: 'Office Mac', state: LinkState.up, playdown: true, sessions: sessions)],
       );
-      final c = open(), d = c.read(deskProvider.notifier);
-      final index = c.read(sessionsSnapshotProvider.notifier);
+      final c = open(), d = c.read<DeskCubit>();
+      final index = c.read<SessionsSnapshotCubit>();
       d.put(DeskTab.of(session('t2', 'build')));
       d.put(DeskTab.of(session('t1', 'Terminal 1')));
       // One was closed and another opened: that is not it.
       index.set(office([session('t1', 'Terminal 1'), session('n0', 'build')]));
+      await pumpEventQueue();
       expect(ids(c), ['t2', 't1']);
       index.set(office([session('t2', 'build'), session('t1', 'Terminal 1')]));
       index.set(office([]));
+      await pumpEventQueue();
       expect(ids(c), ['t2', 't1']);
       index.set(office([session('n1', 'Terminal 1', root: apiRoot), session('n2', 'Terminal 1', agent: true)]));
+      await pumpEventQueue();
       expect(ids(c), ['t2', 't1'], reason: 'another folder, another kind');
       index.set(office([session('n1', 'zsh'), session('n3', 'Terminal 1')]));
+      await pumpEventQueue();
       expect(ids(c), ['t2', 'n3']);
       index.set(office([session('n3', 'Terminal 1'), session('n4', 'build'), session('n5', 'build')]));
+      await pumpEventQueue();
       expect(ids(c), ['n4', 'n3']);
     });
 
-    test('names follow; renamed and deleted files follow; a removed computer takes its tabs along', () {
-      final c = open(), d = c.read(deskProvider.notifier);
+    test('names follow; renamed and deleted files follow; a removed computer takes its tabs along', () async {
+      final c = open(), d = c.read<DeskCubit>();
       d.put(_s('t1'));
       d.put(_s('s1', folder: _tool));
       d.put(const DeskTab.file(_web, '$officeRoot/src/a.ts'));
@@ -147,11 +153,13 @@ void main() {
       d.pathChanged(_web, '$officeRoot/src', '$officeRoot/lib');
       d.pathChanged(_web, '$officeRoot/b.ts', null);
       expect(ids(c), ['t1', 's1', '$officeRoot/lib/a.ts']);
-      final index = c.read(sessionsSnapshotProvider.notifier);
+      final index = c.read<SessionsSnapshotCubit>();
       index.set(twoComputers(studioOnline: false));
+      await pumpEventQueue();
       expect(ids(c), contains('s1'), reason: 'offline tabs stay');
-      expect(c.read(deskProvider).panes[0].first.name, 'Terminal 1');
+      expect(c.read<DeskCubit>().state.panes[0].first.name, 'Terminal 1');
       index.set(SessionsSnapshot(computers: [twoComputers().computers.first]));
+      await pumpEventQueue();
       expect(ids(c), isNot(contains('s1')));
     });
   });
@@ -189,7 +197,7 @@ void main() {
     await t.tap(find.byType(PdCloseGlyph).first);
     await t.pumpAndSettle();
     expect(find.text(DeskTexts.empty), findsOneWidget);
-    expect(containerOf(t).read(liveSessionProvider(const SessionKey('office', 't1'))), isNotNull);
+    expect(containerOf(t).read<LiveSessionCubit>(const SessionKey('office', 't1')).state, isNotNull);
     await t.pumpWidget(const SizedBox());
   });
 
@@ -263,7 +271,7 @@ void main() {
     });
     await pumpTabletApp(t, Routes.tDesk, [
       ...liveOverrides(twoComputers(), prefs: _onDesk([_s('t1'), _s('s1', folder: _tool)])),
-      searchSourceProvider.overrideWithValue(source),
+      put<SearchSource>(source),
     ]);
     Future<void> searched() async {
       await t.pump();
@@ -294,7 +302,7 @@ void main() {
     await searched();
     await t.tap(find.byType(QuickOpenRow));
     await t.pumpAndSettle();
-    final tab = containerOf(t).read(deskProvider).active!;
+    final tab = containerOf(t).read<DeskCubit>().state.active!;
     expect((tab.folder, tab.id), (const FolderKey('office', apiRoot), '$apiRoot/c.go'));
     await t.enterText(find.byType(EditableText).first, 'nowhere');
     await searched();
@@ -377,7 +385,7 @@ void main() {
     await t.pump();
     expect(link.last('open'), {'op': 'open', 'ws': 'win-1', 'agent': false});
     final now = twoComputers(), office = now.computers.first;
-    containerOf(t).read(sessionsSnapshotProvider.notifier).set(SessionsSnapshot(computers: [
+    containerOf(t).read<SessionsSnapshotCubit>().set(SessionsSnapshot(computers: [
       ComputerSessions(
         id: 'office',
         name: office.name,
@@ -389,7 +397,7 @@ void main() {
       now.computers.last,
     ]));
     await t.pumpAndSettle();
-    expect(containerOf(t).read(deskProvider).active!.id, 'fresh');
+    expect(containerOf(t).read<DeskCubit>().state.active!.id, 'fresh');
     expect(find.byType(TabletTerminalPane), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
@@ -410,7 +418,7 @@ void main() {
     await t.pump(const Duration(seconds: 3));
     await t.pumpAndSettle();
     expect(find.byType(LiveChatBody), findsOneWidget);
-    expect(containerOf(t).read(deskProvider).active!.id, 'c1');
+    expect(containerOf(t).read<DeskCubit>().state.active!.id, 'c1');
     await t.pumpWidget(const SizedBox());
   });
 

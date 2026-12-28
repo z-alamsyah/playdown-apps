@@ -10,12 +10,12 @@
 // Owner: W3-B (composer).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
+import '../../data/cubits.dart';
 import '../../data/mock/fixtures.dart' show Mock;
-import '../../data/providers.dart';
 import '../../ui/chrome/chrome.dart';
-import 'composer_providers.dart';
+import 'composer_cubits.dart';
 import 'composer_texts.dart';
 import 'live_meta.dart';
 import 'sheets.dart';
@@ -30,18 +30,18 @@ Future<void> showModelSheet(
 }) =>
     showPdSheet<void>(context, (_) => LiveModelSheet(chat: ChatRef(computerId, sessionId)));
 
-class LiveModelSheet extends ConsumerWidget {
+class LiveModelSheet extends StatelessWidget {
   const LiveModelSheet({super.key, required this.chat});
 
   final ChatRef chat;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // A pick shows at once (composerPicksProvider).
-    final meta = watchPickedMeta(ref, chat, ref.watch(chatViewProvider(chat)).meta);
-    final readOnly = watchChatReadOnly(ref, chat);
+  Widget build(BuildContext context) {
+    // A pick shows at once (ComposerPicksCubit).
+    final meta = watchPickedMeta(context, chat, context.watch<ChatViewCubit>(chat).state.meta);
+    final readOnly = watchChatReadOnly(context, chat);
     final busy = isBusy(meta);
-    final picks = ref.read(composerPicksProvider(chat).notifier);
+    final picks = context.read<ComposerPicksCubit>(chat);
     // Auto = no effort set (`meta.effort` null).
     void pickEffort(String id) {
       if (id == (effortOf(meta) ?? 'auto')) return;

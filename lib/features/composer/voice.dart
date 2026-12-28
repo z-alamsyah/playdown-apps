@@ -19,9 +19,9 @@ import 'dart:math' as math;
 import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../../app/di/di.dart';
 import '../../data/mock/fixtures.dart' show Mock;
 import '../../data/sync/clock.dart';
 import '../../ui/chat/composer.dart' show ComposerVoice;
@@ -272,9 +272,6 @@ class SpeechToTextEngine implements VoiceEngine {
   }
 }
 
-/// The recognizer of the composer (tests override it with a fake).
-final voiceEngineProvider = Provider<VoiceEngine>((ref) => SpeechToTextEngine());
-
 /// Splits a partial result into words that held since the last result and
 /// words that may still change: the words both results share from the start
 /// are settled, the rest are tentative. The last word of a partial result is
@@ -508,4 +505,9 @@ class VoiceSession extends ChangeNotifier {
     }
     super.dispose();
   }
+}
+
+void registerComposerVoice(Deps deps) {
+  // The recognizer of the composer (tests override it with a fake).
+  deps.lazy<VoiceEngine>((deps) => SpeechToTextEngine());
 }

@@ -10,27 +10,27 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/router.dart' show Routes;
 import '../../../app/shell/adaptive.dart';
 import '../../../app/shell/tablet_shell.dart';
 import '../../../app/theme/tokens.dart';
-import '../../../data/mock/providers.dart' show TabletPanel, tabletLayoutProvider;
-import '../../../data/providers.dart' show linkStatusProvider;
-import '../../sessions/ui/tablet/desk.dart' show deskProvider;
+import '../../../data/cubits.dart';
+import '../../../data/mock/cubits.dart';
 import '../../../ui/chrome/chrome.dart';
-import '../../computers/ui/providers.dart' show computerViewProvider;
+import '../../computers/ui/cubits.dart';
+import '../../sessions/ui/tablet/desk.dart';
 import '../data/address.dart';
 import '../data/browser_controller.dart';
-import '../data/file_site.dart' show fileAddressesProvider;
+import '../data/file_site.dart';
 import '../data/tunnel.dart' show tunnelProto;
 import 'browser_prompts.dart';
 import 'browser_texts.dart';
 
-class BrowserScreen extends ConsumerStatefulWidget {
+class BrowserScreen extends StatefulWidget {
   const BrowserScreen({super.key, required this.computerId, this.url});
 
   final String computerId;
@@ -39,11 +39,11 @@ class BrowserScreen extends ConsumerStatefulWidget {
   final Uri? url;
 
   @override
-  ConsumerState<BrowserScreen> createState() => _BrowserScreenState();
+  State<BrowserScreen> createState() => _BrowserScreenState();
 }
 
-class _BrowserScreenState extends ConsumerState<BrowserScreen> {
-  late final BrowserController _browser = ref.read(browserProvider.notifier);
+class _BrowserScreenState extends State<BrowserScreen> {
+  late final BrowserCubit _browser = context.read<BrowserCubit>();
   late final ScreenPrompts _prompts = ScreenPrompts(() => mounted ? context : null);
   late final AppLifecycleListener _life;
 
@@ -51,7 +51,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen> {
   void initState() {
     super.initState();
     _life = AppLifecycleListener(onHide: _browser.rest, onShow: () => unawaited(_browser.wake()));
-    // Providers may not change while the tree is built.
+    // Cubits may not change while the tree is built.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _browser.prompts = _prompts;
@@ -92,22 +92,22 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen> {
 
   /// Files, Search, Meters, Outline: back to the folder with that panel.
   void _panel(RailItem item) {
-    final layout = ref.read(tabletLayoutProvider.notifier);
+    final layout = context.read<TabletLayoutCubit>();
     layout.setPanel(panelOfRail(item) ?? TabletPanel.none);
-    _overFolder || _overDesk ? _leave() : openWork(context, ref);
+    _overFolder || _overDesk ? _leave() : openWork(context);
   }
 
   void _split() {
     if (_overDesk) {
-      ref.read(deskProvider.notifier).toggleSplit();
+      context.read<DeskCubit>().toggleSplit();
       return _leave();
     }
-    ref.read(tabletLayoutProvider.notifier).toggleSplit();
-    _overFolder ? _leave() : openWork(context, ref);
+    context.read<TabletLayoutCubit>().toggleSplit();
+    _overFolder ? _leave() : openWork(context);
   }
 
   void _hideBar() {
-    ref.read(tabletLayoutProvider.notifier).toggleFolderBar();
+    context.read<TabletLayoutCubit>().toggleFolderBar();
     _leave();
   }
 
@@ -126,7 +126,7 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen> {
 
   String? _fileOf(BrowserTab tab) {
     final url = Uri.tryParse(tab.url);
-    return url == null ? null : ref.read(fileAddressesProvider).pathOf(url);
+    return url == null ? null : context.read<FileAddresses>().pathOf(url);
   }
 
   void _menu(BrowserTab? tab) => showPdMenu(
@@ -157,12 +157,12 @@ class _BrowserScreenState extends ConsumerState<BrowserScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(browserProvider);
+    final all = context.watch<BrowserCubit>().state;
     // Until `open` ran, the state may still be another computer's.
     final s = all.computer == widget.computerId ? all : const BrowserState();
     final tab = s.tab;
-    final name = ref.watch(computerViewProvider(widget.computerId))?.name ?? 'the computer';
-    final link = ref.watch(linkStatusProvider(widget.computerId));
+    final name = context.watch<ComputerViewCubit>(widget.computerId).state?.name ?? 'the computer';
+    final link = context.watch<LinkStatusCubit>(widget.computerId).state;
     final known = link.online && link.proto > 0;
     final wide = isTabletLayout(context);
     final pad = MediaQuery.paddingOf(context);
@@ -420,13 +420,13 @@ class _TabCount extends StatelessWidget {
 }
 
 /// Every tab (phone).
-class _TabsSheet extends ConsumerWidget {
+class _TabsSheet extends StatelessWidget {
   const _TabsSheet();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(browserProvider);
-    final browser = ref.read(browserProvider.notifier);
+  Widget build(BuildContext context) {
+    final s = context.watch<BrowserCubit>().state;
+    final browser = context.read<BrowserCubit>();
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .7),
       child: PdSheet(
@@ -473,7 +473,7 @@ class _TabsSheet extends ConsumerWidget {
                               PdIcons.close,
                               iconSize: 18,
                               tooltip: 'Close ${t.label}',
-                              onPressed: () => browser.close(t.id),
+                              onPressed: () => browser.closeTab(t.id),
                             ),
                           ],
                         ),
@@ -490,14 +490,14 @@ class _TabsSheet extends ConsumerWidget {
 }
 
 /// Every tab (tablet).
-class _TabRow extends ConsumerWidget {
+class _TabRow extends StatelessWidget {
   const _TabRow({required this.state});
 
   final BrowserState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final browser = ref.read(browserProvider.notifier);
+  Widget build(BuildContext context) {
+    final browser = context.read<BrowserCubit>();
     return SizedBox(
       height: 42,
       child: Row(
@@ -535,7 +535,7 @@ class _TabRow extends ConsumerWidget {
                             size: 36,
                             iconSize: 16,
                             tooltip: 'Close ${t.label}',
-                            onPressed: () => browser.close(t.id),
+                            onPressed: () => browser.closeTab(t.id),
                           ),
                         ],
                       ),

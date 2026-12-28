@@ -249,7 +249,7 @@ class NotesStore {
 // ------------------------------------------------------------------ sending
 
 /// Where notes go: a chat's send and what it shows. [ChatSyncNoteTarget]
-/// wraps the app's ChatSync (`chatSyncProvider(ChatRef(...))`).
+/// wraps the app's ChatSync (`ChatSync(ChatRef(...))`).
 abstract interface class NoteSendTarget {
   /// Sends [text] as a user message; null when it cannot (view-only, closed).
   PendingSend? send(String text);

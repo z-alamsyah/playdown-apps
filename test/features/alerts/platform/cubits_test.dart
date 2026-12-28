@@ -2,15 +2,16 @@
 // presses reach the link, and nothing runs while the app is not wired.
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/features/alerts/data/alert_models.dart';
-import 'package:playdown_mobile/features/alerts/platform/alerts_platform_providers.dart';
+import 'package:playdown_mobile/features/alerts/platform/alerts_platform_cubits.dart';
 import 'package:playdown_mobile/features/alerts/platform/fake_alerts_platform.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
 import 'package:playdown_mobile/features/computers/data/store.dart';
 import 'package:playdown_mobile/features/computers/ui/wiring.dart';
-import 'package:playdown_mobile/features/sessions/data/providers.dart' show sessionLinkOfProvider;
+import 'package:playdown_mobile/features/sessions/data/cubits.dart';
 
 import 'support.dart';
 
@@ -27,16 +28,14 @@ void main() {
   late FakeAlertsPlatform platform;
   late Map<String, TestLink> links;
 
-  ProviderContainer make({bool wired = true}) {
+  Deps make({bool wired = true}) {
     final store = JsonComputerStore.memory(computers: [_pc('A')], tokens: {'A': 'tok'});
-    final c = ProviderContainer(
-      overrides: [
-        alertsPlatformProvider.overrideWithValue(platform),
-        sessionLinkOfProvider.overrideWithValue((id) => links.putIfAbsent(id, TestLink.new)),
-        if (wired) computerStoreSeamProvider.overrideWithValue(store),
-      ],
-    );
-    addTearDown(c.dispose);
+    final c = appDeps([
+        put<AlertsPlatform>(platform),
+        put(SessionLinkOf((id) => links.putIfAbsent(id, TestLink.new))),
+        if (wired) put(ComputerStoreSeam(store)),
+      ]);
+    addTearDown(c.close);
     return c;
   }
 
@@ -50,8 +49,8 @@ void main() {
     platform.pendingOpen = const AlertOpenRequest(id: 'x1', computer: 'A', session: 't1', ws: 'main', root: '/p/main');
     final c = make();
     final opened = <String>[];
-    c.read(alertOpenHolderProvider).consumer = (t) => opened.add(t.location(tablet: false));
-    c.read(alertsPlatformWiringProvider);
+    c.read<AlertOpenHolder>().consumer = (t) => opened.add(t.location(tablet: false));
+    c.read<AlertsPlatformWiring>();
     await Future<void>.delayed(Duration.zero);
     expect(platform.pendingOpen, isNull, reason: 'taken');
     expect(opened, isEmpty);
@@ -63,8 +62,8 @@ void main() {
     links['A'] = TestLink(up(sessions: [row('t1', 'blocked')]));
     final c = make();
     final opened = <String>[];
-    c.read(alertOpenHolderProvider).consumer = (t) => opened.add(t.location(tablet: true));
-    c.read(alertsPlatformWiringProvider);
+    c.read<AlertOpenHolder>().consumer = (t) => opened.add(t.location(tablet: true));
+    c.read<AlertsPlatformWiring>();
     platform.tap('A', session: 't1', ws: 'main', root: '/p/main');
     expect(opened, ['/t/folder/A/%2Fp%2Fmain?session=t1']);
   });
@@ -72,7 +71,7 @@ void main() {
   test('Allow on a notification sends ui_allow and the notification goes', () async {
     links['A'] = TestLink(up(sessions: [row('c1', 'blocked', pv: {'r': 'p1', 'n': 'Bash'})]));
     final c = make();
-    c.read(alertsPlatformWiringProvider);
+    c.read<AlertsPlatformWiring>();
     const r = AlertActionRequest(key: 'A/c1', computer: 'A', session: 'c1', req: 'p1', act: 'allow');
     expect(await platform.press(r), isTrue);
     expect(links['A']!.sent.single, {'op': 'ui_allow', 'id': 'c1', 'req': 'p1'});
@@ -82,19 +81,17 @@ void main() {
     links['A'] = TestLink(up(sessions: [row('c1', 'blocked')]));
     final got = <String>[];
     final store = JsonComputerStore.memory(computers: [_pc('A')], tokens: {'A': 'tok'});
-    final c = ProviderContainer(
-      overrides: [
-        alertsPlatformProvider.overrideWithValue(platform),
-        sessionLinkOfProvider.overrideWithValue((id) => links.putIfAbsent(id, TestLink.new)),
-        computerStoreSeamProvider.overrideWithValue(store),
-        alertAnswerSendProvider.overrideWithValue((r) {
+    final c = appDeps([
+        put<AlertsPlatform>(platform),
+        put(SessionLinkOf((id) => links.putIfAbsent(id, TestLink.new))),
+        put(ComputerStoreSeam(store)),
+        put(AlertAnswerSend((r) {
           got.add('${r.act}:${r.req}');
           return true;
-        }),
-      ],
-    );
-    addTearDown(c.dispose);
-    c.read(alertsPlatformWiringProvider);
+        })),
+      ]);
+    addTearDown(c.close);
+    c.read<AlertsPlatformWiring>();
     await platform.press(const AlertActionRequest(key: 'A/c1', computer: 'A', session: 'c1', req: 'p1', act: 'deny'));
     expect(got, ['deny:p1']);
     expect(links['A']!.sent, isEmpty);
@@ -103,7 +100,7 @@ void main() {
   test('not wired (goldens, gallery): no handlers, nothing taken', () async {
     platform.pendingOpen = const AlertOpenRequest(id: 'x1', computer: 'A', session: 't1');
     final c = make(wired: false);
-    c.read(alertsPlatformWiringProvider);
+    c.read<AlertsPlatformWiring>();
     await Future<void>.delayed(Duration.zero);
     expect(platform.onOpen, isNull);
     expect(platform.onAction, isNull);
@@ -112,9 +109,9 @@ void main() {
 
   test('disposing the container removes the handlers', () async {
     final c = make();
-    c.read(alertsPlatformWiringProvider);
+    c.read<AlertsPlatformWiring>();
     expect(platform.onOpen, isNotNull);
-    c.dispose();
+    c.close();
     expect(platform.onOpen, isNull);
     expect(platform.onAction, isNull);
   });
@@ -122,20 +119,20 @@ void main() {
   test('stale notification of a forgotten computer is swept at start', () async {
     platform.showing['Z/t1'] = _postFor('Z', 't1');
     final c = make();
-    c.read(alertsPlatformWiringProvider);
+    c.read<AlertsPlatformWiring>();
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(platform.cancels, ['Z/t1']);
   });
 
   test('the default platform: the channel on Android, none on iOS (D-15)', () {
-    final android = ProviderContainer();
-    addTearDown(android.dispose);
-    expect(android.read(alertsPlatformProvider), isA<ChannelAlertsPlatform>());
+    final android = appDeps();
+    addTearDown(android.close);
+    expect(android.read<AlertsPlatform>(), isA<ChannelAlertsPlatform>());
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    final ios = ProviderContainer();
-    addTearDown(ios.dispose);
-    expect(ios.read(alertsPlatformProvider), isA<NoAlertsPlatform>());
+    final ios = appDeps();
+    addTearDown(ios.close);
+    expect(ios.read<AlertsPlatform>(), isA<NoAlertsPlatform>());
   });
 }
 

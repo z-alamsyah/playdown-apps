@@ -10,13 +10,13 @@
 // Owner: W3-B (composer).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/theme/tokens.dart';
 import '../../ui/chrome/chrome.dart';
+import '../files/ui/files_cubits.dart';
 import '../files/ui/files_port.dart' show BrowserEntry;
-import '../files/ui/files_providers.dart';
 import 'composer_texts.dart';
 import 'project_files.dart';
 
@@ -25,7 +25,7 @@ import 'project_files.dart';
 Future<String?> showProjectFileSheet(BuildContext context, {required String computer, required String? root}) =>
     showPdSheet<String>(context, (_) => ProjectFileSheet(computer: computer, root: root));
 
-class ProjectFileSheet extends ConsumerStatefulWidget {
+class ProjectFileSheet extends StatefulWidget {
   const ProjectFileSheet({super.key, required this.computer, required this.root});
 
   final String computer;
@@ -34,10 +34,10 @@ class ProjectFileSheet extends ConsumerStatefulWidget {
   final String? root;
 
   @override
-  ConsumerState<ProjectFileSheet> createState() => _ProjectFileSheetState();
+  State<ProjectFileSheet> createState() => _ProjectFileSheetState();
 }
 
-class _ProjectFileSheetState extends ConsumerState<ProjectFileSheet> {
+class _ProjectFileSheetState extends State<ProjectFileSheet> {
   final _query = TextEditingController();
 
   /// The folder on screen, from the project's on down.
@@ -94,7 +94,7 @@ class _ProjectFileSheetState extends ConsumerState<ProjectFileSheet> {
       : _file(ProjectFile(rel: relativeTo(_root, e.path), path: e.path), dir: false);
 
   Widget _browse() {
-    final f = ref.watch(filesFolderProvider(_dir));
+    final f = context.watch<FilesFolderCubit>(_dir).state;
     final Widget list;
     if (!f.loaded) {
       list = f.error == null
@@ -103,7 +103,7 @@ class _ProjectFileSheetState extends ConsumerState<ProjectFileSheet> {
               ComposerTexts.filesError(f.error!),
               action: PdButton.tonal(
                 ComposerTexts.filesRetry,
-                onPressed: () => ref.read(filesFolderProvider(_dir).notifier).refresh(),
+                onPressed: () => context.read<FilesFolderCubit>(_dir).refresh(),
               ),
             );
     } else if (f.entries.isEmpty) {
@@ -132,13 +132,13 @@ class _ProjectFileSheetState extends ConsumerState<ProjectFileSheet> {
   }
 
   Widget _search(String query) {
-    final index = ref.watch(projectIndexProvider(_project));
+    final index = context.watch<ProjectIndexCubit>(_project).state;
     final tree = index.tree;
     final List<ProjectFile> shown;
     if (tree != null) {
       shown = filterFiles(tree.files, query);
     } else {
-      final here = ref.watch(filesFolderProvider(_dir)).entries;
+      final here = context.watch<FilesFolderCubit>(_dir).state.entries;
       shown = filterFiles([
         for (final e in here)
           if (!e.isDir) ProjectFile(rel: relativeTo(_root, e.path), path: e.path),
@@ -156,7 +156,7 @@ class _ProjectFileSheetState extends ConsumerState<ProjectFileSheet> {
         '${ComposerTexts.filesOld(why)} ${ComposerTexts.filesHere}',
         action: PdButton.tonal(
           ComposerTexts.filesRetry,
-          onPressed: () => ref.read(projectIndexProvider(_project).notifier).refresh(),
+          onPressed: () => context.read<ProjectIndexCubit>(_project).refresh(),
         ),
       );
     } else {
@@ -178,9 +178,9 @@ class _ProjectFileSheetState extends ConsumerState<ProjectFileSheet> {
     final inset = MediaQuery.viewInsetsOf(context).bottom;
     // The names come while the folders are looked at.
     if (known) {
-      ref.watch(projectIndexProvider(_project).select((x) => x.loading));
+      context.select((ProjectIndexCubit c) => c.state.loading, _project);
       // Still there when a search is cleared.
-      ref.watch(filesFolderProvider(_dir).select((x) => x.loaded));
+      context.select((FilesFolderCubit c) => c.state.loaded, _dir);
     }
     final query = _query.text.trim();
     return Padding(

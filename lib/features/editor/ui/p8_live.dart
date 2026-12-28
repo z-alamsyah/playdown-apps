@@ -18,13 +18,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../data/mock/fixtures.dart';
 import '../../../screens/phone_c/widgets/common.dart' show PcPage, PcRoutes, pcBack;
 import '../../../ui/chrome/chrome.dart';
+import '../../browser/data/file_site.dart' show opensInBrowser;
+import '../../browser/ui/open_browser.dart' show openFilePage;
+import '../../downloads/ui/download_texts.dart';
 import '../data/doc_store.dart';
 import '../data/editor_link.dart';
 import '../data/editor_prefs.dart';
@@ -32,14 +35,11 @@ import '../data/editor_session.dart';
 import '../data/editor_texts.dart';
 import '../data/file_kind.dart';
 import '../data/open_files.dart';
-import '../../browser/data/file_site.dart' show opensInBrowser;
-import '../../browser/ui/open_browser.dart' show openFilePage;
-import '../../downloads/ui/download_texts.dart';
 import 'editor_actions.dart';
 import 'editor_body.dart';
 import 'outline_views.dart';
 
-class LiveP8Screen extends ConsumerStatefulWidget {
+class LiveP8Screen extends StatefulWidget {
   const LiveP8Screen({
     super.key,
     required this.computerId,
@@ -65,10 +65,10 @@ class LiveP8Screen extends ConsumerStatefulWidget {
   final String? filesRoute;
 
   @override
-  ConsumerState<LiveP8Screen> createState() => _LiveP8ScreenState();
+  State<LiveP8Screen> createState() => _LiveP8ScreenState();
 }
 
-class _LiveP8ScreenState extends ConsumerState<LiveP8Screen> {
+class _LiveP8ScreenState extends State<LiveP8Screen> with Listens {
   late String _path = _first;
 
   String get _first => absolutePath(widget.root, widget.path);
@@ -79,14 +79,17 @@ class _LiveP8ScreenState extends ConsumerState<LiveP8Screen> {
 
   EditorFolder get _folder => EditorFolder(widget.computerId, widget.root);
   DocKey get _key => DocKey(widget.computerId, _path);
-  EditorActions get _actions => EditorActions(ref, _key, root: widget.root);
+  EditorActions get _actions => EditorActions(context.deps, _key, root: widget.root);
 
   @override
   void initState() {
     super.initState();
-    // Providers may not change while the tree builds.
+    listen((OutlineAskCubit c) => c.state, (_, _) {
+      if (ModalRoute.of(context)?.isCurrent ?? true) setState(() => _outline = true);
+    });
+    // Cubits may not change while the tree builds.
     scheduleMicrotask(() {
-      if (mounted) ref.read(openFilesProvider(_folder).notifier).open(_first);
+      if (mounted) context.read<OpenFilesCubit>(_folder).open(_first);
     });
   }
 
@@ -97,7 +100,7 @@ class _LiveP8ScreenState extends ConsumerState<LiveP8Screen> {
       _path = _first;
       _line = widget.line;
       scheduleMicrotask(() {
-        if (mounted) ref.read(openFilesProvider(_folder).notifier).open(_first);
+        if (mounted) context.read<OpenFilesCubit>(_folder).open(_first);
       });
     }
   }
@@ -107,7 +110,7 @@ class _LiveP8ScreenState extends ConsumerState<LiveP8Screen> {
 
   void _select(String path) {
     if (path == _path) return;
-    ref.read(openFilesProvider(_folder).notifier).select(path);
+    context.read<OpenFilesCubit>(_folder).select(path);
     setState(() {
       _path = path;
       _line = null;
@@ -119,11 +122,11 @@ class _LiveP8ScreenState extends ConsumerState<LiveP8Screen> {
 
   /// Back arrow / system back: asks first when the file has unsaved edits.
   Future<void> _leave() async {
-    final docs = ref.read(editorDocsProvider(widget.computerId));
-    final dirty = [for (final p in _tabs(ref.read(openFilesProvider(_folder)))) if (docs.isDirty(p)) p];
+    final docs = context.read<EditorDocs>(widget.computerId);
+    final dirty = [for (final p in _tabs(context.read<OpenFilesCubit>(_folder).state)) if (docs.isDirty(p)) p];
     for (final p in dirty) {
       if (p != _path) _select(p);
-      final ok = await EditorActions(ref, DocKey(widget.computerId, p), root: widget.root).confirmClose(context);
+      final ok = await EditorActions(context.deps, DocKey(widget.computerId, p), root: widget.root).confirmClose(context);
       if (!ok || !mounted) return;
     }
     if (mounted) pcBack(context, _back);
@@ -132,12 +135,12 @@ class _LiveP8ScreenState extends ConsumerState<LiveP8Screen> {
   /// ✕ on a tab, or ⋮ Close file.
   Future<void> _closeFile(String path) async {
     // One with unsaved edits is shown first, so it is clear what is asked.
-    if (ref.read(editorDocsProvider(widget.computerId)).isDirty(path)) _select(path);
-    final ok = await EditorActions(ref, DocKey(widget.computerId, path), root: widget.root).confirmClose(context);
+    if (context.read<EditorDocs>(widget.computerId).isDirty(path)) _select(path);
+    final ok = await EditorActions(context.deps, DocKey(widget.computerId, path), root: widget.root).confirmClose(context);
     if (!ok || !mounted) return;
-    final files = ref.read(openFilesProvider(_folder).notifier);
-    files.close(path);
-    final next = ref.read(openFilesProvider(_folder));
+    final files = context.read<OpenFilesCubit>(_folder);
+    files.closeFile(path);
+    final next = context.read<OpenFilesCubit>(_folder).state;
     if (next.paths.isEmpty) {
       pcBack(context, _back);
       return;
@@ -151,7 +154,7 @@ class _LiveP8ScreenState extends ConsumerState<LiveP8Screen> {
   }
 
   Future<void> _save(EditorSession session) async {
-    final docs = ref.read(editorDocsProvider(widget.computerId));
+    final docs = context.read<EditorDocs>(widget.computerId);
     if (!docs.isDirty(_path)) {
       session.setEditing(false);
       return;
@@ -162,9 +165,9 @@ class _LiveP8ScreenState extends ConsumerState<LiveP8Screen> {
 
   void _menu(BuildContext context, EditorSession session, {required bool viewOnly}) {
     final a = _actions;
-    final settings = ref.read(editorSettingsProvider);
+    final settings = this.context.read<EditorSettingsCubit>().state;
     final previewOn = session.preview(byDefault: settings.markdownPreview);
-    final ready = ref.read(editorDocsProvider(widget.computerId))[_path]?.ready ?? false;
+    final ready = this.context.read<EditorDocs>(widget.computerId)[_path]?.ready ?? false;
     final image = isImageFile(_path);
     final top = MediaQuery.paddingOf(context).top + PdSize.appBar;
     showPdMenu(
@@ -223,7 +226,7 @@ class _LiveP8ScreenState extends ConsumerState<LiveP8Screen> {
           PdMenuEntry.item(
             icon: PdIcons.globe,
             label: EditorTexts.openInBrowser,
-            onTap: () => openFilePage(this.context, ref, widget.computerId, _path, root: widget.root),
+            onTap: () => openFilePage(this.context, widget.computerId, _path, root: widget.root),
           ),
         PdMenuEntry.item(icon: PdIcons.download, label: DownloadTexts.download, onTap: a.download),
         PdMenuEntry.item(icon: PdIcons.link, label: EditorTexts.copyPath, onTap: () => a.copyPath()),
@@ -236,14 +239,11 @@ class _LiveP8ScreenState extends ConsumerState<LiveP8Screen> {
 
   @override
   Widget build(BuildContext context) {
-    final open = ref.watch(openFilesProvider(_folder));
-    final docs = ref.watch(editorDocsProvider(widget.computerId));
-    final session = ref.watch(editorSessionProvider(_key));
-    final viewOnly = ref.watch(editorReadOnlyProvider(widget.computerId));
-    final outline = ref.watch(editorOutlineProvider(_key));
-    ref.listen(outlineAskProvider, (_, _) {
-      if (ModalRoute.of(context)?.isCurrent ?? true) setState(() => _outline = true);
-    });
+    final open = context.watch<OpenFilesCubit>(_folder).state;
+    final docs = context.read<EditorDocs>(widget.computerId);
+    final session = context.read<EditorSession>(_key);
+    final viewOnly = context.watch<EditorReadOnlyCubit>(widget.computerId).state;
+    final outline = context.watch<EditorOutlineCubit>(_key).state;
     final pad = MediaQuery.paddingOf(context);
     final tabs = _tabs(open);
     final dirParts = dirPartsOf(widget.root, _path);

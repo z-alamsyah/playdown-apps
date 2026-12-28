@@ -10,18 +10,18 @@
 // Move / Copy path / Delete, breadcrumb parts go up.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/theme/tokens.dart';
+import '../../data/mock/cubits.dart';
 import '../../data/mock/fixtures.dart';
-import '../../data/mock/providers.dart';
 import '../../data/models.dart';
 import '../../ui/chrome/chrome.dart';
 import 'mock_extra.dart';
 import 'widgets/common.dart';
 
-class P7cScreen extends ConsumerStatefulWidget {
+class P7cScreen extends StatefulWidget {
   const P7cScreen({
     super.key,
     this.folderId = 'web-app',
@@ -32,10 +32,10 @@ class P7cScreen extends ConsumerStatefulWidget {
   final String path;
 
   @override
-  ConsumerState<P7cScreen> createState() => _P7cScreenState();
+  State<P7cScreen> createState() => _P7cScreenState();
 }
 
-class _P7cScreenState extends ConsumerState<P7cScreen> {
+class _P7cScreenState extends State<P7cScreen> {
   bool _menuOpen = false;
 
   List<String> get _pathParts =>
@@ -95,9 +95,9 @@ class _P7cScreenState extends ConsumerState<P7cScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final folder = ref.watch(folderProvider(widget.folderId)) ?? Mock.webApp;
+    final folder = context.read<MockFolder>(widget.folderId).it ?? Mock.webApp;
     final computer =
-        ref.watch(computerProvider(folder.computerId)) ?? Mock.macbook;
+        context.read<MockComputer>(folder.computerId).it ?? Mock.macbook;
     final pad = MediaQuery.paddingOf(context);
     final entries = _entries;
     // .fab.x / .fabmenu bottoms are measured from the screen bottom, which

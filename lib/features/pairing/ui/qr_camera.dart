@@ -3,13 +3,15 @@
 // Owner: W1-D (pairing + computers UI).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../app/di/di.dart';
 import 'pair_widgets.dart';
 
 /// The camera view used by the scanner. Tests override it with a fake.
-final qrCameraBuilderProvider = Provider<QrCameraBuilder>((ref) => mobileScannerCamera);
+class QrCameraView extends Held<QrCameraBuilder> {
+  const QrCameraView(super.it);
+}
 
 Widget mobileScannerCamera(
   BuildContext context, {
@@ -66,4 +68,8 @@ class _MobileScannerCameraState extends State<_MobileScannerCamera> {
       return const ColoredBox(color: Colors.black);
     },
   );
+}
+
+void registerPairingQrCamera(Deps deps) {
+  deps.lazy<QrCameraView>((deps) => QrCameraView(mobileScannerCamera));
 }

@@ -5,12 +5,12 @@
 // Owner: W3-B (composer).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
+import '../../data/cubits.dart';
 import '../../data/mock/fixtures.dart' show Mock;
-import '../../data/providers.dart';
 import '../../ui/chrome/chrome.dart';
-import 'composer_providers.dart';
+import 'composer_cubits.dart';
 import 'composer_texts.dart';
 import 'live_meta.dart';
 import 'sheets.dart';
@@ -33,32 +33,32 @@ Future<bool> confirmBypass(BuildContext context) async {
   return ok == true;
 }
 
-class LiveModeSheet extends ConsumerWidget {
+class LiveModeSheet extends StatelessWidget {
   const LiveModeSheet({super.key, required this.chat});
 
   final ChatRef chat;
 
-  Future<void> _pick(BuildContext context, WidgetRef ref, Json? meta, ModeChoice m) async {
+  Future<void> _pick(BuildContext context, Json? meta, ModeChoice m) async {
     if (m.id == meta?['mode']) {
       Navigator.of(context).pop();
       return;
     }
     if (m.danger && !await confirmBypass(context)) return;
     if (!context.mounted) return;
-    ref.read(composerPicksProvider(chat).notifier).pick({'op': 'ui_mode', 'mode': m.id}, 'mode', m.id);
+    context.read<ComposerPicksCubit>(chat).pick({'op': 'ui_mode', 'mode': m.id}, 'mode', m.id);
     Navigator.of(context).pop();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final meta = watchPickedMeta(ref, chat, ref.watch(chatViewProvider(chat)).meta);
-    final readOnly = watchChatReadOnly(ref, chat);
+  Widget build(BuildContext context) {
+    final meta = watchPickedMeta(context, chat, context.watch<ChatViewCubit>(chat).state.meta);
+    final readOnly = watchChatReadOnly(context, chat);
     return ModeSheetView(
       title: Mock.modeTitle,
       subtitle: Mock.modeSub,
       modes: modeChoices(meta),
       selected: meta?['mode'] is String ? meta!['mode'] as String : null,
-      onPick: readOnly ? null : (m) => _pick(context, ref, meta, m),
+      onPick: readOnly ? null : (m) => _pick(context, meta, m),
       scrollable: true,
     );
   }

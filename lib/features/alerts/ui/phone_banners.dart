@@ -9,14 +9,15 @@
 // Owner: W6-A (alerts + banners).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../data/models.dart' show InAppNotification;
 import '../../../ui/chrome/notifications.dart' show PdBanner, PdMorePill;
+import '../data/alert_center.dart';
 import '../data/alert_models.dart';
 import '../data/alert_texts.dart';
-import '../data/alerts_providers.dart';
+import '../data/alerts_cubits.dart';
 import 'countdown.dart';
 
 /// One phone banner of a [PhoneBannerStack].
@@ -145,18 +146,18 @@ InAppNotification _withProgress(InAppNotification n, double p) => InAppNotificat
   timerProgress: p,
 );
 
-/// The live phone banners (P1b) from [inAppAlertsProvider]. [onOpen] gets
+/// The live phone banners (P1b) from [InAppAlertsCubit]. [onOpen] gets
 /// the location of a tapped banner (P4 of its session).
-class LivePhoneBanners extends ConsumerWidget {
+class LivePhoneBanners extends StatelessWidget {
   const LivePhoneBanners({super.key, required this.onOpen});
 
   final void Function(String location) onOpen;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final alerts = ref.watch(inAppAlertsProvider);
+  Widget build(BuildContext context) {
+    final alerts = context.watch<InAppAlertsCubit>().state;
     if (alerts.isEmpty) return const SizedBox.shrink();
-    final center = ref.read(alertCenterProvider);
+    final center = context.read<AlertCenter>();
     return PhoneBannerStack(
       items: [for (final a in alerts) phoneItemOf(a, center.clock.now)],
       onTap: (item) {

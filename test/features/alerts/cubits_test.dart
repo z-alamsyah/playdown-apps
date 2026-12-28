@@ -1,16 +1,18 @@
-// The live wiring of alertCenterProvider: the saved computers from the
+// The live wiring of AlertCenter: the saved computers from the
 // sessions snapshot, the settings toggles / muted projects / lock-screen
 // details (W5-B keys), the per-session mutes (W2-A), the poster override,
 // the foreground switch and the Home badge.
+
 import 'package:flutter/widgets.dart' show AppLifecycleState;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/link/link.dart' show LinkState;
 import 'package:playdown_mobile/features/alerts/alerts.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
+import 'package:playdown_mobile/features/sessions/data/cubits.dart';
 import 'package:playdown_mobile/features/sessions/data/local_store.dart';
 import 'package:playdown_mobile/features/sessions/data/models.dart';
-import 'package:playdown_mobile/features/sessions/data/providers.dart';
 import 'package:playdown_mobile/features/settings/data/muted_projects.dart';
 import 'package:playdown_mobile/features/settings/data/settings_prefs.dart';
 
@@ -19,29 +21,26 @@ import 'fakes.dart';
 class _Live {
   /// [foreground] null = the real lifecycle (AlertForeground / AlertActive).
   _Live({bool? foreground = true}) {
-    container = ProviderContainer(
-      overrides: [
-        prefsStoreProvider.overrideWithValue(prefs),
-        sessionsLiveProvider.overrideWithValue(true),
-        sessionLinkOfProvider.overrideWithValue((c) => links.putIfAbsent(c, FakeLink.new)),
-        sessionsSnapshotProvider.overrideWith(
-          () => SessionsSnapshotNotifier(
+    container = appDeps([
+        put<PrefsStore>(prefs),
+        put(SessionsLive(true)),
+        put(SessionLinkOf((c) => links.putIfAbsent(c, FakeLink.new))),
+        make<SessionsSnapshotCubit>((deps) => SessionsSnapshotCubit(
+            deps,
             const SessionsSnapshot(computers: [ComputerSessions(id: 'c1', name: 'Office Mac', state: LinkState.up)]),
-          ),
-        ),
-        alertPosterProvider.overrideWithValue(poster),
-        if (foreground != null) alertForegroundProvider.overrideWith(() => FixedForeground(foreground)),
-      ],
-    );
-    addTearDown(container.dispose);
+          )),
+        put<AlertPoster>(poster),
+        if (foreground != null) make<AlertForegroundCubit>((deps) => AlertForegroundCubit(deps, foreground)),
+      ]);
+    addTearDown(container.close);
   }
 
   final prefs = MemoryPrefsStore();
   final links = <String, FakeLink>{};
   final poster = RecordingPoster();
-  late final ProviderContainer container;
+  late final Deps container;
 
-  AlertCenter get center => container.read(alertCenterProvider);
+  AlertCenter get center => container.read<AlertCenter>();
   FakeLink get l => links['c1']!;
 
   Future<void> start(WidgetTester t) async {
@@ -57,16 +56,16 @@ class _Live {
     await settle(t);
   }
 
-  List<String> get titles => [for (final b in container.read(inAppAlertsProvider)) b.title];
+  List<String> get titles => [for (final b in container.read<InAppAlertsCubit>().state) b.title];
 }
 
 void main() {
-  testWidgets('live: computers come from the snapshot; banners in inAppAlertsProvider', (t) async {
+  testWidgets('live: computers come from the snapshot; banners in InAppAlertsCubit', (t) async {
     final r = _Live();
     await r.start(t);
     await r.blockBoth(t);
     expect(r.titles, ['Terminal 2 needs you', 'Terminal 1 needs you']);
-    expect(r.container.read(inAppAlertsProvider).first.where, 'Office Mac · api');
+    expect(r.container.read<InAppAlertsCubit>().state.first.where, 'Office Mac · api');
   });
 
   testWidgets('Settings ▸ Needs you off: no alert', (t) async {
@@ -143,16 +142,15 @@ void main() {
   });
 
   testWidgets('Home badge: the design number in mock mode, the needs-you count live', (t) async {
-    final mock = ProviderContainer();
-    addTearDown(mock.dispose);
-    expect(mock.read(alertsHomeBadgeProvider), 2);
-    expect(mock.read(inAppAlertsProvider), isEmpty);
+    final mock = appDeps();
+    addTearDown(mock.close);
+    expect(mock.read<AlertsHomeBadgeCubit>().state, 2);
+    expect(mock.read<InAppAlertsCubit>().state, isEmpty);
 
-    final live = ProviderContainer(
-      overrides: [
-        sessionsLiveProvider.overrideWithValue(true),
-        sessionsSnapshotProvider.overrideWith(
-          () => SessionsSnapshotNotifier(
+    final live = appDeps([
+        put(SessionsLive(true)),
+        make<SessionsSnapshotCubit>((deps) => SessionsSnapshotCubit(
+            deps,
             const SessionsSnapshot(
               computers: [
                 ComputerSessions(
@@ -167,11 +165,9 @@ void main() {
                 ),
               ],
             ),
-          ),
-        ),
-      ],
-    );
-    addTearDown(live.dispose);
-    expect(live.read(alertsHomeBadgeProvider), 3);
+          )),
+      ]);
+    addTearDown(live.close);
+    expect(live.read<AlertsHomeBadgeCubit>().state, 3);
   });
 }

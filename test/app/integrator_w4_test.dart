@@ -3,8 +3,9 @@
 // for a names search and on "Search in files" otherwise.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';
-import 'package:playdown_mobile/data/mock/providers.dart' show TabletPanel, tabletLayoutProvider;
+import 'package:playdown_mobile/data/mock/cubits.dart';
 import 'package:playdown_mobile/features/search/search.dart';
 
 import '../screens/tablet_b/w2d_support.dart';
@@ -41,11 +42,11 @@ void main() {
         final source = MemorySearchSource({'$officeRoot/src/list.ts': 'export const listChats = 1;\n'});
         await pumpTabletApp(t, Routes.tFolderOf('office', officeRoot, panel: panel), [
           ...liveOverrides(twoComputers()),
-          searchSourceProvider.overrideWithValue(source),
+          put<SearchSource>(source),
         ]);
         final p = t.widget<LiveSearchPanel>(find.byType(LiveSearchPanel));
         expect(p.initialMode, mode);
-        expect(containerOf(t).read(tabletLayoutProvider).panel, TabletPanel.search);
+        expect(containerOf(t).read<TabletLayoutCubit>().state.panel, TabletPanel.search);
       });
     }
   });

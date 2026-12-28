@@ -9,15 +9,15 @@
 // Drafts older than [DraftStore.maxAge] are dropped when the store opens, and
 // at most [DraftStore.maxDrafts] are kept.
 //
-// Owner: W3-B (composer). main.dart overrides draftStoreProvider with the
+// Owner: W3-B (composer). main.dart puts in the
 // opened SqfliteDraftStore; tests and goldens get a fresh memory store.
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../app/di/di.dart';
 import '../../data/sync/chat_sync.dart' show ChatRef;
 
 /// The draft key of a chat.
@@ -159,11 +159,13 @@ class SqfliteDraftStore extends _MemoryBacked {
   Future<void> _closeBacking() => _db.close();
 }
 
-/// The composer drafts. main.dart overrides it with the opened
-/// [SqfliteDraftStore]; without an override each container gets a fresh
-/// [MemoryDraftStore] (drafts then survive leaving a chat, not a restart).
-final draftStoreProvider = Provider<DraftStore>((ref) {
-  final store = MemoryDraftStore();
-  ref.onDispose(() => unawaited(store.close()));
-  return store;
-});
+void registerComposerDrafts(Deps deps) {
+  // The composer drafts. main.dart overrides it with the opened
+  // [SqfliteDraftStore]; without an override each container gets a fresh
+  // [MemoryDraftStore] (drafts then survive leaving a chat, not a restart).
+  deps.lazy<DraftStore>((deps) {
+    final store = MemoryDraftStore();
+    deps.onClose(() => unawaited(store.close()));
+    return store;
+  });
+}

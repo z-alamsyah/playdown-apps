@@ -8,7 +8,7 @@
 //
 // Live mode (wave 2, SESS-8): [FolderWorkspace.computerId] + [root] name a
 // folder on a paired computer. Its session tabs come from the sessions of
-// that folder (folderSessionsProvider, W2-A): new sessions join at the end,
+// that folder (FolderSessionsCubit, W2-A): new sessions join at the end,
 // closed ones leave, hidden ones ("Keep running") stay hidden, and the order
 // is kept on this device. ✕ on a session tab asks Keep running / Stop
 // session (T0). `?session=` opens with that tab active (and unhidden);
@@ -25,24 +25,23 @@
 // Tabs move between the panels by hold-and-drag (2026-12-25): onto the other
 // panel's tab strip or its content; with one panel, onto its right half,
 // which splits it. Which tabs are on the right is kept per folder for the
-// run ([keptPanesProvider]).
+// run ([PanesByFolder]).
 // Owner (wave 2): W2-D; wave 4 wiring: integrator.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/router.dart';
 import '../../app/shell/tablet_shell.dart';
 import '../../app/theme/tokens.dart';
+import '../../data/mock/cubits.dart';
 import '../../data/mock/fixtures.dart';
-import '../../data/mock/providers.dart' show TabletPanel, tabletLayoutProvider;
 import '../../data/models.dart';
 import '../../features/alerts/ui/on_screen_session.dart' show OnScreenSessionsReporter;
 import '../../features/editor/editor.dart';
-import '../../features/files/data/files_repo.dart' show FsWatch;
-import '../../features/files/data/providers.dart' show filesRepoProvider;
+import '../../features/files/data/files_repo.dart';
 import '../../features/files/ui/files_panel_live.dart';
 import '../../features/meters/meters.dart' show LiveMetersPanel;
 import '../../features/search/search.dart' show LiveSearchPanel, SearchPanelMode, showQuickOpen;
@@ -123,7 +122,7 @@ class WorkspaceSetup {
   final bool liveToasts;
 }
 
-class FolderWorkspace extends ConsumerStatefulWidget {
+class FolderWorkspace extends StatefulWidget {
   const FolderWorkspace({
     super.key,
     required this.folderId,
@@ -166,7 +165,7 @@ class FolderWorkspace extends ConsumerStatefulWidget {
   bool get live => computerId != null && root != null;
 
   @override
-  ConsumerState<FolderWorkspace> createState() => _FolderWorkspaceState();
+  State<FolderWorkspace> createState() => _FolderWorkspaceState();
 }
 
 /// Tab id of a live session tab (also its id in the saved order).
@@ -222,7 +221,9 @@ class KeptPanes {
   final List<String?> shown;
 }
 
-final keptPanesProvider = Provider<Map<FolderKey, KeptPanes>>((ref) => {});
+class PanesByFolder extends Held<Map<FolderKey, KeptPanes>> {
+  const PanesByFolder(super.it);
+}
 
 class _Pane {
   _Pane(this.tabs, this.active);
@@ -231,10 +232,10 @@ class _Pane {
   WsTab? get current => tabs.isEmpty ? null : tabs[active.clamp(0, tabs.length - 1)];
 }
 
-class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
-  late SidePanel? _panel = widget.live ? _sideOf(ref.read(tabletLayoutProvider).panel) : widget.setup.panel;
-  late bool _split = widget.live ? ref.read(tabletLayoutProvider).split : widget.setup.split;
-  late bool _barHidden = widget.live ? ref.read(tabletLayoutProvider).hideFolderBar : widget.setup.barHidden;
+class _FolderWorkspaceState extends State<FolderWorkspace> with Listens {
+  late SidePanel? _panel = widget.live ? _sideOf(context.read<TabletLayoutCubit>().state.panel) : widget.setup.panel;
+  late bool _split = widget.live ? context.read<TabletLayoutCubit>().state.split : widget.setup.split;
+  late bool _barHidden = widget.live ? context.read<TabletLayoutCubit>().state.hideFolderBar : widget.setup.barHidden;
   late final _panes = [
     _Pane(List.of(widget.setup.left), widget.setup.leftActive),
     _Pane(List.of(widget.setup.right), widget.setup.rightActive),
@@ -304,14 +305,14 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
     if (!widget.live) _activateMock(widget.sessionId);
     _unhide(widget.sessionId);
     if (widget.live) {
-      ref.listenManual<List<LiveFolder>>(tabletFolderBarProvider, (_, bar) => _syncWatches(bar), fireImmediately: true);
+      listen((TabletFolderBarCubit c) => c.state, (_, bar) => _syncWatches(bar), now: true);
       // The file tabs this folder had open (phone and tablet share them).
-      final open = ref.read(openFilesProvider(_editorFolder));
+      final open = context.read<OpenFilesCubit>(_editorFolder).state;
       _panes[0].tabs.addAll([for (final path in open.paths) _liveFileTab(path)]);
       _applyOpenFile(widget.openFile, widget.openLine);
       _applyOpenPanel(widget.openPanel, widget.openQuery);
       // The rail of the browser over this folder changes the layout too.
-      ref.listenManual(tabletLayoutProvider, (was, next) {
+      listen((TabletLayoutCubit c) => c.state, (was, next) {
         if (!mounted) return;
         final panel = _sideOf(next.panel);
         if (was?.panel != next.panel && panel != _panel) {
@@ -329,7 +330,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
   /// Makes the file asked for by `?file=` the active tab (live mode), and
   /// shows [line] once its editor is built. Called from initState /
   /// didUpdateWidget (a build follows): the tab is placed here, the shared
-  /// open-file list and the kept order change after the frame (providers
+  /// open-file list and the kept order change after the frame (cubits
   /// may not change while the tree builds).
   void _applyOpenFile(String? file, int? line) {
     if (file == null || file.isEmpty) return;
@@ -353,11 +354,11 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(openFilesProvider(_editorFolder).notifier).open(path);
+      context.read<OpenFilesCubit>(_editorFolder).open(path);
       _saveOrder();
       if (line != null && line > 0) {
         // The frame that built the tab's editor is done (it listens for it).
-        ref.read(editorSessionProvider(DocKey(widget.computerId!, path))).reveal(line);
+        context.read<EditorSession>(DocKey(widget.computerId!, path)).reveal(line);
       }
     });
   }
@@ -383,8 +384,8 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
     // The layout keeps the open panel; it cannot change while building.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (ref.read(tabletLayoutProvider).panel != TabletPanel.search) {
-        ref.read(tabletLayoutProvider.notifier).setPanel(TabletPanel.search);
+      if (context.read<TabletLayoutCubit>().state.panel != TabletPanel.search) {
+        context.read<TabletLayoutCubit>().setPanel(TabletPanel.search);
       }
     });
   }
@@ -400,7 +401,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
     for (final root in _watches.keys.toList()) {
       if (root != here && !others.contains(root)) _watches.remove(root)!.cancel();
     }
-    final repo = ref.read(filesRepoProvider(cid));
+    final repo = context.read<FilesRepo>(cid);
     var added = false;
     for (final root in others) {
       if (_watches.containsKey(root)) continue;
@@ -449,7 +450,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
   void _unhide(String? sessionId) {
     final cid = widget.computerId;
     if (sessionId == null || cid == null) return;
-    final local = ref.read(sessionsLocalProvider);
+    final local = context.read<SessionsLocal>();
     final key = SessionKey(cid, sessionId);
     if (local.isHidden(key)) local.setHidden(key, false);
   }
@@ -511,7 +512,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
       final p = _panes[0];
       final cur = p.current;
       final before = [...p.tabs, ...fresh];
-      final order = ref.read(sessionsLocalProvider).tabOrder(_folderKey);
+      final order = context.read<SessionsLocal>().tabOrder(_folderKey);
       final all = [...applyTabOrder(before, _orderId, order)];
       final opened = _openedFile;
       if (opened != null && !order.contains(fileOrderId(opened))) {
@@ -547,10 +548,10 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
     }
   }
 
-  /// Puts the tabs that were in the right panel back there ([keptPanesProvider]);
+  /// Puts the tabs that were in the right panel back there ([PanesByFolder]);
   /// at the [first] ordering also shows the tabs that were shown.
   void _restorePanes({required bool first}) {
-    final kept = ref.read(keptPanesProvider)[_folderKey];
+    final kept = context.read<PanesByFolder>().it[_folderKey];
     if (!_split || kept == null) return;
     final a = _panes[0], b = _panes[1];
     final cur = a.current;
@@ -574,7 +575,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
 
   void _keepPanes() {
     if (!widget.live || !_ordered) return;
-    ref.read(keptPanesProvider)[_folderKey] = KeptPanes(
+    context.read<PanesByFolder>().it[_folderKey] = KeptPanes(
       [for (final t in _panes[1].tabs) _orderId(t)],
       [for (final p in _panes) p.current == null ? null : _orderId(p.current!)],
     );
@@ -582,8 +583,8 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
 
   /// The layout state follows a split made or undone by moving tabs.
   void _tellSplit() {
-    if (widget.live && ref.read(tabletLayoutProvider).split != _split) {
-      ref.read(tabletLayoutProvider.notifier).toggleSplit();
+    if (widget.live && context.read<TabletLayoutCubit>().state.split != _split) {
+      context.read<TabletLayoutCubit>().toggleSplit();
     }
   }
 
@@ -593,16 +594,16 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
       for (final p in _panes)
         for (final t in p.tabs) _orderId(t),
     ];
-    ref.read(sessionsLocalProvider).setTabOrder(_folderKey, ids);
+    context.read<SessionsLocal>().setTabOrder(_folderKey, ids);
   }
 
   String get _folderName {
     if (!widget.live) return _folder.name;
-    return ref.read(liveFolderProvider(_folderKey))?.name ?? folderNameOf(widget.root!);
+    return context.read<LiveFolderCubit>(_folderKey).state?.name ?? folderNameOf(widget.root!);
   }
 
   /// This device may only look at the folder's computer.
-  bool get _viewOnly => widget.live && (ref.read(sessionsOfComputerProvider(widget.computerId!))?.viewOnly ?? false);
+  bool get _viewOnly => widget.live && (context.read<SessionsOfComputerCubit>(widget.computerId!).state?.viewOnly ?? false);
 
   // -------------------------------------------------------------- helpers
   Folder get _folder => Mock.folders.firstWhere((f) => f.id == widget.folderId, orElse: () => Mock.webApp);
@@ -621,7 +622,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
 
   bool _dirty(WsTab t) {
     if (t.content != WsContent.editor) return false;
-    if (widget.live) return ref.watch(editorDirtyProvider(DocKey(widget.computerId!, t.id)));
+    if (widget.live) return context.watch<EditorDirtyCubit>(DocKey(widget.computerId!, t.id)).state;
     return _docs[t.id]?.dirty ?? (t.id == WsMock.listTs.id && widget.setup.listTsT3b);
   }
 
@@ -647,7 +648,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
       if (p == SidePanel.search) _searchMode = SearchPanelMode.contents;
     });
     if (widget.live) {
-      ref.read(tabletLayoutProvider.notifier).setPanel(switch (_panel) {
+      context.read<TabletLayoutCubit>().setPanel(switch (_panel) {
         null => TabletPanel.none,
         SidePanel.files => TabletPanel.files,
         SidePanel.search => TabletPanel.search,
@@ -675,16 +676,16 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
           b.active = 0;
         }
         _split = !_split;
-        if (widget.live && ref.read(tabletLayoutProvider).split != _split) {
-          ref.read(tabletLayoutProvider.notifier).toggleSplit();
+        if (widget.live && context.read<TabletLayoutCubit>().state.split != _split) {
+          context.read<TabletLayoutCubit>().toggleSplit();
         }
         _saveOrder();
       });
 
   void _toggleBar() => _act(() {
         _barHidden = !_barHidden;
-        if (widget.live && ref.read(tabletLayoutProvider).hideFolderBar != _barHidden) {
-          ref.read(tabletLayoutProvider.notifier).toggleFolderBar();
+        if (widget.live && context.read<TabletLayoutCubit>().state.hideFolderBar != _barHidden) {
+          context.read<TabletLayoutCubit>().toggleFolderBar();
         }
       });
 
@@ -701,7 +702,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
         if (t.content == WsContent.editor) {
           _docs.remove(t.id);
           if (widget.live) {
-            ref.read(openFilesProvider(_editorFolder).notifier).close(t.id);
+            context.read<OpenFilesCubit>(_editorFolder).closeFile(t.id);
             _saveOrder();
           }
         }
@@ -717,7 +718,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
     if (t.content == WsContent.editor) {
       // Unsaved edits: Save / Discard / Cancel first.
       if (widget.live &&
-          !await confirmCloseEditorTab(context, ref, computer: widget.computerId!, root: widget.root!, path: t.id)) {
+          !await confirmCloseEditorTab(context, computer: widget.computerId!, root: widget.root!, path: t.id)) {
         return;
       }
       if (!mounted) return;
@@ -738,10 +739,10 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
     }
     switch (choice) {
       case CloseSessionChoice.keepRunning:
-        await ref.read(sessionsLocalProvider).setHidden(live.key, true);
+        await context.read<SessionsLocal>().setHidden(live.key, true);
       case CloseSessionChoice.stop:
         try {
-          ref.read(sessionActionsProvider).close(live.key);
+          context.read<SessionActions>().close(live.key);
         } on SessionActionError {
           return; // offline or view-only: the tab stays
         }
@@ -812,12 +813,12 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
   /// [line] (from 1) once it is open (search results).
   void _openLiveFile(String path, {int? line}) {
     _open(_liveFileTab(path));
-    ref.read(openFilesProvider(_editorFolder).notifier).open(path);
+    context.read<OpenFilesCubit>(_editorFolder).open(path);
     _saveOrder();
     if (line != null && line > 0) {
       // After the frame that builds the tab's editor (it listens for it).
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) ref.read(editorSessionProvider(DocKey(widget.computerId!, path))).reveal(line);
+        if (mounted) context.read<EditorSession>(DocKey(widget.computerId!, path)).reveal(line);
       });
     }
   }
@@ -831,7 +832,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
       return id;
     }
 
-    final files = ref.read(openFilesProvider(_editorFolder).notifier);
+    final files = context.read<OpenFilesCubit>(_editorFolder);
     _act(() {
       for (final p in _panes) {
         final cur = p.current;
@@ -842,7 +843,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
           if (next == t.id) continue;
           if (next == null) {
             p.tabs.removeAt(i);
-            files.close(t.id);
+            files.closeFile(t.id);
           } else {
             p.tabs[i] = _liveFileTab(next);
             files.rename(t.id, next);
@@ -875,7 +876,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
 
   bool get _canAdd {
     if (!widget.live) return true;
-    final c = ref.watch(sessionsOfComputerProvider(widget.computerId!));
+    final c = context.watch<SessionsOfComputerCubit>(widget.computerId!).state;
     return c != null && c.online && !c.playdownClosed;
   }
 
@@ -928,7 +929,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
                 _searchMode = SearchPanelMode.files;
                 _panel = SidePanel.search;
               });
-              ref.read(tabletLayoutProvider.notifier).setPanel(TabletPanel.search);
+              context.read<TabletLayoutCubit>().setPanel(TabletPanel.search);
             },
             onPathChanged: _pathChanged,
           );
@@ -986,7 +987,7 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
     if (tab == null) {
       if (!widget.live || k != 0) return const SizedBox.expand();
       final cid = widget.computerId!;
-      final c = ref.watch(sessionsOfComputerProvider(cid));
+      final c = context.watch<SessionsOfComputerCubit>(cid).state;
       final viewOnly = c?.viewOnly ?? false;
       return TabletEmptyFolder(
         online: c?.online ?? false,
@@ -1160,14 +1161,14 @@ class _FolderWorkspaceState extends ConsumerState<FolderWorkspace> {
   Widget build(BuildContext context) {
     final FolderKey active;
     if (widget.live) {
-      final sessions = ref.watch(folderSessionsProvider(_folderKey));
-      final hidden = ref.watch(hiddenTabsProvider);
-      ref.watch(liveFolderProvider(_folderKey));
+      final sessions = context.watch<FolderSessionsCubit>(_folderKey).state;
+      final hidden = context.watch<HiddenTabsCubit>().state;
+      context.watch<LiveFolderCubit>(_folderKey);
       // While the link to the computer is down its sessions are not listed:
       // keep the tabs as they are (chat and terminal show offline and pick
       // up again on reconnect) instead of dropping them and losing the tab
       // the user was on. Playdown closed (link up) still clears them.
-      final c = ref.watch(sessionsOfComputerProvider(widget.computerId!));
+      final c = context.watch<SessionsOfComputerCubit>(widget.computerId!).state;
       final away = c != null && !c.online && !c.removed && sessions.isEmpty && _liveSessions.isNotEmpty;
       if (!away) _syncLive(sessions, hidden);
       active = _folderKey;
@@ -1259,4 +1260,8 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     if (t == null) return _banner(start);
     return AnimatedBuilder(animation: t, builder: (_, _) => _banner(start! * (1 - t.value)));
   }
+}
+
+void registerScreensTabletBWorkspace(Deps deps) {
+  deps.lazy<PanesByFolder>((deps) => PanesByFolder({}));
 }

@@ -2,11 +2,13 @@
 // fake links. Phone banners (P1b) and tablet toasts (T3e): tap opens the
 // session, ✕ / swipe closes, Finished closes after 4 s, no banner for the
 // session on screen, at most 3 toasts, "+N more" pill.
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show SemanticsNode;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/features/alerts/alerts.dart';
 import 'package:playdown_mobile/screens/tablet_b/widgets/toast.dart';
@@ -32,8 +34,8 @@ class _Rig {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(
-      ProviderScope(
-        overrides: [alertCenterProvider.overrideWithValue(center)],
+      AppScope(
+        setups: [put<AlertCenter>(center)],
         child: MaterialApp(
           theme: buildPdTheme(),
           home: const Scaffold(body: Center(child: Text('screen'))),
@@ -92,8 +94,8 @@ void main() {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       await t.pumpWidget(
-        ProviderScope(
-          overrides: [alertCenterProvider.overrideWithValue(r.center)],
+        AppScope(
+          setups: [put<AlertCenter>(r.center)],
           child: MaterialApp(
             theme: buildPdTheme(),
             home: Scaffold(body: Center(child: TextButton(onPressed: () => taps++, child: const Text('under')))),
@@ -192,8 +194,8 @@ void main() {
       );
       addTearDown(router.dispose);
       await t.pumpWidget(
-        ProviderScope(
-          overrides: [alertCenterProvider.overrideWithValue(r.center)],
+        AppScope(
+          setups: [put<AlertCenter>(r.center)],
           child: MaterialApp.router(
             theme: buildPdTheme(),
             routerConfig: router,
@@ -235,8 +237,8 @@ void main() {
       );
       addTearDown(router.dispose);
       await t.pumpWidget(
-        ProviderScope(
-          overrides: [alertCenterProvider.overrideWithValue(r.center)],
+        AppScope(
+          setups: [put<AlertCenter>(r.center)],
           child: MaterialApp.router(
             theme: buildPdTheme(),
             routerConfig: router,
@@ -320,7 +322,7 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(
-      ProviderScope(
+      AppScope(
         child: MaterialApp(
           theme: buildPdTheme(),
           home: const Scaffold(body: Text('screen')),

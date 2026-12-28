@@ -19,9 +19,9 @@
 // Owner: W2-D (tablet home + workspace frame).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/di/di.dart';
 import '../../../../app/icons.dart';
 import '../../../../app/theme/tokens.dart';
 import '../../../../data/link/link.dart' show LinkState;
@@ -57,7 +57,7 @@ String computerSubtitle(ComputerSessions c) {
 /// Resume rows shown before "All" (T2 draws two).
 const resumeRowsShown = 2;
 
-class NewSessionDialog extends ConsumerStatefulWidget {
+class NewSessionDialog extends StatefulWidget {
   const NewSessionDialog({super.key, this.computerId, this.root, this.folderId});
 
   final String? computerId;
@@ -67,10 +67,10 @@ class NewSessionDialog extends ConsumerStatefulWidget {
   final String? folderId;
 
   @override
-  ConsumerState<NewSessionDialog> createState() => _NewSessionDialogState();
+  State<NewSessionDialog> createState() => _NewSessionDialogState();
 }
 
-class _NewSessionDialogState extends ConsumerState<NewSessionDialog> {
+class _NewSessionDialogState extends State<NewSessionDialog> {
   String? _computer;
   String? _root;
   bool _terminal = false;
@@ -90,7 +90,7 @@ class _NewSessionDialogState extends ConsumerState<NewSessionDialog> {
     _root = widget.root;
   }
 
-  bool get _live => ref.read(sessionsLiveProvider);
+  bool get _live => context.read<SessionsLive>().it;
 
   String _pickComputer(List<ComputerSessions> computers) {
     final want = _computer;
@@ -137,7 +137,7 @@ class _NewSessionDialogState extends ConsumerState<NewSessionDialog> {
 
   void _start(LiveFolder folder) {
     if (!_live) return _go(folder.location());
-    final actions = ref.read(sessionActionsProvider);
+    final actions = context.read<SessionActions>();
     final ws = folder.ws!;
     _run(folder, () => _terminal ? actions.newTerminal(folder.computer, ws) : actions.newChat(folder.computer, ws: ws));
   }
@@ -145,12 +145,12 @@ class _NewSessionDialogState extends ConsumerState<NewSessionDialog> {
   void _resume(LiveFolder folder, HistoryEntry e) {
     if (!_live) return _go(folder.location());
     if (e.rowId != null) return _go(folder.location(session: e.rowId));
-    _run(folder, () => ref.read(sessionActionsProvider).resume(folder.computer, e, ws: folder.ws));
+    _run(folder, () => context.read<SessionActions>().resume(folder.computer, e, ws: folder.ws));
   }
 
   Future<void> _anotherFolder(String computerId) async {
     if (!_live) return;
-    final ws = await showOpenFolderDialog(context, ref, computerId);
+    final ws = await showOpenFolderDialog(context, computerId);
     if (ws == null || !mounted) return;
     setState(() => _pendingWs = ws);
   }
@@ -165,7 +165,7 @@ class _NewSessionDialogState extends ConsumerState<NewSessionDialog> {
 
   /// "Resume in `folder`": the past chats of the folder, newest first.
   List<Widget> _resumeSection(LiveFolder folder, {required bool viewOnly}) {
-    final page = ref.watch(sessionHistoryProvider(HistoryQuery(computer: folder.computer, ws: folder.ws, root: folder.root)));
+    final page = context.watch<SessionHistoryCubit>(HistoryQuery(computer: folder.computer, ws: folder.ws, root: folder.root)).state;
     final now = _live ? DateTime.now() : mockNow;
     final entries = page.value?.entries ?? const <HistoryEntry>[];
     final label = PdSheetLabel(
@@ -197,12 +197,12 @@ class _NewSessionDialogState extends ConsumerState<NewSessionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final computers = ref.watch(sessionsSnapshotProvider).computers;
+    final computers = context.watch<SessionsSnapshotCubit>().state.computers;
     final computerId = _pickComputer(computers);
     final computer = computers.where((c) => c.id == computerId).firstOrNull;
     final viewOnly = computer?.viewOnly ?? false;
     final online = computer?.online ?? false;
-    final folders = ref.watch(tabletOpenFoldersProvider(computerId));
+    final folders = context.watch<TabletOpenFoldersCubit>(computerId).state;
     if (_pendingWs != null) {
       final opened = folders.where((f) => f.ws == _pendingWs).firstOrNull;
       if (opened != null) {

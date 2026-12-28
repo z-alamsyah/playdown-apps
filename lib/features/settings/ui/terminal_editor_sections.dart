@@ -8,8 +8,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../data/mock/fixtures.dart';
 import '../../../ui/chrome/chrome.dart';
@@ -17,7 +17,7 @@ import '../../prefs/prefs_store.dart';
 import '../../terminal/terminal_prefs.dart';
 import '../data/editor_prefs_keys.dart';
 import '../data/settings_actions.dart';
-import '../data/settings_providers.dart';
+import '../data/settings_cubits.dart';
 import 'extra_keys_sheet.dart';
 import 'settings_widgets.dart';
 
@@ -97,7 +97,7 @@ Widget _switch(SettingsSectionStyle s, String title, bool value, ValueChanged<bo
     );
 
 /// T6b "Terminal".
-class TerminalPrefsSection extends ConsumerWidget {
+class TerminalPrefsSection extends StatelessWidget {
   const TerminalPrefsSection({super.key, required this.layout, this.style = SettingsSectionStyle.tablet});
 
   /// Which default keys row this device shows.
@@ -105,10 +105,10 @@ class TerminalPrefsSection extends ConsumerWidget {
   final SettingsSectionStyle style;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = ref.watchTerminalSettings();
-    final act = ref.read(settingsActionsProvider);
-    final live = ref.watch(settingsLiveProvider);
+  Widget build(BuildContext context) {
+    final t = context.watchTerminalSettings();
+    final act = context.read<SettingsActions>();
+    final live = context.read<SettingsLive>().it;
     // Mock: the design's row (the phone list); live: what this device shows.
     final keys = live ? t.keysFor(layout) : Mock.extraKeys;
     return Column(
@@ -159,16 +159,16 @@ class TerminalPrefsSection extends ConsumerWidget {
 }
 
 /// T6b "Editor".
-class EditorPrefsSection extends ConsumerWidget {
+class EditorPrefsSection extends StatelessWidget {
   const EditorPrefsSection({super.key, this.style = SettingsSectionStyle.tablet});
 
   final SettingsSectionStyle style;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final act = ref.read(settingsActionsProvider);
-    final size = SettingsEditorPrefs.clampSize(ref.watchPref(SettingsEditorPrefs.textSize));
-    final tab = SettingsEditorPrefs.clampTab(ref.watchPref(SettingsEditorPrefs.tabSize));
+  Widget build(BuildContext context) {
+    final act = context.read<SettingsActions>();
+    final size = SettingsEditorPrefs.clampSize(context.watchPref(SettingsEditorPrefs.textSize));
+    final tab = SettingsEditorPrefs.clampTab(context.watchPref(SettingsEditorPrefs.tabSize));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -186,11 +186,11 @@ class EditorPrefsSection extends ConsumerWidget {
             onChanged: (px) => act.set(SettingsEditorPrefs.textSize, px),
           ),
         ),
-        _switch(style, Mock.wrapLines, ref.watchPref(SettingsEditorPrefs.wrap), (v) => act.set(SettingsEditorPrefs.wrap, v)),
+        _switch(style, Mock.wrapLines, context.watchPref(SettingsEditorPrefs.wrap), (v) => act.set(SettingsEditorPrefs.wrap, v)),
         _switch(
           style,
           Mock.lineNumbers,
-          ref.watchPref(SettingsEditorPrefs.lineNumbers),
+          context.watchPref(SettingsEditorPrefs.lineNumbers),
           (v) => act.set(SettingsEditorPrefs.lineNumbers, v),
         ),
         _row(
@@ -207,14 +207,14 @@ class EditorPrefsSection extends ConsumerWidget {
         _switch(
           style,
           Mock.saveAutomatically,
-          ref.watchPref(SettingsEditorPrefs.autoSave),
+          context.watchPref(SettingsEditorPrefs.autoSave),
           (v) => act.set(SettingsEditorPrefs.autoSave, v),
           subtitle: Mock.saveAutomaticallySub,
         ),
         _switch(
           style,
           Mock.openMarkdownPreview,
-          ref.watchPref(SettingsEditorPrefs.markdownPreview),
+          context.watchPref(SettingsEditorPrefs.markdownPreview),
           (v) => act.set(SettingsEditorPrefs.markdownPreview, v),
         ),
       ],

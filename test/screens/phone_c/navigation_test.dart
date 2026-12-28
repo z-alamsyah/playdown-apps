@@ -1,10 +1,11 @@
 // Navigation between the phone_c screens with a router that mirrors the
 // phone_c rows of lib/app/router.dart (the app router imports every screen
 // group, see pc_golden.dart). Owner: phone_c screen builder.
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/screens/phone_c/p6.dart';
 import 'package:playdown_mobile/screens/phone_c/p7.dart';
@@ -51,7 +52,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      ProviderScope(
+      AppScope(
         child: MaterialApp.router(
           theme: buildPdTheme(),
           routerConfig: _router(),

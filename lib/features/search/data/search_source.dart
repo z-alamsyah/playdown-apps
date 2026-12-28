@@ -7,17 +7,15 @@
 // the computer's roots) and refreshes the file list on `fs_change` events of
 // the folder (sent while the folder is watched; the watch itself belongs to
 // the files data, W4-A). When W4-A's `FilesRepo` is wired, the integrator may
-// override [searchSourceProvider] with an adapter over it (see the unit
+// override [SearchSource] with an adapter over it (see the unit
 // report); nothing else changes.
 //
 // Owner: W4-D (search).
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../data/link/link.dart' show LinkError;
-import '../../../data/providers.dart' show linkProvider;
+import '../../../app/di/di.dart';
+import '../../../data/link/link.dart';
 import '../search_texts.dart';
 import 'search_models.dart';
 
@@ -185,32 +183,30 @@ class MemorySearchSource extends SearchSource {
   Stream<void> changes(String computer, String root) => _changes.stream;
 }
 
-/// The search source. Default: the computer's link. Tests and goldens
-/// override it (e.g. with a [MemorySearchSource]).
-final searchSourceProvider = Provider<SearchSource>((ref) {
-  return LinkSearchSource(
-    rpc: (computer, cmd, args, timeout) => ref.read(linkProvider(computer)).rpc<Object?>(cmd, args, timeout),
-    events: (computer, ev) => ref.read(linkProvider(computer)).events(ev),
-  );
-});
-
 /// The file list of a folder, re-read 150 ms after a change under it (Tauri
 /// `Workspace.svelte` refreshes 150 ms after `fs_change`). Kept while a
 /// search widget of that folder is on screen. No automatic retry: the
-/// widgets show the reason and a "Try again" (which invalidates this).
-final searchIndexProvider = FutureProvider.autoDispose.family<FileIndex, SearchScope>(
-  (ref, scope) async {
-    final source = ref.watch(searchSourceProvider);
+/// widgets show the reason and a "Try again" ([reload]).
+class SearchIndexCubit extends LoadCubit<FileIndex> {
+  SearchIndexCubit(Deps deps, SearchScope scope)
+    : super(deps, (deps) => deps.read<SearchSource>().files(scope.computer, scope.root)) {
     Timer? later;
-    final sub = source.changes(scope.computer, scope.root).listen((_) {
+    follow(deps.read<SearchSource>().changes(scope.computer, scope.root), (_) {
       later?.cancel();
-      later = Timer(const Duration(milliseconds: 150), ref.invalidateSelf);
+      later = Timer(const Duration(milliseconds: 150), reload);
     });
-    ref.onDispose(() {
-      later?.cancel();
-      unawaited(sub.cancel());
-    });
-    return source.files(scope.computer, scope.root);
-  },
-  retry: (_, _) => null,
-);
+    onClose(() => later?.cancel());
+  }
+}
+
+void registerSearchDataSearchSource(Deps deps) {
+  // The search source. Default: the computer's link. Tests and goldens
+  // override it (e.g. with a [MemorySearchSource]).
+  deps.lazy<SearchSource>((deps) {
+    return LinkSearchSource(
+      rpc: (computer, cmd, args, timeout) => deps.read<PdLink>(computer).rpc<Object?>(cmd, args, timeout),
+      events: (computer, ev) => deps.read<PdLink>(computer).events(ev),
+    );
+  });
+  deps.keyed<SearchIndexCubit, SearchScope>(SearchIndexCubit.new, temporary: true);
+}

@@ -10,7 +10,8 @@
 // Android's own processes, and tabs stay loaded whatever the device has.
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/di/di.dart';
 
 const int mb = 1024 * 1024;
 
@@ -105,5 +106,7 @@ class MemoryLimits {
   static const background = 250 * mb;
 }
 
-/// main.dart overrides it with the device's own.
-final memoryLimitsProvider = Provider<MemoryLimits>((ref) => MemoryLimits.forRam(null));
+void registerHousekeepingLimits(Deps deps) {
+  // main.dart overrides it with the device's own.
+  deps.lazy<MemoryLimits>((deps) => MemoryLimits.forRam(null));
+}

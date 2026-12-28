@@ -1,7 +1,7 @@
 // P7b · Computer detail ▸ Meters tab, live (MET-1, MET-3). A drop-in for
 // the private `_MetersTab` of lib/screens/phone_c/widgets/computer_detail.dart
 // (same layout, copied so the golden look is kept), reading the meter
-// providers instead of the fixtures:
+// cubits instead of the fixtures:
 //
 //   * CPU / RAM rings ("10 cores · Normal", "25.0 / 32 GiB · Busy") + legend,
 //     from sys_sample every 2 s while the tab is on screen;
@@ -10,41 +10,41 @@
 //     `limits` (S-D11) else the terminals' status lines (`agent_meters`), the
 //     Codex line when the desktop reports it.
 //
-// In mock mode (goldens) the providers return the design's numbers.
+// In mock mode (goldens) the cubits return the design's numbers.
 //
 // Owner: W5-A (meters).
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../data/mock/fixtures.dart';
 import '../../../screens/phone_c/widgets/common.dart' show pcCss;
 import '../../../ui/chrome/chrome.dart';
 import '../../computers/ui/computer_view.dart';
 import '../data/meter_actions.dart';
+import '../data/meter_cubits.dart';
 import '../data/meter_engine.dart' show MeterError;
-import '../data/meter_providers.dart';
 import '../meter_texts.dart';
 import 'meter_processes.dart';
 import 'meter_widgets.dart';
 
-class ComputerMetersTab extends ConsumerStatefulWidget {
+class ComputerMetersTab extends StatefulWidget {
   const ComputerMetersTab({super.key, required this.computer});
 
   final ComputerView computer;
 
   @override
-  ConsumerState<ComputerMetersTab> createState() => _ComputerMetersTabState();
+  State<ComputerMetersTab> createState() => _ComputerMetersTabState();
 }
 
-class _ComputerMetersTabState extends ConsumerState<ComputerMetersTab> with MeterFlashState {
+class _ComputerMetersTabState extends State<ComputerMetersTab> with MeterFlashState {
   @override
   Widget build(BuildContext context) {
     final c = widget.computer;
-    final sys = ref.watch(computerSysProvider(c.id));
+    final sys = context.watch<ComputerSysCubit>(c.id).state;
     // Offline: the last readings this device kept, if any.
     if (!c.online && sys.nothing) {
       return Padding(
@@ -52,8 +52,8 @@ class _ComputerMetersTabState extends ConsumerState<ComputerMetersTab> with Mete
         child: Text(ComputerTexts.noMeters, style: PdText.where, textAlign: TextAlign.center),
       );
     }
-    final live = ref.watch(metersLiveProvider);
-    final limits = ref.watch(computerLimitsProvider(c.id));
+    final live = context.read<MetersLive>().it;
+    final limits = context.watch<ComputerLimitsCubit>(c.id).state;
     final small = pcCss(PdText.small);
     // Measured: the 13.5px label rows are 17px tall in the reference.
     final line = PdText.body.copyWith(fontSize: PdFontSize.s13_5, height: 17 / 13.5);
@@ -130,12 +130,12 @@ class _ComputerMetersTabState extends ConsumerState<ComputerMetersTab> with Mete
 
   Future<void> _login(String computer) async {
     try {
-      await ref.read(meterActionsProvider).login(computer, 'codex');
+      await context.read<MeterActions>().login(computer, 'codex');
       flash(MeterTexts.loginStarted);
     } on MeterError catch (e) {
       // An older desktop: the line now reads "log in on the computer".
       if (!mounted) return;
-      final limits = ref.read(computerLimitsProvider(computer));
+      final limits = context.read<ComputerLimitsCubit>(computer).state;
       if (limits.loginSupported) flash(e.text);
     }
   }

@@ -28,20 +28,20 @@ import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/browser/ui/open_browser.dart';
-import '../../features/computers/ui/providers.dart' show computerViewsProvider;
+import '../../features/computers/ui/cubits.dart';
 import '../../features/downloads/ui/downloads_overlay.dart' show OpenPopups;
-import '../../features/editor/ui/outline_views.dart' show outlineAskProvider;
-import '../../features/files/ui/files_providers.dart' show FilesRoutes;
+import '../../features/editor/ui/outline_views.dart';
+import '../../features/files/ui/files_cubits.dart' show FilesRoutes;
 import '../../features/prefs/prefs_store.dart';
 import '../../features/search/search.dart' show SearchMode, SearchRoutes;
-import '../../features/sessions/data/providers.dart' show sessionRootLookupProvider;
-import '../../features/sessions/ui/phone/home_port.dart' show phoneNeedsYouCountProvider;
+import '../../features/sessions/data/cubits.dart';
+import '../../features/sessions/ui/phone/home_port.dart';
 import '../../features/settings/theme/appearance.dart';
 import '../../features/settings/theme/palettes.dart';
+import '../di/di.dart';
 import '../icons.dart';
 import '../router.dart';
 import '../theme/tokens.dart';
@@ -103,7 +103,7 @@ class QuickBarScope extends InheritedWidget {
   bool updateShouldNotify(QuickBarScope old) => old.pick != pick;
 }
 
-class QuickBarOverlay extends ConsumerStatefulWidget {
+class QuickBarOverlay extends StatefulWidget {
   const QuickBarOverlay({super.key, required this.router, required this.popups, required this.child});
 
   final GoRouter router;
@@ -111,10 +111,10 @@ class QuickBarOverlay extends ConsumerStatefulWidget {
   final Widget child;
 
   @override
-  ConsumerState<QuickBarOverlay> createState() => _QuickBarOverlayState();
+  State<QuickBarOverlay> createState() => _QuickBarOverlayState();
 }
 
-class _QuickBarOverlayState extends ConsumerState<QuickBarOverlay> {
+class _QuickBarOverlayState extends State<QuickBarOverlay> {
   static const _width = 44.0;
   static const _height = 52.0;
 
@@ -190,7 +190,7 @@ class _QuickBarOverlayState extends ConsumerState<QuickBarOverlay> {
       ['files', final cid, ...] => (computer: cid, root: u!.queryParameters['root'] ?? ''),
       ['session', final cid, final sid, ...] => (
         computer: cid,
-        root: ref.read(sessionRootLookupProvider)(cid, sid) ?? '',
+        root: context.read<SessionRootOf>().it(cid, sid) ?? '',
       ),
       ['browser' || 'computers', final cid] => (computer: cid, root: ''),
       _ => null,
@@ -212,7 +212,7 @@ class _QuickBarOverlayState extends ConsumerState<QuickBarOverlay> {
   Future<({String computer, String root})?> _folder(BuildContext context, String title) async {
     final place = _place;
     if (place != null && place.root.isNotEmpty) return place;
-    final (:folder, :none) = await askFolder(context, ref, title: title, computer: place?.computer);
+    final (:folder, :none) = await askFolder(context, title: title, computer: place?.computer);
     if (none) {
       unawaited(widget.router.push(place == null ? Routes.computers : Routes.computer(place.computer)));
     }
@@ -221,8 +221,8 @@ class _QuickBarOverlayState extends ConsumerState<QuickBarOverlay> {
 
   Future<String?> _browserComputer(BuildContext context, String? near) async {
     final before = _browserFor[near];
-    if (before != null && browserTabCount(ref, before) > 0) return before;
-    final cid = await pickBrowserComputer(context, ref, near: near);
+    if (before != null && browserTabCount(context, before) > 0) return before;
+    final cid = await pickBrowserComputer(context, near: near);
     if (cid != null && near != null) _browserFor[near] = cid;
     return cid;
   }
@@ -239,7 +239,7 @@ class _QuickBarOverlayState extends ConsumerState<QuickBarOverlay> {
         if (last == null) return widget.router.go(Routes.sessions);
         _show((u) => u.path == last.path, '$last');
       case QuickItem.browser:
-        if (ref.read(computerViewsProvider).isEmpty) return widget.router.go(Routes.computers);
+        if (context.read<ComputerViewsCubit>().state.isEmpty) return widget.router.go(Routes.computers);
         final cid = await _browserComputer(context, place?.computer);
         if (cid == null || !mounted) return;
         _show((u) => u.path == Uri.parse(Routes.browser(cid)).path, Routes.browser(cid));
@@ -258,14 +258,14 @@ class _QuickBarOverlayState extends ConsumerState<QuickBarOverlay> {
         final page = SearchRoutes.page(at.computer, at.root, mode: SearchMode.all);
         _show((u) => u.path == Uri.parse(page).path && u.queryParameters['root'] == at.root, page);
       case QuickItem.outline:
-        ref.read(outlineAskProvider.notifier).ask();
+        context.read<OutlineAskCubit>().ask();
       case QuickItem.meters:
         // The session's own while it is what the person is at.
         if (_session?.pathSegments case [_, final cid, final sid] when place?.computer == cid) {
           return unawaited(widget.router.push(Routes.sessionMetersOf(cid, sid)));
         }
-        if (ref.read(computerViewsProvider).isEmpty) return widget.router.go(Routes.computers);
-        final cid = place?.computer ?? await askComputer(context, ref, title: 'Meters of which computer?');
+        if (context.read<ComputerViewsCubit>().state.isEmpty) return widget.router.go(Routes.computers);
+        final cid = place?.computer ?? await askComputer(context, title: 'Meters of which computer?');
         if (cid == null || !mounted) return;
         unawaited(widget.router.push(Routes.computer(cid, meters: true)));
       case QuickItem.computers:
@@ -287,7 +287,7 @@ class _QuickBarOverlayState extends ConsumerState<QuickBarOverlay> {
     final context = widget.router.routerDelegate.navigatorKey.currentContext;
     if (context == null) return;
     final now = quickItemAt(_at);
-    final needsYou = ref.read(phoneNeedsYouCountProvider);
+    final needsYou = context.read<PhoneNeedsYouCountCubit>().state;
     final picked = await showModalBottomSheet<QuickItem>(
       context: context,
       backgroundColor: const Color(0x00000000),
@@ -353,7 +353,7 @@ class _QuickBarOverlayState extends ConsumerState<QuickBarOverlay> {
     final size = media.size;
     final top = media.padding.top + _top;
     final room = math.max(0.0, size.height - media.padding.bottom - _bottom - _height - top);
-    final kept = ref.watchPref(quickButtonPref);
+    final kept = context.watchPref(quickButtonPref);
     final left = kept['left'] == true;
     final y = switch (kept['y']) {
       final num v => v.toDouble().clamp(0.0, 1.0),
@@ -374,7 +374,7 @@ class _QuickBarOverlayState extends ConsumerState<QuickBarOverlay> {
     void letGo() {
       final to = _drag ?? at;
       unawaited(
-        ref.read(prefsStoreProvider).set(quickButtonPref, {
+        context.read<PrefsStore>().set(quickButtonPref, {
           'left': to.dx + _width / 2 < size.width / 2,
           'y': room == 0 ? 0.0 : (to.dy - top) / room,
         }),
@@ -382,7 +382,7 @@ class _QuickBarOverlayState extends ConsumerState<QuickBarOverlay> {
       setState(() => _drag = null);
     }
 
-    final look = QuickLook.of(ref.watch(activePaletteProvider).name);
+    final look = QuickLook.of(context.watch<ActivePaletteCubit>().state.name);
     const round = Radius.circular(_height / 2);
     return AnimatedPositioned(
       duration: drag == null ? const Duration(milliseconds: 180) : Duration.zero,
@@ -486,7 +486,7 @@ enum QuickLook {
 
 /// The toolbar: a capsule with every page, in a row that scrolls sideways.
 /// The last one on screen is cut in half, which shows that there are more.
-class QuickBar extends ConsumerStatefulWidget {
+class QuickBar extends StatefulWidget {
   const QuickBar({super.key, required this.items, this.selected, this.badge, this.onPick});
 
   static const height = 74.0;
@@ -499,10 +499,10 @@ class QuickBar extends ConsumerStatefulWidget {
   final ValueChanged<QuickItem>? onPick;
 
   @override
-  ConsumerState<QuickBar> createState() => _QuickBarState();
+  State<QuickBar> createState() => _QuickBarState();
 }
 
-class _QuickBarState extends ConsumerState<QuickBar> {
+class _QuickBarState extends State<QuickBar> {
   static const _line = 2.0;
   static const _side = 7.0;
 
@@ -537,7 +537,7 @@ class _QuickBarState extends ConsumerState<QuickBar> {
 
   @override
   Widget build(BuildContext context) {
-    final look = QuickLook.of(ref.watch(activePaletteProvider).name);
+    final look = QuickLook.of(context.watch<ActivePaletteCubit>().state.name);
     return Container(
       key: const ValueKey('quick-bar'),
       height: QuickBar.height,

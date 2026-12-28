@@ -1,25 +1,24 @@
 // The seam between the phone home screens (P1, P2, P3, P3b, P3c) and the
 // live sessions data (W2-A `SessionsIndex` + actions, wired by the
-// integrator). The screens read only these providers:
+// integrator). The screens read only these cubits:
 //
-//   phoneHomeComputersProvider   List<HomeComputer>  paired computers + link state
-//   phoneHomeFoldersProvider     List<HomeFolder>    open windows, then closed
+//   PhoneHomeComputersCubit      List<HomeComputer>  paired computers + link state
+//   PhoneHomeFoldersCubit        List<HomeFolder>    open windows, then closed
 //                                                    folders seen / typed before,
 //                                                    cached for offline computers
-//   phoneHomeSessionsProvider    List<HomeSession>   every computer's `sessions`
-//   phoneSessionsPortProvider    PhoneSessionsPort   actions (allow, deny, new
+//   PhoneHomeSessionsCubit       List<HomeSession>   every computer's `sessions`
+//   PhoneSessionsPort            PhoneSessionsPort   actions (allow, deny, new
 //                                                    chat / terminal, resume,
 //                                                    history, open folder, list_dir)
 //
 // Every default is the live adapter over the sessions index (home_live.dart),
 // which serves the mock fixtures while the sessions data is not live
-// (goldens, the gallery, widget tests of other groups). Derived providers (needs-you count, filter, last "Where") are
+// (goldens, the gallery, widget tests of other groups). Derived cubits (needs-you count, filter, last "Where") are
 // computed here and are not overridden.
 //
 // Owner: W2-B (phone home + new session).
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../../../app/di/di.dart';
 import '../../../../data/models.dart' show SessionStatus;
 import '../../../prefs/prefs_store.dart';
 import 'home_live.dart';
@@ -78,44 +77,50 @@ abstract class PhoneSessionsPort {
   void rememberFolder(String computerId, String root);
 }
 
-// ------------------------------------------------------------- data providers
+// ------------------------------------------------------------- data cubits
 
 // Each default is the live adapter (home_live.dart), which serves the design
 // fixtures while the sessions data is not live (goldens, gallery, tests).
 
 /// The paired computers (mock: the fixtures).
-final phoneHomeComputersProvider = Provider<List<HomeComputer>>(liveHomeComputers);
+class PhoneHomeComputersCubit extends ComputedCubit<List<HomeComputer>> {
+  PhoneHomeComputersCubit(Deps deps) : super(deps, liveHomeComputers);
+}
 
 /// Every computer's folders: open windows first, then closed folders seen or
 /// typed before ([HomeFolder.recent]); an offline computer keeps its last list.
-final phoneHomeFoldersProvider = Provider<List<HomeFolder>>(liveHomeFolders);
+class PhoneHomeFoldersCubit extends ComputedCubit<List<HomeFolder>> {
+  PhoneHomeFoldersCubit(Deps deps) : super(deps, liveHomeFolders);
+}
 
 /// Every computer's sessions.
-final phoneHomeSessionsProvider = Provider<List<HomeSession>>(liveHomeSessions);
+class PhoneHomeSessionsCubit extends ComputedCubit<List<HomeSession>> {
+  PhoneHomeSessionsCubit(Deps deps) : super(deps, liveHomeSessions);
+}
 
-/// Actions on the computers.
-final phoneSessionsPortProvider = Provider<PhoneSessionsPort>(livePhoneSessionsPort);
-
-// ---------------------------------------------------------- derived providers
+// ---------------------------------------------------------- derived cubits
 
 /// One computer by id, null when unknown.
-final phoneHomeComputerProvider = Provider.family<HomeComputer?, String>((ref, id) {
-  for (final c in ref.watch(phoneHomeComputersProvider)) {
-    if (c.id == id) return c;
-  }
-  return null;
-});
+class PhoneHomeComputerCubit extends ComputedCubit<HomeComputer?> {
+  PhoneHomeComputerCubit(Deps deps, String id)
+    : super(deps, (deps) {
+        for (final c in deps.watch<PhoneHomeComputersCubit>().state) {
+          if (c.id == id) return c;
+        }
+        return null;
+      });
+}
 
 /// Sessions waiting for an answer on every computer (nav badge on Sessions).
-final phoneNeedsYouCountProvider = Provider<int>(
-  (ref) => ref.watch(phoneHomeSessionsProvider).where((s) => s.status == SessionStatus.needsYou).length,
-);
+class PhoneNeedsYouCountCubit extends ComputedCubit<int> {
+  PhoneNeedsYouCountCubit(Deps deps) : super(deps, (deps) => deps.watch<PhoneHomeSessionsCubit>().state.where((s) => s.status == SessionStatus.needsYou).length);
+}
 
 /// True when some computer lets this device start sessions (FAB shown):
 /// view-only computers hide every write control (PAIR-5).
-final phoneCanWriteProvider = Provider<bool>(
-  (ref) => ref.watch(phoneHomeComputersProvider).any((c) => !c.viewOnly),
-);
+class PhoneCanWriteCubit extends ComputedCubit<bool> {
+  PhoneCanWriteCubit(Deps deps) : super(deps, (deps) => deps.watch<PhoneHomeComputersCubit>().state.any((c) => !c.viewOnly));
+}
 
 /// The folder of the last session started from the New session sheet.
 final lastWhereKey = PrefKey<FolderRef?>.custom('sessions.phone.lastWhere', null, FolderRef.fromJson);
@@ -123,14 +128,17 @@ final lastWhereKey = PrefKey<FolderRef?>.custom('sessions.phone.lastWhere', null
 /// The folder New session opens with: the last one used when it is still
 /// known, else the first open folder of a computer that can start sessions,
 /// else any open folder, else any folder; null when there is none.
-final defaultWhereProvider = Provider<FolderRef?>((ref) {
-  final folders = ref.watch(phoneHomeFoldersProvider);
-  final computers = ref.watch(phoneHomeComputersProvider);
-  final last = ref.watchPref(lastWhereKey);
-  return pickDefaultWhere(folders, computers, last);
-});
+class DefaultWhereCubit extends ComputedCubit<FolderRef?> {
+  DefaultWhereCubit(Deps deps)
+    : super(deps, (deps) {
+        final folders = deps.watch<PhoneHomeFoldersCubit>().state;
+        final computers = deps.watch<PhoneHomeComputersCubit>().state;
+        final last = deps.watchPref(lastWhereKey);
+        return pickDefaultWhere(folders, computers, last);
+      });
+}
 
-/// See [defaultWhereProvider].
+/// See [DefaultWhereCubit].
 FolderRef? pickDefaultWhere(List<HomeFolder> folders, List<HomeComputer> computers, FolderRef? last) {
   final known = {for (final c in computers) c.id: c};
   if (last != null && known.containsKey(last.computerId)) {
@@ -164,4 +172,16 @@ HomeFolder folderFor(List<HomeFolder> folders, FolderRef ref, {String? home}) {
     displayPath: shortHomePath(ref.root, home: home),
     recent: true,
   );
+}
+
+void registerSessionsHomePort(Deps deps) {
+  deps.lazy<PhoneHomeComputersCubit>(PhoneHomeComputersCubit.new);
+  deps.lazy<PhoneHomeFoldersCubit>(PhoneHomeFoldersCubit.new);
+  deps.lazy<PhoneHomeSessionsCubit>(PhoneHomeSessionsCubit.new);
+  // Actions on the computers.
+  deps.lazy<PhoneSessionsPort>((deps) => livePhoneSessionsPort(deps));
+  deps.keyed<PhoneHomeComputerCubit, String>(PhoneHomeComputerCubit.new);
+  deps.lazy<PhoneNeedsYouCountCubit>(PhoneNeedsYouCountCubit.new);
+  deps.lazy<PhoneCanWriteCubit>(PhoneCanWriteCubit.new);
+  deps.lazy<DefaultWhereCubit>(DefaultWhereCubit.new);
 }

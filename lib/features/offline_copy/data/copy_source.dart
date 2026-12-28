@@ -5,10 +5,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../../app/di/di.dart';
 import '../../../data/json_worker.dart';
-import '../../../data/providers.dart' show linkProvider;
+import '../../../data/link/link.dart';
 import '../../downloads/data/download_source.dart';
 import 'copy_store.dart' show CopyFile;
 
@@ -36,9 +35,9 @@ abstract interface class CopySource implements DownloadSource {
 }
 
 /// A new source for a computer. Tests override it.
-final copySourceProvider = Provider.family<CopySource Function(), String>(
-  (ref, computer) => () => LinkCopySource(ref.read(linkProvider(computer))),
-);
+class CopySources extends Held<CopySource Function()> {
+  const CopySources(super.it);
+}
 
 class LinkCopySource extends LinkSource implements CopySource {
   LinkCopySource(super.link);
@@ -69,3 +68,7 @@ CopyList parseCopyList(Object? j) {
 
 /// Inside the project, as the computer lists them.
 bool _plain(String rel) => rel.isNotEmpty && rel.split('/').every((p) => p.isNotEmpty && p != '.' && p != '..');
+
+void registerOfflineCopyDataCopySource(Deps deps) {
+  deps.keyed<CopySources, String>((deps, computer) => CopySources(() => LinkCopySource(deps.read<PdLink>(computer))));
+}

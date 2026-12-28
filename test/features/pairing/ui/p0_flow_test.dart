@@ -5,8 +5,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
-import 'package:playdown_mobile/platform/device_name.dart' show appSupportDirProvider;
+import 'package:playdown_mobile/platform/device_name.dart';
 import 'package:playdown_mobile/platform/fake_platform.dart';
 import 'package:playdown_mobile/platform/platform.dart';
 import 'package:playdown_mobile/screens/phone_a/p0.dart';
@@ -34,8 +35,8 @@ void main() {
       testRouter('/welcome', {'/welcome': (_) => const P0Screen()}),
       overrides: [
         ...liveOverrides(FakeStore(), FakeLinks()),
-        pdPlatformProvider.overrideWithValue(platform),
-        appSupportDirProvider.overrideWith((ref) async => dir!),
+        put<PdPlatform>(platform),
+        stubWith<AppSupportDirCubit>((deps, _) async => dir!),
       ],
     );
     expect(find.text(Mock.notifAllow), findsNothing);

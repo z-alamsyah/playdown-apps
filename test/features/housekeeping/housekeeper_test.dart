@@ -5,17 +5,18 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/offline/offline_store.dart';
 import 'package:playdown_mobile/data/sync/models.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
+import 'package:playdown_mobile/features/housekeeping/cubits.dart';
 import 'package:playdown_mobile/features/housekeeping/device.dart';
 import 'package:playdown_mobile/features/housekeeping/files.dart';
 import 'package:playdown_mobile/features/housekeeping/housekeeper.dart';
 import 'package:playdown_mobile/features/housekeeping/limits.dart';
-import 'package:playdown_mobile/features/housekeeping/providers.dart';
 import 'package:playdown_mobile/features/housekeeping/ui/storage_page.dart';
 
 import '../../data/support.dart';
@@ -233,8 +234,8 @@ void main() {
       FakeDevice(),
     );
     await t.pumpWidget(
-      ProviderScope(
-        overrides: [housekeeperProvider.overrideWithValue(h)],
+      AppScope(
+        setups: [put(AppHousekeeper(h))],
         child: MaterialApp(
           theme: buildPdTheme(),
           home: const Scaffold(body: SingleChildScrollView(child: StorageSection())),

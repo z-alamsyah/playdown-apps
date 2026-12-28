@@ -4,12 +4,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/app.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';
+import 'package:playdown_mobile/features/computers/data/cubits.dart';
 import 'package:playdown_mobile/features/search/search.dart';
 import 'package:playdown_mobile/screens/tablet_b/t3.dart';
 
@@ -19,11 +20,14 @@ const _phone = Size(360, 760);
 
 GoRouter _router(WidgetTester t) => GoRouter.of(t.element(find.byType(Navigator).first));
 
-Future<void> _pumpPhone(WidgetTester t, String location, [List<Override> overrides = const []]) async {
+Future<void> _pumpPhone(WidgetTester t, String location, [List<Setup> overrides = const []]) async {
   t.view.physicalSize = _phone;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  await t.pumpWidget(ProviderScope(overrides: overrides, child: PlaydownApp(initialLocation: location)));
+  await t.pumpWidget(AppScope(
+    setups: [put<ComputerStore>(JsonComputerStore.memory()), ...overrides],
+    child: PlaydownApp(initialLocation: location),
+  ));
   await t.pumpAndSettle();
 }
 
@@ -46,7 +50,7 @@ void main() {
     final source = MemorySearchSource({'$officeRoot/src/list.ts': 'export const canRead = 1;\n'});
     await _pumpPhone(t, Routes.computer('office'), [
       ...liveOverrides(twoComputers()),
-      searchSourceProvider.overrideWithValue(source),
+      put<SearchSource>(source),
     ]);
     unawaited(_router(t).push(SearchRoutes.page('office', officeRoot, mode: SearchMode.all)));
     await t.pumpAndSettle();

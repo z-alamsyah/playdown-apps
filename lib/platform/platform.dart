@@ -19,7 +19,8 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../app/di/di.dart';
 
 /// Result of asking for the notification permission.
 enum NotifyAsk {
@@ -179,9 +180,14 @@ NotifyAsk parseNotifyAsk(String? s) => switch (s) {
   _ => NotifyAsk.denied,
 };
 
-/// The phone's platform calls. Tests override it with [FakePdPlatform]
-/// (`lib/platform/fake_platform.dart`).
-final pdPlatformProvider = Provider<PdPlatform>((ref) => ChannelPdPlatform());
-
 /// The `platform` sent with `POST /pair` ("Android 14").
-final platformNameProvider = FutureProvider<String>((ref) => ref.watch(pdPlatformProvider).platformName());
+class PlatformNameCubit extends LoadCubit<String> {
+  PlatformNameCubit(Deps deps) : super(deps, (deps) => deps.read<PdPlatform>().platformName());
+}
+
+void registerApp(Deps deps) {
+  // The phone's platform calls. Tests override it with [FakePdPlatform]
+  // (`lib/platform/fake_platform.dart`).
+  deps.lazy<PdPlatform>((deps) => ChannelPdPlatform());
+  deps.lazy<PlatformNameCubit>(PlatformNameCubit.new);
+}

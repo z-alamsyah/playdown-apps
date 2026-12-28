@@ -16,7 +16,8 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/di/di.dart';
 
 abstract interface class BrowserPlatform {
   Future<bool> setProxy({required int port, required String user, required String password});
@@ -73,4 +74,6 @@ class ChannelBrowserPlatform implements BrowserPlatform {
   }
 }
 
-final browserPlatformProvider = Provider<BrowserPlatform>((ref) => const ChannelBrowserPlatform());
+void registerBrowserDataBrowserPlatform(Deps deps) {
+  deps.lazy<BrowserPlatform>((deps) => const ChannelBrowserPlatform());
+}

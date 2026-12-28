@@ -2,7 +2,7 @@
 // goldens and the gallery ([filesDesignOverrides]), and the fake the W4-B
 // tests drive. Writable, watchable, with a call log.
 //
-//   ProviderScope(overrides: filesDesignOverrides(), child: P7cLiveScreen(
+//   AppScope(setups: filesDesignOverrides(), child: P7cLiveScreen(
 //       computerId: designComputerId, root: designRoot, path: 'src/chats'))
 //
 // draws P7c exactly as the mock screen does (test/features/files/ui: same pixels as
@@ -14,13 +14,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 
+import '../../../app/di/di.dart';
 import '../../../data/mock/fixtures.dart';
 import '../../../data/models.dart' show FileEntry, GitMark;
+import 'files_cubits.dart';
 import 'files_format.dart';
 import 'files_port.dart';
-import 'files_providers.dart';
 
 class MemoryNode {
   MemoryNode({this.dir = false, this.size, this.mtime, this.items});
@@ -326,11 +326,11 @@ MemoryFilesPort designFilesPort({bool viewOnly = false}) {
 
 /// Overrides that draw the browser with the design's files (goldens,
 /// gallery): the port, the clock and the computer's name.
-List<Override> filesDesignOverrides({MemoryFilesPort? port}) {
+List<Setup> filesDesignOverrides({MemoryFilesPort? port}) {
   final p = port ?? designFilesPort();
   return [
-    filesPortProvider.overrideWith((ref, _) => p),
-    browserNowProvider.overrideWithValue(() => designNow),
-    filesComputerNameProvider.overrideWith((ref, id) => id == Mock.macbook.id ? Mock.macbook.name : ''),
+    makeKeyed<FilesPort, String>((deps, _) => p),
+    put(BrowserNow(() => designNow)),
+    stubWith<FilesComputerNameCubit>((deps, id) => id == Mock.macbook.id ? Mock.macbook.name : ''),
   ];
 }

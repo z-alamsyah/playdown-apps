@@ -1,7 +1,7 @@
 // The design's files as data (P7c "web-app › src › chats", P8 list.ts), so
 // goldens and the gallery draw the live screens without a computer:
 //
-//   ProviderScope(overrides: [filesFixtureProvider.overrideWithValue(FilesFixture.design())], …)
+//   AppScope(setups: [put(MockFiles(FilesFixture.design()))], …)
 //
 // Every value is built from lib/data/mock/fixtures.dart (names, branch,
 // marks, code) so no mockup string is typed twice. The sizes and times give

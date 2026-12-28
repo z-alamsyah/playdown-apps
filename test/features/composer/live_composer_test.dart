@@ -7,20 +7,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
-import 'package:playdown_mobile/data/providers.dart';
+import 'package:playdown_mobile/data/cubits.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
 import 'package:playdown_mobile/features/composer/attachments.dart';
-import 'package:playdown_mobile/features/composer/composer_providers.dart';
+import 'package:playdown_mobile/features/composer/composer_cubits.dart';
 import 'package:playdown_mobile/features/composer/drafts.dart';
 import 'package:playdown_mobile/features/composer/live_composer.dart';
 import 'package:playdown_mobile/features/composer/model_sheet.dart';
 import 'package:playdown_mobile/features/composer/project_files.dart';
 import 'package:playdown_mobile/features/composer/voice.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart' show filesPortProvider;
+import 'package:playdown_mobile/features/files/ui/files_port.dart';
 import 'package:playdown_mobile/features/files/ui/memory_files_port.dart';
 import 'package:playdown_mobile/ui/chat/composer.dart';
 import 'package:playdown_mobile/ui/chat/pictures.dart' show PictureViewer;
@@ -98,14 +99,14 @@ class _Rig {
     return fakeTree(root);
   }
 
-  Widget app({Widget? body}) => ProviderScope(
-    overrides: [
-      chatSyncHubProvider.overrideWithValue(hub),
-      draftStoreProvider.overrideWithValue(drafts),
-      voiceEngineProvider.overrideWithValue(voice),
-      attachmentSourceProvider.overrideWithValue(photos),
-      projectTreeLoaderProvider.overrideWithValue(load),
-      filesPortProvider.overrideWith((ref, _) => folder),
+  Widget app({Widget? body}) => AppScope(
+    setups: [
+      put<ChatSyncHub>(hub),
+      put<DraftStore>(drafts),
+      put<VoiceEngine>(voice),
+      put<AttachmentSource>(photos),
+      put(ProjectTreeSource(load)),
+      makeKeyed<FilesPort, String>((deps, _) => folder),
     ],
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -423,7 +424,7 @@ void main() {
     expect(r.link.last('ui_effort')!['level'], 'auto');
     await _closeSheet(t);
 
-    await t.pump(ComposerPicks.hold); // Auto was not taken
+    await t.pump(ComposerPicksCubit.hold); // Auto was not taken
 
     // While Claude works the desktop ignores effort: disabled.
     r.update(_meta(effort: 'high', busy: true));
@@ -437,7 +438,7 @@ void main() {
     await t.pump();
     expect(r.link.ops('ui_effort').length, before);
     await _closeSheet(t);
-    await t.pump(ComposerPicks.hold);
+    await t.pump(ComposerPicksCubit.hold);
   });
 
   testWidgets('Ultracode row (ultraOk) toggles; a model row sends ui_model and closes', (t) async {
@@ -500,7 +501,7 @@ void main() {
     expect(icon().icon, PdIcons.list, reason: 'before the computer says so');
     r.update(_meta(mode: 'plan'));
     await frames(t);
-    await t.pump(ComposerPicks.hold);
+    await t.pump(ComposerPicksCubit.hold);
     expect(icon().icon, PdIcons.list);
 
     await t.tap(find.text('Opus 5.5').last);
@@ -511,7 +512,7 @@ void main() {
     // The computer's modelName stays the old one until Claude answers.
     r.update({..._meta(mode: 'plan'), 'model': 'sonnet'});
     await frames(t);
-    await t.pump(ComposerPicks.hold);
+    await t.pump(ComposerPicksCubit.hold);
     expect(_composer(t).modelLabel, 'Sonnet 5.5');
   });
 
@@ -523,7 +524,7 @@ void main() {
     await t.tap(find.text('Plan'));
     await settleSheet(t);
     expect(_composer(t).modeLabel, 'Plan');
-    await t.pump(ComposerPicks.hold);
+    await t.pump(ComposerPicksCubit.hold);
     expect(_composer(t).modeLabel, 'Manual');
   });
 
@@ -815,6 +816,6 @@ void main() {
     await t.pump();
     expect(r.link.last('ui_effort')!['level'], 'max');
     await _closeSheet(t);
-    await t.pump(ComposerPicks.hold);
+    await t.pump(ComposerPicksCubit.hold);
   });
 }

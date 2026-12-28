@@ -13,7 +13,8 @@
 // permission. Errors: "full" (no room), "unsupported", "failed".
 
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/di/di.dart';
 
 class SavedFile {
   const SavedFile({required this.uri, required this.name, this.place});
@@ -84,4 +85,6 @@ class ChannelFileSaver implements FileSaver {
   Future<bool> share(String uri) async => await _guard(_channel.invokeMethod<bool>('share', {'uri': uri})) ?? false;
 }
 
-final fileSaverProvider = Provider<FileSaver>((ref) => const ChannelFileSaver());
+void registerDownloadsDataFileSaver(Deps deps) {
+  deps.lazy<FileSaver>((deps) => const ChannelFileSaver());
+}

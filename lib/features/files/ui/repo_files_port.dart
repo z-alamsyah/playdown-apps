@@ -1,11 +1,11 @@
 // [FilesPort] over W4-A's `FilesRepo` (lib/features/files/data), so the
 // browser shares the files stack (watches, capability memory, error texts)
 // with the editor once both are wired. Recommended default for
-// `filesPortProvider` at integration:
+// `FilesPort` at integration:
 //
-//   filesPortProvider.overrideWith((ref, cid) => RepoFilesPort(ref.watch(filesRepoProvider(cid))))
+//   makeKeyed<FilesPort, String>((deps, cid) => RepoFilesPort(deps.read<FilesRepo>(cid)))
 //
-// (or make it the provider's body). [LinkFilesPort] stays as the stand-alone
+// (or register it so). [LinkFilesPort] stays as the stand-alone
 // fallback this unit was built and tested with.
 //
 // Owner: W4-B (file browser).

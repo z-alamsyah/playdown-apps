@@ -11,8 +11,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../data/mock/fixtures.dart';
@@ -51,7 +51,7 @@ String? absoluteFolder(String typed, {String? home}) {
   return t;
 }
 
-class AnotherFolderPage extends ConsumerStatefulWidget {
+class AnotherFolderPage extends StatefulWidget {
   const AnotherFolderPage({
     super.key,
     required this.computerId,
@@ -68,10 +68,10 @@ class AnotherFolderPage extends ConsumerStatefulWidget {
   final VoidCallback onCancel;
 
   @override
-  ConsumerState<AnotherFolderPage> createState() => _AnotherFolderPageState();
+  State<AnotherFolderPage> createState() => _AnotherFolderPageState();
 }
 
-class _AnotherFolderPageState extends ConsumerState<AnotherFolderPage> {
+class _AnotherFolderPageState extends State<AnotherFolderPage> {
   final _field = TextEditingController();
 
   /// Null until the first `list_dir` answer; false = typed path only.
@@ -84,7 +84,7 @@ class _AnotherFolderPageState extends ConsumerState<AnotherFolderPage> {
   /// False while initState runs (no setState before the first build).
   bool _ready = false;
 
-  PhoneSessionsPort get _port => ref.read(phoneSessionsPortProvider);
+  PhoneSessionsPort get _port => context.read<PhoneSessionsPort>();
   String? get _home => _port.home(widget.computerId);
 
   @override

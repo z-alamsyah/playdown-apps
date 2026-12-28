@@ -6,8 +6,9 @@
 //   asks first instead of creating the file again.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/features/editor/editor.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
@@ -41,11 +42,11 @@ void main() {
     tester.view.physicalSize = const Size(412, 915);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          editorLinkProvider.overrideWith((ref, c) => pc),
-          prefsStoreProvider.overrideWithValue(MemoryPrefsStore()),
-          editorSendTargetsProvider.overrideWith((ref, f) => const []),
+      AppScope(
+        setups: [
+          makeKeyed<EditorLink, String>((deps, c) => pc),
+          put<PrefsStore>(MemoryPrefsStore()),
+          stubWith<EditorSendTargetsCubit>((deps, f) => const []),
         ],
         child: MaterialApp(
           theme: buildPdTheme(),

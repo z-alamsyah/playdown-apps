@@ -8,15 +8,16 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/app.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
 import 'package:playdown_mobile/features/computers/ui/computer_view.dart';
-import 'package:playdown_mobile/features/computers/ui/providers.dart';
+import 'package:playdown_mobile/features/computers/ui/cubits.dart';
 import 'package:playdown_mobile/features/computers/ui/wiring.dart';
-import 'package:playdown_mobile/features/pairing/data/providers.dart';
+import 'package:playdown_mobile/features/pairing/data/cubits.dart';
 import 'package:playdown_mobile/features/pairing/ui/pair_add_screen.dart';
 import 'package:playdown_mobile/features/pairing/ui/pair_progress_screen.dart';
 import 'package:playdown_mobile/features/pairing/ui/pair_routes.dart';
@@ -32,8 +33,8 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: liveOverrides(store, links),
+        AppScope(
+          setups: liveOverrides(store, links),
           child: const PlaydownApp(initialLocation: '/settings'),
         ),
       );
@@ -57,12 +58,12 @@ void main() {
     test('is not reported as "removed" when the computer then closes the link', () async {
       final store = FakeStore([saved()], {'mb': 'tok-mb'});
       final links = FakeLinks()..set('mb', up());
-      final c = ProviderContainer(overrides: liveOverrides(store, links));
-      addTearDown(c.dispose);
-      await c.read(computerActionsProvider).forget('mb');
+      final c = appDeps(liveOverrides(store, links));
+      addTearDown(c.close);
+      await c.read<ComputerActions>().forget('mb');
       expect(store.forgotten, ['mb']);
       // The dialog for this id was claimed: no listener will show it.
-      expect(c.read(removedShownProvider.notifier).claim('mb'), isFalse);
+      expect(c.read<RemovedShownCubit>().claim('mb'), isFalse);
     });
   });
 
@@ -129,8 +130,8 @@ void main() {
         '/t/pair/wait': (_) => const PairProgressScreen(),
       });
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [pairStarterProvider.overrideWithValue(starter.call)],
+        AppScope(
+          setups: [put(PairStart(starter.call))],
           child: MaterialApp.router(routerConfig: router),
         ),
       );

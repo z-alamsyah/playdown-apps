@@ -6,10 +6,9 @@
 //
 // Owner: W4-C (editor).
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../../app/di/di.dart';
 import '../../../data/link/link.dart' show PdLink, LinkError;
-import '../../../data/providers.dart' show linkProvider;
+import '../../../data/link/link.dart';
 import '../../../data/sync/models.dart' show Json;
 
 abstract class EditorLink {
@@ -50,22 +49,17 @@ class PdEditorLink implements EditorLink {
 
 /// Nothing can be changed on computer [id] now: this device may only look, or
 /// the computer is not connected.
-final editorReadOnlyProvider = NotifierProvider.family<EditorReadOnly, bool, String>(EditorReadOnly.new);
+class EditorReadOnlyCubit extends AppCubit<bool> {
+  EditorReadOnlyCubit(Deps deps, this.id) : super(_now(deps.read<EditorLink>(id))) {
+    final link = deps.read<EditorLink>(id);
+    for (final ev in const ['open', 'hello', 'close']) {
+      onClose(link.on(ev, (_) => emit(_now(link))));
+    }
+  }
 
-class EditorReadOnly extends Notifier<bool> {
-  EditorReadOnly(this.id);
+  static bool _now(EditorLink link) => link.viewOnly || !link.online;
 
   final String id;
-
-  @override
-  bool build() {
-    final link = ref.watch(editorLinkProvider(id));
-    bool now() => link.viewOnly || !link.online;
-    for (final ev in const ['open', 'hello', 'close']) {
-      ref.onDispose(link.on(ev, (_) => state = now()));
-    }
-    return now();
-  }
 }
 
 /// The text of an rpc failure as the computer (or the link) gave it.
@@ -75,6 +69,9 @@ String rpcErrorText(Object e) {
   return s.startsWith('Exception: ') ? s.substring(11) : s;
 }
 
-/// The editor's link to one computer (by computer id). Tests override it
-/// with a fake computer.
-final editorLinkProvider = Provider.family<EditorLink, String>((ref, computer) => PdEditorLink(ref.watch(linkProvider(computer))));
+void registerEditorDataEditorLink(Deps deps) {
+  deps.keyed<EditorReadOnlyCubit, String>(EditorReadOnlyCubit.new);
+  // The editor's link to one computer (by computer id). Tests override it
+  // with a fake computer.
+  deps.keyed<EditorLink, String>((deps, computer) => PdEditorLink(deps.read<PdLink>(computer)));
+}

@@ -13,12 +13,13 @@ import 'dart:io' show gzip;
 
 import 'package:flutter/foundation.dart' show compute, immutable;
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
+import '../../data/cubits.dart';
+import '../../data/link/link.dart';
 import '../../data/offline/offline_store.dart';
-import '../../data/providers.dart';
-import '../files/ui/files_providers.dart' show FilesRoot;
-import '../offline_copy/data/copy_source.dart' show copyProto, copySourceProvider;
+import '../files/ui/files_cubits.dart' show FilesRoot;
+import '../offline_copy/data/copy_source.dart';
 
 /// One file of the project, its path relative to the project folder.
 class ProjectFile {
@@ -175,35 +176,9 @@ typedef ProjectTreeLoader = Future<ProjectTree> Function(String computer, String
 /// How long an older companion and the desktop get for the whole tree.
 const projectTreeTimeout = Duration(seconds: 60);
 
-final projectTreeLoaderProvider = Provider<ProjectTreeLoader>((ref) {
-  return (computer, root) async {
-    final link = ref.read(linkProvider(computer));
-    if (link.proto >= copyProto && (link.target?.paired ?? false)) {
-      final source = ref.read(copySourceProvider(computer))();
-      try {
-        final all = await source.list(root);
-        final top = _trimSlash(root);
-        return ProjectTree(
-          root: root,
-          files: List.unmodifiable([
-            for (final f in all.files)
-              ProjectFile(
-                rel: f.rel,
-                path: '$top/${f.rel}',
-                size: f.size,
-                modified: DateTime.fromMicrosecondsSinceEpoch(f.changed ~/ 1000),
-              ),
-          ]),
-        );
-      } catch (_) {
-        // Too many files, or not over this address: the desktop is asked.
-      } finally {
-        source.close();
-      }
-    }
-    return parseProjectTree(root, await link.rpc<Object?>('list_dir_tree', {'path': root}, projectTreeTimeout));
-  };
-});
+class ProjectTreeSource extends Held<ProjectTreeLoader> {
+  const ProjectTreeSource(super.it);
+}
 
 /// The names of all files of a project, for searching.
 @immutable
@@ -218,48 +193,42 @@ class ProjectIndex {
   final DateTime? at;
 }
 
-final projectIndexProvider = NotifierProvider.autoDispose.family<ProjectIndexNotifier, ProjectIndex, FilesRoot>(
-  ProjectIndexNotifier.new,
-);
-
 /// Shows the names kept on this device at once, and asks the computer for
 /// new ones when those are older than [fresh].
-class ProjectIndexNotifier extends Notifier<ProjectIndex> {
-  ProjectIndexNotifier(this.project);
+class ProjectIndexCubit extends AppCubit<ProjectIndex> {
+  ProjectIndexCubit(this.deps, this.project) : super(const ProjectIndex(loading: true)) {
+    scheduleMicrotask(() => unawaited(_start()));
+  }
+
+  final Deps deps;
 
   final FilesRoot project;
 
   static const fresh = Duration(minutes: 1);
 
-  @override
-  ProjectIndex build() {
-    scheduleMicrotask(() => unawaited(_start()));
-    return const ProjectIndex(loading: true);
-  }
-
   Future<void> _start() async {
-    if (!ref.mounted) return;
-    final kept = await readIndex(ref.read(offlineStoreProvider), project);
-    if (!ref.mounted) return;
+    if (isClosed) return;
+    final kept = await readIndex(deps.read<OfflineStore>(), project);
+    if (isClosed) return;
     if (kept != null) {
-      state = ProjectIndex(tree: kept.$1, at: kept.$2);
+      emit(ProjectIndex(tree: kept.$1, at: kept.$2));
       if (DateTime.now().difference(kept.$2) < fresh) return;
     }
     await refresh();
   }
 
   Future<void> refresh() async {
-    if (!ref.mounted) return;
-    final store = ref.read(offlineStoreProvider);
-    state = ProjectIndex(tree: state.tree, at: state.at, loading: true);
+    if (isClosed) return;
+    final store = deps.read<OfflineStore>();
+    emit(ProjectIndex(tree: state.tree, at: state.at, loading: true));
     try {
-      final tree = await ref.read(projectTreeLoaderProvider)(project.computer, project.root);
+      final tree = await deps.read<ProjectTreeSource>().it(project.computer, project.root);
       unawaited(keepIndex(store, project, tree));
-      if (ref.mounted) state = ProjectIndex(tree: tree, at: DateTime.now());
+      if (!isClosed) emit(ProjectIndex(tree: tree, at: DateTime.now()));
     } catch (e) {
-      if (!ref.mounted) return;
+      if (isClosed) return;
       final why = '$e'.replaceFirst(RegExp(r'^(LinkError|Exception): '), '').replaceFirst('list_dir_tree: ', '');
-      state = ProjectIndex(tree: state.tree, at: state.at, error: why);
+      emit(ProjectIndex(tree: state.tree, at: state.at, error: why));
     }
   }
 }
@@ -312,4 +281,37 @@ String _pack(List<String> rels) => base64Encode(gzip.encode(utf8.encode(rels.whe
 List<String> _unpack(String z) {
   final text = utf8.decode(gzip.decode(base64Decode(z)));
   return text.isEmpty ? const [] : text.split('\n');
+}
+
+void registerComposerProjectFiles(Deps deps) {
+  deps.lazy<ProjectTreeSource>((deps) {
+    return ProjectTreeSource((computer, root) async {
+      final link = deps.read<PdLink>(computer);
+      if (link.proto >= copyProto && (link.target?.paired ?? false)) {
+        final source = deps.read<CopySources>(computer).it();
+        try {
+          final all = await source.list(root);
+          final top = _trimSlash(root);
+          return ProjectTree(
+            root: root,
+            files: List.unmodifiable([
+              for (final f in all.files)
+                ProjectFile(
+                  rel: f.rel,
+                  path: '$top/${f.rel}',
+                  size: f.size,
+                  modified: DateTime.fromMicrosecondsSinceEpoch(f.changed ~/ 1000),
+                ),
+            ]),
+          );
+        } catch (_) {
+          // Too many files, or not over this address: the desktop is asked.
+        } finally {
+          source.close();
+        }
+      }
+      return parseProjectTree(root, await link.rpc<Object?>('list_dir_tree', {'path': root}, projectTreeTimeout));
+    });
+  });
+  deps.keyed<ProjectIndexCubit, FilesRoot>(ProjectIndexCubit.new, temporary: true);
 }

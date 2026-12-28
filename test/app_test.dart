@@ -1,8 +1,9 @@
 // App shell smoke test: phone vs tablet routing picks the right home screen.
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/app.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/screens/phone_a/p1.dart';
 import 'package:playdown_mobile/screens/phone_c/p6.dart';
@@ -13,7 +14,7 @@ Future<void> _pump(WidgetTester tester, Size size, String location) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(ProviderScope(child: PlaydownApp(initialLocation: location)));
+  await tester.pumpWidget(AppScope(child: PlaydownApp(initialLocation: location)));
   await tester.pumpAndSettle();
 }
 

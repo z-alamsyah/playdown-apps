@@ -17,12 +17,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../data/providers.dart' show linkProvider;
-import '../../computers/ui/wiring.dart' show computerStoreSeamProvider;
-import '../../downloads/data/download_source.dart' show downloadSourceProvider;
+import '../../../app/di/di.dart';
+import '../../../data/link/link.dart';
+import '../../computers/ui/wiring.dart';
+import '../../downloads/data/download_source.dart';
 import '../../prefs/prefs_store.dart';
 import 'address.dart';
 import 'browser_platform.dart';
@@ -32,16 +32,14 @@ import 'page.dart';
 import 'tunnel.dart';
 
 /// Opens connections for a computer. Tests override it.
-final tunnelOpenerProvider = Provider.family<TunnelOpener, String>((ref, computer) {
-  final tunnels = LinkTunnels(ref.watch(linkProvider(computer)));
-  ref.onDispose(tunnels.close);
-  return tunnels.open;
-});
+class ComputerTunnels extends Held<TunnelOpener> {
+  const ComputerTunnels(super.it);
+}
 
 /// Hands `mailto:` and the like to the phone. Tests override it.
-final browserOtherAppProvider = Provider<Future<bool> Function(Uri)>(
-  (ref) => (u) => launchUrl(u, mode: LaunchMode.externalApplication),
-);
+class BrowserOtherApp extends Held<Future<bool> Function(Uri)> {
+  const BrowserOtherApp(super.it);
+}
 
 enum BrowserPhase { closed, starting, ready, unsupported, failed }
 
@@ -164,9 +162,17 @@ abstract interface class BrowserPrompts {
 /// `{computer id: {active: index, tabs: [{url, title}]}}`
 final browserTabsPref = PrefKeys.json('browser.tabs');
 
-final browserProvider = NotifierProvider<BrowserController, BrowserState>(BrowserController.new);
+class BrowserCubit extends AppCubit<BrowserState> {
+  BrowserCubit(this.deps) : super(const BrowserState()) {
+    onClose(() {
+      _idle?.cancel();
+      _dropPages();
+      unawaited(_proxy?.stop());
+    });
+  }
 
-class BrowserController extends Notifier<BrowserState> {
+  final Deps deps;
+
   static const mostTabs = 30;
   static const idleAfter = Duration(minutes: 10);
 
@@ -190,16 +196,6 @@ class BrowserController extends Notifier<BrowserState> {
   /// Set by the screen while it is shown.
   BrowserPrompts? prompts;
 
-  @override
-  BrowserState build() {
-    ref.onDispose(() {
-      _idle?.cancel();
-      _dropPages();
-      unawaited(_proxy?.stop());
-    });
-    return const BrowserState();
-  }
-
   /// Shows the browser for [computer]; with [url], the tab that has it open,
   /// else a new one.
   Future<void> open(String computer, {Uri? url}) async {
@@ -220,7 +216,7 @@ class BrowserController extends Notifier<BrowserState> {
 
   /// The screen is gone, or the app is in the background.
   void rest() {
-    if (!ref.mounted) return;
+    if (isClosed) return;
     _resting = true;
     _idle?.cancel();
     _idle = Timer(idleAfter, () {
@@ -247,30 +243,29 @@ class BrowserController extends Notifier<BrowserState> {
       return;
     }
     if (gen != _gen) return;
-    state = state.copyWith(phase: BrowserPhase.starting);
+    emit(state.copyWith(phase: BrowserPhase.starting));
     await old?.stop();
     final proxy = LocalProxy(
-      ref.read(tunnelOpenerProvider(computer)),
-      files: FileSite(computer, ref.read(fileAddressesProvider), ref.read(downloadSourceProvider(computer))()),
+      deps.read<ComputerTunnels>(computer).it,
+      files: FileSite(computer, deps.read<FileAddresses>(), deps.read<DownloadSources>(computer).it()),
     );
     var phase = BrowserPhase.failed;
     try {
       await proxy.start();
-      final taken = await ref
-          .read(browserPlatformProvider)
+      final taken = await deps.read<BrowserPlatform>()
           .setProxy(port: proxy.port, user: LocalProxy.user, password: proxy.password);
       phase = taken ? BrowserPhase.ready : BrowserPhase.unsupported;
     } catch (e) {
       debugPrint('browser: could not start ($e)');
     }
-    if (gen != _gen || !ref.mounted) return unawaited(proxy.stop());
+    if (gen != _gen || isClosed) return unawaited(proxy.stop());
     if (phase == BrowserPhase.ready) {
       _proxy = proxy;
     } else {
       _proxy = null;
       unawaited(proxy.stop());
     }
-    state = state.copyWith(phase: phase);
+    emit(state.copyWith(phase: phase));
     _show();
   }
 
@@ -288,7 +283,7 @@ class BrowserController extends Notifier<BrowserState> {
     for (final t in state.tabs) {
       // The page itself, or where the site went from that same link.
       if (_same(t.url, url) || (_same(t.link, url) && Uri.tryParse(t.url)?.host == url.host)) {
-        state = state.copyWith(active: t.id);
+        emit(state.copyWith(active: t.id));
         _save();
         return;
       }
@@ -317,19 +312,19 @@ class BrowserController extends Notifier<BrowserState> {
     final tab = BrowserTab(id: ++_ids, url: '${url ?? ''}', link: '${url ?? ''}');
     // Next to the tab it came from.
     final at = state.tabs.indexWhere((t) => t.id == state.active) + 1;
-    state = state.copyWith(tabs: [...state.tabs]..insert(at, tab), active: tab.id);
+    emit(state.copyWith(tabs: [...state.tabs]..insert(at, tab), active: tab.id));
     _save();
     return true;
   }
 
   void select(int id) {
     if (!state.tabs.any((t) => t.id == id)) return;
-    state = state.copyWith(active: id);
+    emit(state.copyWith(active: id));
     _save();
     _show();
   }
 
-  void close(int id) {
+  void closeTab(int id) {
     final i = state.tabs.indexWhere((t) => t.id == id);
     if (i < 0) return;
     _pages.remove(id)?.dispose();
@@ -337,10 +332,10 @@ class BrowserController extends Notifier<BrowserState> {
     var tabs = [...state.tabs]..removeAt(i);
     // There is always a tab to type in.
     if (tabs.isEmpty) tabs = [BrowserTab(id: ++_ids)];
-    state = state.copyWith(
+    emit(state.copyWith(
       tabs: tabs,
       active: state.active == id ? tabs[i.clamp(0, tabs.length - 1)].id : state.active,
-    );
+    ));
     _save();
     _show();
   }
@@ -349,7 +344,7 @@ class BrowserController extends Notifier<BrowserState> {
   void closeAll() {
     _dropPages();
     final tab = BrowserTab(id: ++_ids);
-    state = state.copyWith(tabs: [tab], active: tab.id);
+    emit(state.copyWith(tabs: [tab], active: tab.id));
     _save();
   }
 
@@ -390,9 +385,9 @@ class BrowserController extends Notifier<BrowserState> {
   /// Cookies, storage and cache of every site; the tabs load again.
   Future<void> clearData() async {
     _dropPages();
-    final all = await ref.read(browserPlatformProvider).clearData();
-    if (!ref.mounted) return;
-    state = state.copyWith(trusted: const {});
+    final all = await deps.read<BrowserPlatform>().clearData();
+    if (isClosed) return;
+    emit(state.copyWith(trusted: const {}));
     _show();
     // An older Android WebView keeps the sign-ins of its own password dialog
     // in memory, out of reach, until the app ends.
@@ -412,7 +407,7 @@ class BrowserController extends Notifier<BrowserState> {
     if (tab.blank || have != null) return;
     final url = Uri.tryParse(tab.url);
     if (url == null || !isWebPage(url)) return;
-    final made = ref.read(browserPageFactoryProvider)(_Host(this, tab.id));
+    final made = deps.read<BrowserPageFactory>().it(_Host(this, tab.id));
     _pages[tab.id] = made;
     _change(tab.id, (t) => t.copyWith(progress: 0, back: false, forward: false, problem: () => null));
     made.load(url);
@@ -434,7 +429,7 @@ class BrowserController extends Notifier<BrowserState> {
 
   /// The page of tab [id] is lost.
   void _lost(int id) {
-    if (!ref.mounted) return;
+    if (isClosed) return;
     _pages.remove(id)?.dispose();
     _change(id, (t) => t.copyWith(progress: 100, back: false, forward: false));
     if (id != state.active || _resting) return;
@@ -455,23 +450,23 @@ class BrowserController extends Notifier<BrowserState> {
   }
 
   void _change(int id, BrowserTab Function(BrowserTab) how) {
-    if (!ref.mounted) return;
-    state = state.copyWith(tabs: [for (final t in state.tabs) t.id == id ? how(t) : t]);
+    if (isClosed) return;
+    emit(state.copyWith(tabs: [for (final t in state.tabs) t.id == id ? how(t) : t]));
   }
 
   /// For the pages: they may still talk after the app let go of us.
-  BrowserState? get _now => ref.mounted ? state : null;
+  BrowserState? get _now => !isClosed ? state : null;
 
-  void _otherApp(Uri url) => ref.read(browserOtherAppProvider)(url).ignore();
+  void _otherApp(Uri url) => deps.read<BrowserOtherApp>().it(url).ignore();
 
   void _trust(String host) {
-    if (ref.mounted) state = state.copyWith(trusted: {...state.trusted, host});
+    if (!isClosed) emit(state.copyWith(trusted: {...state.trusted, host}));
   }
 
   // ---- kept across restarts ----
 
   void _restore(String computer) {
-    final saved = ref.read(prefsStoreProvider).get(browserTabsPref)[computer];
+    final saved = deps.read<PrefsStore>().get(browserTabsPref)[computer];
     final tabs = <BrowserTab>[];
     var active = 0;
     if (saved is Map) {
@@ -485,19 +480,19 @@ class BrowserController extends Notifier<BrowserState> {
       if (a is int) active = a;
     }
     if (tabs.isEmpty) tabs.add(BrowserTab(id: ++_ids));
-    state = BrowserState(
+    emit(BrowserState(
       computer: computer,
       phase: BrowserPhase.starting,
       tabs: tabs,
       active: tabs[active.clamp(0, tabs.length - 1)].id,
-    );
+    ));
   }
 
   void _save() {
-    if (!ref.mounted) return;
-    final store = ref.read(prefsStoreProvider);
+    if (isClosed) return;
+    final store = deps.read<PrefsStore>();
     // Tabs of a computer that was forgotten go with it.
-    final saved = ref.read(computerStoreSeamProvider)?.all;
+    final saved = deps.read<ComputerStoreSeam>().it?.all;
     final known = saved == null ? null : {for (final c in saved) c.id};
     unawaited(store.set(browserTabsPref, {
       for (final e in store.get(browserTabsPref).entries)
@@ -516,7 +511,7 @@ class BrowserController extends Notifier<BrowserState> {
 class _Host implements PageHost {
   _Host(this.c, this.id);
 
-  final BrowserController c;
+  final BrowserCubit c;
   final int id;
 
   String get _site {
@@ -622,4 +617,14 @@ class _Host implements PageHost {
 
   @override
   Future<String?> onPrompt(String message, String initial) async => _ask?.prompt(_site, message, initial);
+}
+
+void registerBrowserDataBrowserController(Deps deps) {
+  deps.keyed<ComputerTunnels, String>((deps, computer) {
+    final tunnels = LinkTunnels(deps.read<PdLink>(computer));
+    deps.onClose(tunnels.close);
+    return ComputerTunnels(tunnels.open);
+  });
+  deps.lazy<BrowserOtherApp>((deps) => BrowserOtherApp((u) => launchUrl(u, mode: LaunchMode.externalApplication)));
+  deps.lazy<BrowserCubit>(BrowserCubit.new);
 }

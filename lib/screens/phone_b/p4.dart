@@ -9,14 +9,14 @@
 // mockup shows (session_view.dart).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../data/sync/chat_sync.dart' show ChatRef;
-import '../../features/session/data/providers.dart' show sessionLiveProvider;
+import '../../features/session/data/cubits.dart';
 import 'live_session.dart';
 import 'session_view.dart';
 
-class P4Screen extends ConsumerWidget {
+class P4Screen extends StatelessWidget {
   const P4Screen({
     super.key,
     this.sessionId = 'wave-2-build',
@@ -38,7 +38,7 @@ class P4Screen extends ConsumerWidget {
   final String? computerName;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = chat;
     if (c != null) {
       return LiveSessionScreen(
@@ -50,7 +50,7 @@ class P4Screen extends ConsumerWidget {
       );
     }
     final cid = computerId;
-    if (cid != null && ref.watch(sessionLiveProvider(cid))) {
+    if (cid != null && context.watch<SessionLiveCubit>(cid).state) {
       return LiveSessionScreen(key: ValueKey('$cid/$sessionId'), computer: cid, id: sessionId, title: title);
     }
     return SessionView(key: ValueKey('mock/$sessionId'), sessionId: sessionId);

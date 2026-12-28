@@ -4,8 +4,9 @@
 //
 // Owner: W2-B (phone home + new session).
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/models.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:playdown_mobile/features/sessions/ui/phone/home_filter.dart';
@@ -249,36 +250,36 @@ void main() {
     test('the filter is saved in the prefs and read back', () async {
       final prefs = MemoryPrefsStore();
       final port = FakePort();
-      final c = ProviderContainer(overrides: [
-        prefsStoreProvider.overrideWithValue(prefs),
-        phoneSessionsPortProvider.overrideWithValue(port),
+      final c = appDeps([
+        put<PrefsStore>(prefs),
+        put<PhoneSessionsPort>(port),
       ]);
-      addTearDown(c.dispose);
-      expect(c.read(homeFilterProvider), HomeFilter.live);
+      addTearDown(c.close);
+      expect(c.read<HomeFilterCubit>().state, HomeFilter.live);
       final f = HomeFilter.live.toggleComputer(studioId);
-      c.read(homeFilterProvider.notifier).set(f);
+      c.read<HomeFilterCubit>().set(f);
       await prefs.flush();
       expect(prefs.get(homeFilterKey), f);
 
-      final c2 = ProviderContainer(overrides: [
-        prefsStoreProvider.overrideWithValue(prefs),
-        phoneSessionsPortProvider.overrideWithValue(port),
+      final c2 = appDeps([
+        put<PrefsStore>(prefs),
+        put<PhoneSessionsPort>(port),
       ]);
-      addTearDown(c2.dispose);
-      expect(c2.read(homeFilterProvider), f);
+      addTearDown(c2.close);
+      expect(c2.read<HomeFilterCubit>().state, f);
     });
 
     test('mock data starts with the mockup filter (MacBook Kerja + web-app)', () {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      final f = c.read(homeFilterProvider);
+      final c = appDeps();
+      addTearDown(c.close);
+      final f = c.read<HomeFilterCubit>().state;
       expect(f, HomeFilter.mock);
-      final sec = homeSections(c.read(phoneHomeSessionsProvider), filter: f);
+      final sec = homeSections(c.read<PhoneHomeSessionsCubit>().state, filter: f);
       expect(sec.needsYou.map((x) => x.title), ['Project module revamp']);
       expect(sec.working.map((x) => x.title), ['Wave 2 build', 'pnpm dev']);
       expect(sec.idle.map((x) => x.title), ['api tests']);
-      expect(c.read(phoneHomeSessionsProvider).where(f.counts).length, 3); // "Show 3 sessions"
-      expect(c.read(phoneNeedsYouCountProvider), 2); // nav badge
+      expect(c.read<PhoneHomeSessionsCubit>().state.where(f.counts).length, 3); // "Show 3 sessions"
+      expect(c.read<PhoneNeedsYouCountCubit>().state, 2); // nav badge
     });
   });
 

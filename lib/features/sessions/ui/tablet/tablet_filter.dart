@@ -6,8 +6,7 @@
 // The first state shows everything (nothing picked, Needs you + Working
 // ticked, Idle counted and collapsed), as T1 is drawn.
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../../../app/di/di.dart';
 import '../../../prefs/prefs_store.dart';
 import '../../data/sessions.dart';
 import '../phone/home_filter.dart';
@@ -15,16 +14,15 @@ import '../phone/home_models.dart' show FolderRef;
 
 final tabletFilterKey = PrefKey<HomeFilter?>.custom('sessions.tablet.filter', null, HomeFilter.fromJson);
 
-final tabletFilterProvider = NotifierProvider<TabletFilterNotifier, HomeFilter>(TabletFilterNotifier.new);
+class TabletFilterCubit extends AppCubit<HomeFilter> {
+  TabletFilterCubit(this.deps) : super(deps.read<PrefsStore>().get(tabletFilterKey) ?? HomeFilter.live);
 
-class TabletFilterNotifier extends Notifier<HomeFilter> {
-  @override
-  HomeFilter build() => ref.watch(prefsStoreProvider).get(tabletFilterKey) ?? HomeFilter.live;
+  final Deps deps;
 
   void set(HomeFilter f) {
     if (f == state) return;
-    state = f;
-    ref.read(prefsStoreProvider).set<HomeFilter?>(tabletFilterKey, f);
+    emit(f);
+    deps.read<PrefsStore>().set<HomeFilter?>(tabletFilterKey, f);
   }
 }
 
@@ -38,3 +36,7 @@ bool tabletFilterMatches(HomeFilter f, LiveSession s) {
 
 /// Needs you / Working are listed only while ticked (P1 rule).
 bool tabletSectionShown(HomeFilter f, SessionStatus status) => f.statuses.contains(status);
+
+void registerSessionsTabletFilter(Deps deps) {
+  deps.lazy<TabletFilterCubit>(TabletFilterCubit.new);
+}

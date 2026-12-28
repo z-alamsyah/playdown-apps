@@ -17,10 +17,9 @@
 
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../../app/di/di.dart';
 import '../../../data/link/link.dart' show PdLink;
-import '../../../data/providers.dart' show linkProvider;
+import '../../../data/link/link.dart';
 import '../../sessions/data/format.dart' show cleanSessionName;
 import 'session_shell.dart';
 
@@ -65,6 +64,6 @@ class LinkShellActions implements ShellActions {
   bool close(SessionKey key) => send(key.computer, {'op': 'close', 'id': key.id});
 }
 
-final shellActionsProvider = Provider<ShellActions>(
-  (ref) => LinkShellActions((c, op) => ref.read(linkProvider(c)).send(op)),
-);
+void registerSessionDataSessionActions(Deps deps) {
+  deps.lazy<ShellActions>((deps) => LinkShellActions((c, op) => deps.read<PdLink>(c).send(op)));
+}

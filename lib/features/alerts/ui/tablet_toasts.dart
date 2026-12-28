@@ -10,13 +10,14 @@
 // Owner: W6-A (alerts + banners).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../data/models.dart' show InAppNotification;
 import '../../../screens/tablet_b/widgets/toast.dart' show WsToast;
 import '../../../ui/chrome/notifications.dart' show PdToastStack;
+import '../data/alert_center.dart';
 import '../data/alert_models.dart';
-import '../data/alerts_providers.dart';
+import '../data/alerts_cubits.dart';
 import 'countdown.dart';
 
 /// T3e geometry.
@@ -106,18 +107,18 @@ class PositionedTabletToasts extends StatelessWidget {
       Positioned(right: TabletToastLayout.right, top: TabletToastLayout.top, child: child);
 }
 
-/// The live tablet toasts (T3e) from [inAppAlertsProvider]. [onOpen] gets
+/// The live tablet toasts (T3e) from [InAppAlertsCubit]. [onOpen] gets
 /// the location of a tapped toast (its folder, session tab active).
-class LiveTabletToasts extends ConsumerWidget {
+class LiveTabletToasts extends StatelessWidget {
   const LiveTabletToasts({super.key, required this.onOpen});
 
   final void Function(String location) onOpen;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final alerts = ref.watch(inAppAlertsProvider);
+  Widget build(BuildContext context) {
+    final alerts = context.watch<InAppAlertsCubit>().state;
     if (alerts.isEmpty) return const SizedBox.shrink();
-    final center = ref.read(alertCenterProvider);
+    final center = context.read<AlertCenter>();
     return Stack(
       children: [
         PositionedTabletToasts(

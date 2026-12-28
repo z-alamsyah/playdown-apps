@@ -1,10 +1,11 @@
 // Interactions inside the phone_c screens that the golden / navigation
 // tests do not cover: P6 FAB, P7 tabs + ⋮ Access (P6 / P7 parts: W1-D), P7c folder / breadcrumb /
 // long press, P9 Keep connected + licences. Owner: phone_c screen builder.
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
 import 'package:playdown_mobile/screens/phone_c/p6.dart';
@@ -38,7 +39,7 @@ Future<void> _pump(WidgetTester tester, GoRouter router) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    ProviderScope(
+    AppScope(
       child: MaterialApp.router(theme: buildPdTheme(), routerConfig: router),
     ),
   );

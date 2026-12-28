@@ -11,15 +11,16 @@
 // Owner: W6-A (alerts + banners).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/shell/adaptive.dart' show isTabletLayout;
-import '../data/alerts_providers.dart';
+import '../data/alert_center.dart';
+import '../data/alerts_cubits.dart';
 import 'phone_banners.dart';
 import 'tablet_toasts.dart';
 
-class AlertsOverlay extends ConsumerStatefulWidget {
+class AlertsOverlay extends StatefulWidget {
   const AlertsOverlay({super.key, required this.child, this.router, this.onOpen, this.tablet});
 
   final Widget child;
@@ -35,10 +36,10 @@ class AlertsOverlay extends ConsumerStatefulWidget {
   final bool? tablet;
 
   @override
-  ConsumerState<AlertsOverlay> createState() => _AlertsOverlayState();
+  State<AlertsOverlay> createState() => _AlertsOverlayState();
 }
 
-class _AlertsOverlayState extends ConsumerState<AlertsOverlay> {
+class _AlertsOverlayState extends State<AlertsOverlay> {
   GoRouter? _listening;
 
   @override
@@ -71,7 +72,7 @@ class _AlertsOverlayState extends ConsumerState<AlertsOverlay> {
     } catch (_) {
       return; // no configuration yet
     }
-    ref.read(alertCenterProvider).setLocation(location);
+    context.read<AlertCenter>().setLocation(location);
   }
 
   @override
@@ -90,7 +91,7 @@ class _AlertsOverlayState extends ConsumerState<AlertsOverlay> {
   @override
   Widget build(BuildContext context) {
     final tablet = widget.tablet ?? isTabletLayout(context);
-    final hasAlerts = ref.watch(inAppAlertsProvider.select((l) => l.isNotEmpty));
+    final hasAlerts = context.select((InAppAlertsCubit c) => c.state.isNotEmpty);
     return Stack(
       fit: StackFit.passthrough,
       children: [

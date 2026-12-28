@@ -6,16 +6,16 @@
 // Owner: W1-D (pairing + computers UI).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
 import '../data/computer_color.dart';
 import 'computer_view.dart';
+import 'cubits.dart';
 import 'identity_fields.dart';
-import 'providers.dart';
 
 /// The computers list (the router maps it to `/t/computers` on tablets).
 const computersLocation = '/computers';
@@ -102,22 +102,21 @@ class ComputerTextField extends StatelessWidget {
 
 /// Edit computer: its name and colour on this device (the computer keeps its
 /// own name). A blank name goes back to the computer's.
-Future<void> showEditComputer(BuildContext context, WidgetRef ref, ComputerView c) async {
+Future<void> showEditComputer(BuildContext context, ComputerView c) async {
+  final actions = context.read<ComputerActions>();
   final r = await showPdDialog<({String name, ComputerColor color})>(context, (ctx) => _EditDialog(computer: c));
   if (r == null) return;
-  await saveComputerIdentity(ref, c.id, computerName: c.computerName, name: r.name, color: r.color);
+  await saveComputerIdentity(actions, c.id, computerName: c.computerName, name: r.name, color: r.color);
 }
 
 /// Saves what the name and colour fields say.
 Future<void> saveComputerIdentity(
-  WidgetRef ref,
+  ComputerActions actions,
   String id, {
   required String computerName,
   required String name,
   required ComputerColor color,
-}) => ref
-    .read(computerActionsProvider)
-    .edit(id, alias: name.trim() == computerName ? '' : name.trim(), color: color);
+}) => actions.edit(id, alias: name.trim() == computerName ? '' : name.trim(), color: color);
 
 class _EditDialog extends StatefulWidget {
   const _EditDialog({required this.computer});
@@ -181,7 +180,8 @@ Future<void> showAccessInfo(BuildContext context, ComputerView c) => showPdConfi
 
 /// Confirms, then forgets [c] (self-unpair first when the computer supports
 /// it). True when it was forgotten.
-Future<bool> confirmForgetComputer(BuildContext context, WidgetRef ref, ComputerView c) async {
+Future<bool> confirmForgetComputer(BuildContext context, ComputerView c) async {
+  final actions = context.read<ComputerActions>();
   final ok = await showPdConfirm<bool>(
     context,
     title: ComputerTexts.forgetTitle,
@@ -192,7 +192,7 @@ Future<bool> confirmForgetComputer(BuildContext context, WidgetRef ref, Computer
     ],
   );
   if (ok != true) return false;
-  await ref.read(computerActionsProvider).forget(c.id);
+  await actions.forget(c.id);
   return true;
 }
 
@@ -211,7 +211,7 @@ Future<void> showRemovedDialog(BuildContext context, String name) => showPdDialo
 /// Shows the Removed dialog once per computer when the computer (any, or
 /// only [computerId]) removes this device. Place it under a router and a
 /// Navigator (a screen body, or the app's builder).
-class RemovedComputerListener extends ConsumerStatefulWidget {
+class RemovedComputerListener extends StatefulWidget {
   const RemovedComputerListener({super.key, required this.child, this.computerId, this.dialogContext});
 
   final Widget child;
@@ -225,16 +225,17 @@ class RemovedComputerListener extends ConsumerStatefulWidget {
   final BuildContext? Function()? dialogContext;
 
   @override
-  ConsumerState<RemovedComputerListener> createState() => _RemovedComputerListenerState();
+  State<RemovedComputerListener> createState() => _RemovedComputerListenerState();
 }
 
-class _RemovedComputerListenerState extends ConsumerState<RemovedComputerListener> {
+class _RemovedComputerListenerState extends State<RemovedComputerListener> with Listens {
   bool _showing = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _check(ref.read(removedComputersProvider)));
+    listen((RemovedComputersCubit c) => c.state, (_, next) => _check(next));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check(context.read<RemovedComputersCubit>().state));
   }
 
   void _check(Set<String> removed) {
@@ -243,14 +244,14 @@ class _RemovedComputerListenerState extends ConsumerState<RemovedComputerListene
     if (ctx == null || !ctx.mounted) {
       // The navigator is not built yet (first frame): look again after it.
       if (removed.isNotEmpty) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _check(ref.read(removedComputersProvider)));
+        WidgetsBinding.instance.addPostFrameCallback((_) => _check(context.read<RemovedComputersCubit>().state));
       }
       return;
     }
     for (final id in removed) {
       if (widget.computerId != null && id != widget.computerId) continue;
-      if (!ref.read(removedShownProvider.notifier).claim(id)) continue;
-      final name = ref.read(computerViewProvider(id))?.name ?? 'the computer';
+      if (!context.read<RemovedShownCubit>().claim(id)) continue;
+      final name = context.read<ComputerViewCubit>(id).state?.name ?? 'the computer';
       _showing = true;
       showRemovedDialog(ctx, name).then((_) {
         _showing = false;
@@ -261,28 +262,25 @@ class _RemovedComputerListenerState extends ConsumerState<RemovedComputerListene
   }
 
   @override
-  Widget build(BuildContext context) {
-    ref.listen(removedComputersProvider, (_, next) => _check(next));
-    return widget.child;
-  }
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// "Open another folder…": a typed path → `workspace_open`, waiting for the
 /// new window. Returns the new window's `ws` (null when cancelled).
-Future<String?> showOpenFolderDialog(BuildContext context, WidgetRef ref, String computerId) =>
+Future<String?> showOpenFolderDialog(BuildContext context, String computerId) =>
     showPdDialog<String>(context, (ctx) => _OpenFolderDialog(computerId: computerId, width: computerDialogWidth(ctx)));
 
-class _OpenFolderDialog extends ConsumerStatefulWidget {
+class _OpenFolderDialog extends StatefulWidget {
   const _OpenFolderDialog({required this.computerId, required this.width});
 
   final String computerId;
   final double width;
 
   @override
-  ConsumerState<_OpenFolderDialog> createState() => _OpenFolderDialogState();
+  State<_OpenFolderDialog> createState() => _OpenFolderDialogState();
 }
 
-class _OpenFolderDialogState extends ConsumerState<_OpenFolderDialog> {
+class _OpenFolderDialogState extends State<_OpenFolderDialog> {
   final _ctl = TextEditingController();
   bool _opening = false;
   String _error = '';
@@ -301,7 +299,7 @@ class _OpenFolderDialogState extends ConsumerState<_OpenFolderDialog> {
       _error = '';
     });
     try {
-      final ws = await ref.read(computerActionsProvider).openFolder(widget.computerId, root);
+      final ws = await context.read<ComputerActions>().openFolder(widget.computerId, root);
       if (mounted) Navigator.of(context).pop(ws);
     } on OpenFolderError catch (e) {
       if (mounted) setState(() => _error = e.text);
@@ -312,7 +310,7 @@ class _OpenFolderDialogState extends ConsumerState<_OpenFolderDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final online = ref.watch(computerViewProvider(widget.computerId))?.online ?? false;
+    final online = context.watch<ComputerViewCubit>(widget.computerId).state?.online ?? false;
     return PdDialog(
       title: ComputerTexts.openFolderTitle,
       width: widget.width,
@@ -373,9 +371,9 @@ class _OpenFolderDialogState extends ConsumerState<_OpenFolderDialog> {
 }
 
 /// Opens a recent (closed) folder on the computer; errors in a dialog.
-Future<void> openRecentFolder(BuildContext context, WidgetRef ref, String computerId, String root) async {
+Future<void> openRecentFolder(BuildContext context, String computerId, String root) async {
   try {
-    await ref.read(computerActionsProvider).openFolder(computerId, root);
+    await context.read<ComputerActions>().openFolder(computerId, root);
   } on OpenFolderError catch (e) {
     if (!context.mounted) return;
     await showPdConfirm<bool>(

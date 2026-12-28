@@ -11,9 +11,9 @@
 //    gets no Allow / Deny at all (desktop Perm.svelte), not inert buttons.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/features/computers/ui/computer_view.dart';
 import 'package:playdown_mobile/features/computers/ui/dialogs.dart' show onPairingRoute;
 import 'package:playdown_mobile/features/pairing/data/pairing.dart';
@@ -76,7 +76,7 @@ void main() {
     final link = ValueNotifier(parsePairLink('playdown://pair?c=AAAA-AAAA&a=10.0.2.2%3A7501&n=One')!);
     addTearDown(link.dispose);
     await t.pumpWidget(
-      ProviderScope(
+      AppScope(
         child: MaterialApp(
           home: ValueListenableBuilder<PairLink>(
             valueListenable: link,

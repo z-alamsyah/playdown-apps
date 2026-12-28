@@ -17,9 +17,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart';
 import 'package:playdown_mobile/screens/registry.dart';
@@ -29,11 +29,11 @@ import 'rounding.dart';
 
 const _boundaryKey = ValueKey('pd-golden-boundary');
 
-/// Wraps [home] in the app theme + a ProviderScope, with [mediaQuery] forced
+/// Wraps [home] in the app theme + an AppScope, with [mediaQuery] forced
 /// (MaterialApp would otherwise use the test view's metrics).
-Widget pdTestApp(Widget home, {MediaQueryData? mediaQuery, List<Override> overrides = const []}) {
-  return ProviderScope(
-    overrides: overrides,
+Widget pdTestApp(Widget home, {MediaQueryData? mediaQuery, List<Setup> overrides = const []}) {
+  return AppScope(
+    setups: overrides,
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildPdTheme(),
@@ -66,7 +66,7 @@ Future<void> goldenScreen(
   String? time,
   double? statusScrim,
   Size? size,
-  List<Override> overrides = const [],
+  List<Setup> overrides = const [],
   Future<void> Function(WidgetTester tester)? before,
   bool realShadows = true,
 }) async {

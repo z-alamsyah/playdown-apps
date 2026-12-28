@@ -12,12 +12,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/shell/adaptive.dart';
 import '../../app/theme/tokens.dart';
-import '../../data/providers.dart';
+import '../../data/cubits.dart';
 import '../../data/sync/debug.dart';
 import '../../ui/chrome/chrome.dart';
 import '../phone_b/p4.dart';
@@ -52,8 +52,7 @@ LinkTarget? parseDevTarget(String addr, String token) {
 /// Opens a chat screen once the phone's copy of the chat is read, so the
 /// screen's first frame already shows it (no "Loading…" for a kept chat).
 Future<void> openLiveChat(
-  BuildContext context,
-  WidgetRef ref, {
+  BuildContext context, {
   required ChatRef chat,
   required String title,
   String? computerName,
@@ -61,7 +60,7 @@ Future<void> openLiveChat(
 }) async {
   syncMark('tap');
   syncLog(() => 'tap ${chat.rowId}');
-  final hub = ref.read(chatSyncHubProvider);
+  final hub = context.read<ChatSyncHub>();
   final sync = hub.acquire(chat);
   try {
     if (!sync.view.loaded) {
@@ -84,14 +83,14 @@ Future<void> openLiveChat(
   }
 }
 
-class DevConnectScreen extends ConsumerStatefulWidget {
+class DevConnectScreen extends StatefulWidget {
   const DevConnectScreen({super.key});
 
   @override
-  ConsumerState<DevConnectScreen> createState() => _DevConnectScreenState();
+  State<DevConnectScreen> createState() => _DevConnectScreenState();
 }
 
-class _DevConnectScreenState extends ConsumerState<DevConnectScreen> {
+class _DevConnectScreenState extends State<DevConnectScreen> {
   final _addr = TextEditingController(text: _defaultWs);
   final _token = TextEditingController();
   String? _computer;
@@ -116,7 +115,7 @@ class _DevConnectScreenState extends ConsumerState<DevConnectScreen> {
       setState(() => _error = 'Give ws://host:port/ws?token=… or host:port and a token.');
       return;
     }
-    final hub = ref.read(linkHubProvider);
+    final hub = context.read<LinkHub>();
     final old = _computer;
     if (old != null && old != t.addr) hub.disconnect(old);
     hub.connect(t.addr, t);
@@ -128,7 +127,7 @@ class _DevConnectScreenState extends ConsumerState<DevConnectScreen> {
 
   void _disconnect() {
     final c = _computer;
-    if (c != null) ref.read(linkHubProvider).disconnect(c);
+    if (c != null) context.read<LinkHub>().disconnect(c);
     setState(() => _computer = null);
   }
 
@@ -136,7 +135,7 @@ class _DevConnectScreenState extends ConsumerState<DevConnectScreen> {
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context);
     final computer = _computer;
-    final status = computer == null ? null : ref.watch(linkStatusProvider(computer));
+    final status = computer == null ? null : context.watch<LinkStatusCubit>(computer).state;
     final chats = [
       for (final s in status?.sessions ?? const <Json>[])
         if (s['kind'] == 'claude-ui' && s['id'] is String) s,
@@ -189,7 +188,6 @@ class _DevConnectScreenState extends ConsumerState<DevConnectScreen> {
                       sub: [s['status'], s['ws']].where((x) => x is String && x.isNotEmpty).join(' · '),
                       onTap: () => openLiveChat(
                         context,
-                        ref,
                         chat: ChatRef(computer!, s['id'] as String),
                         title: '${s['title'] ?? s['label'] ?? 'Claude'}',
                         computerName: computer,

@@ -2,6 +2,7 @@
 // Real files in a temp folder stand in for the Tauri data folder and the
 // Flutter store; FakePdPlatform stands in for the Keystore (same alias on the
 // phone, so whatever the Tauri app sealed, `pd/platform` unseals).
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -11,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
 import 'package:playdown_mobile/features/computers/data/computer_color.dart';
 import 'package:playdown_mobile/features/computers/data/store.dart';
-import 'package:playdown_mobile/features/migration/providers.dart';
+import 'package:playdown_mobile/features/migration/cubits.dart';
 import 'package:playdown_mobile/features/migration/tauri_files.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:playdown_mobile/features/settings/data/muted_projects.dart';

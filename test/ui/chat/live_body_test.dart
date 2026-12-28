@@ -8,11 +8,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
-import 'package:playdown_mobile/data/providers.dart';
+import 'package:playdown_mobile/data/cubits.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
 import 'package:playdown_mobile/features/composer/model_sheet.dart';
 import 'package:playdown_mobile/ui/chat/chat.dart';
@@ -55,7 +55,7 @@ Future<_Rig> _pump(
   FakeLink? link,
   int turns = 4,
   List<Json> extraTurns = const [],
-  List<Override> overrides = const [],
+  List<Setup> overrides = const [],
 }) async {
   final l = link ?? FakeLink();
   final clock = FakeClock();
@@ -64,8 +64,8 @@ Future<_Rig> _pump(
   final hub = ChatSyncHub(store: _noStore(), linkOf: (_) => l, clock: clock);
   addTearDown(hub.dispose);
   await t.pumpWidget(
-    ProviderScope(
-      overrides: [chatSyncHubProvider.overrideWithValue(hub), ...overrides],
+    AppScope(
+      setups: [put<ChatSyncHub>(hub), ...overrides],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildPdTheme(),
@@ -389,16 +389,16 @@ void main() {
       expect(find.byType(LiveModelSheet), findsOneWidget);
     });
 
-    testWidgets('a composer from liveComposerBuilderProvider gets the chat and sends through it', (t) async {
+    testWidgets('a composer from ComposerSlot gets the chat and sends through it', (t) async {
       _size(t);
       LiveComposerInput? got;
       final r = await _pump(
         t,
         overrides: [
-          liveComposerBuilderProvider.overrideWithValue((context, input) {
+          put(ComposerSlot((context, input) {
             got = input;
             return Text('custom composer · ${input.modelLabel}');
-          }),
+          })),
         ],
       );
       expect(find.text('custom composer · Model'), findsOneWidget);
@@ -412,7 +412,7 @@ void main() {
       expect(r.link.last('ui_interrupt'), isNotNull);
     });
 
-    testWidgets('slash commands from the computer reach chatCommandsProvider', (t) async {
+    testWidgets('slash commands from the computer reach ChatCommandsCubit', (t) async {
       _size(t);
       final r = await _pump(t);
       final ui = r.desk.ui(fromIx: r.desk.offset);
@@ -424,12 +424,12 @@ void main() {
         ],
       });
       await _frames(t);
-      final container = ProviderScope.containerOf(t.element(find.byType(LiveChatBody)));
-      expect(container.read(chatCommandsProvider(_chat)), [
+      final container = t.element(find.byType(LiveChatBody)).deps;
+      expect(container.read<ChatCommandsCubit>(_chat).state, [
         const SlashCommand('review', 'Review a PR'),
         const SlashCommand('compact'),
       ]);
-      expect(container.read(chatMetaProvider(_chat))?['mode'], 'default');
+      expect(container.read<ChatMetaCubit>(_chat).state?['mode'], 'default');
     });
   });
 }

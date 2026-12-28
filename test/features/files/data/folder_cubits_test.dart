@@ -1,13 +1,16 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
+import 'package:playdown_mobile/features/files/data/cubits.dart';
+import 'package:playdown_mobile/features/files/data/doc_store.dart';
 import 'package:playdown_mobile/features/files/data/errors.dart';
 import 'package:playdown_mobile/features/files/data/files_repo.dart';
 import 'package:playdown_mobile/features/files/data/folder_view.dart';
 import 'package:playdown_mobile/features/files/data/mock.dart';
 import 'package:playdown_mobile/features/files/data/models.dart';
-import 'package:playdown_mobile/features/files/data/providers.dart';
+import 'package:playdown_mobile/features/files/data/notes.dart';
 
 import 'fakes.dart';
 
@@ -70,45 +73,46 @@ void main() {
 
   group('providers', () {
     test('a fixture: the design folder, fixed now, no computer asked', () async {
-      final container = ProviderContainer(overrides: [filesFixtureProvider.overrideWithValue(FilesFixture.design())]);
-      addTearDown(container.dispose);
+      final container = appDeps([put(MockFiles(FilesFixture.design()))]);
+      addTearDown(container.close);
       final q = FolderQuery('macbook', designRoot, '$designRoot/src/chats');
-      final v = container.read(folderViewProvider(q));
+      final v = container.read<FolderViewCubit>(q).state;
       expect(v.entries.length, Mock.filesInChats.length);
-      final now = container.read(filesNowProvider)();
+      final now = container.read<FilesNow>().it();
       expect(entryMeta(v.entries[2], now), '4.1 KB · 14:01');
-      final d = container.read(docProvider(const DocRef('macbook', '$designRoot/src/chats/list.ts')));
+      final d = container.read<DocCubit>(const DocRef('macbook', '$designRoot/src/chats/list.ts')).state;
       expect(d!.loaded, isTrue);
-      expect(container.read(notesProvider('macbook')).isEmpty, isTrue);
+      expect(container.read<NotesCubit>('macbook').state.isEmpty, isTrue);
     });
 
     test('live over a fake link: folder, doc, edits, notes', () async {
       final link = project();
-      final container = ProviderContainer(overrides: [filesLinkOfProvider.overrideWithValue((_) => link)]);
-      addTearDown(container.dispose);
+      final container = appDeps([put(FilesLinkOf((_) => link))]);
+      addTearDown(container.close);
       const q = FolderQuery('A', '/p/web', '/p/web/src/chats');
       final views = <FolderView>[];
-      container.listen(folderViewProvider(q), (_, v) => views.add(v), fireImmediately: true);
+      container.listen((FolderViewCubit c) => c.state, (_, v) => views.add(v), key: q, now: true);
       await settle(10);
       expect(views.last.entries.length, 4);
       expect(link.watching, ['/p/web']);
 
       const ref = DocRef('A', '/p/web/README.md');
       final docs = <String?>[];
-      container.listen(docProvider(ref), (_, d) => docs.add(d?.content), fireImmediately: true);
+      container.listen((DocCubit c) => c.state, (_, d) => docs.add(d?.content), key: ref, now: true);
       await settle(10);
       expect(docs.last, '# Web\n');
-      container.read(docStoreProvider('A')).edit('/p/web/README.md', 'edited');
+      container.read<DocStore>('A').edit('/p/web/README.md', 'edited');
+      await pumpEventQueue();
       expect(docs.last, 'edited');
-      expect(container.read(anyDirtyProvider('A')), isTrue);
+      expect(container.read<AnyDirtyCubit>('A').state, isTrue);
 
-      await container.read(notesStoreProvider('A')).add('/p/web/README.md', 0, '# Web', 'x');
-      expect(container.read(notesProvider('A')).count(), 1);
+      await container.read<NotesStore>('A').add('/p/web/README.md', 0, '# Web', 'x');
+      expect(container.read<NotesCubit>('A').state.count(), 1);
 
-      final tree = await container.read(fileTreeProvider(const FolderQuery('A', '/p/web')).future);
+      final tree = await container.read<FileTreeCubit>(const FolderQuery('A', '/p/web')).future;
       expect(tree.files.length, 5);
 
-      await container.read(folderViewProvider(q).notifier).refresh();
+      await container.read<FolderViewCubit>(q).refresh();
       expect(link.ops('list_dir').length, greaterThanOrEqualTo(2));
     });
   });

@@ -36,8 +36,8 @@ happens in the real repos and then gets pulled into the checkouts.
     background, `refused`/`revoked` never retried.
   - Chat sync v2: engine, store, paging, send with `cid`, Stop, mode/model menus, and the
     first-question / permission / plan cards (`FL/lib/data/sync/**`, `FL/lib/ui/chat/live_chat.dart`).
-- **Mock only:** every other screen. They read `FL/lib/data/mock/providers.dart` / `Mock.*`.
-- **Packages:** `flutter_riverpod`, `go_router`, `markdown`, `path_provider`, `sqflite`. No QR,
+- **Mock only:** every other screen. They read `FL/lib/data/mock/cubits.dart` / `Mock.*`.
+- **Packages:** `flutter_bloc`, `go_router`, `markdown`, `path_provider`, `sqflite`. No QR,
   crypto, secure storage, terminal, picker, speech, notification or editor package yet.
 - **Platform:**
   - Android manifest has only `INTERNET` + `usesCleartextTraffic="true"`.
@@ -1103,8 +1103,8 @@ works without it. Every new desktop rpc must also be added to:
 - **Units** own only the folders listed. New code goes in `lib/features/<x>/**` with tests in
   `test/features/<x>/**`.
   - A unit that needs a change in a file it does not own writes the request in its report.
-  - Units expose Riverpod providers from their own folder.
-  - Screens they own read those providers. Golden tests override them with mock data.
+  - Units expose cubits and services from their own folder (`registerXxx(Deps)`, `lib/app/di`).
+  - Screens they own read those. Golden tests stub them with mock data.
 - **Contracts** below let units work in parallel against each other's interfaces. Each unit
   tests with fakes of the others.
 - Server and fake changes for a wave are a separate track. They should land before or during the

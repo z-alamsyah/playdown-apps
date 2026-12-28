@@ -2,9 +2,11 @@
 // prefs defaults, the battery channel calls with their fallbacks, the
 // installed version, the text-size scale, and the janitor for forgotten
 // computers.
+
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
 import 'package:playdown_mobile/features/computers/data/store.dart';
 import 'package:playdown_mobile/features/computers/ui/wiring.dart';
@@ -78,13 +80,13 @@ void main() {
       final store = JsonComputerStore.memory(computers: [
         SavedComputer(id: 'a', name: 'A', addrs: const [], access: 'full', added: DateTime(2026)),
       ]);
-      final c = ProviderContainer(overrides: [
-        prefsStoreProvider.overrideWithValue(prefs),
-        computerStoreSeamProvider.overrideWithValue(store),
+      final c = appDeps([
+        put<PrefsStore>(prefs),
+        put(ComputerStoreSeam(store)),
       ]);
-      addTearDown(c.dispose);
-      // main.dart keeps it alive with a listener.
-      c.listen(mutedProjectsJanitorProvider, (_, _) {});
+      addTearDown(c.close);
+      // main.dart starts it.
+      c.read<MutedProjectsJanitor>();
       await prefs.flush();
       await Future<void>.delayed(Duration.zero);
       expect(prefs.get(SettingsPrefs.mutedProjects).keys, ['a']);
@@ -161,28 +163,28 @@ void main() {
 
     test('live about line from the installed package; fallback without one', () async {
       final store = JsonComputerStore.memory();
-      ProviderContainer make(AppVersion? v) => ProviderContainer(overrides: [
-        computerStoreSeamProvider.overrideWithValue(store),
-        appVersionReaderProvider.overrideWithValue(() async => v),
+      Deps make(AppVersion? v) => appDeps([
+        put(ComputerStoreSeam(store)),
+        put(AppVersionReader(() async => v)),
       ]);
       final c = make(const AppVersion('2.0.0', '2000001'));
-      addTearDown(c.dispose);
-      await c.read(appVersionProvider.future);
-      expect(c.read(aboutLineProvider), ('Playdown 2.0.0', 'Build 2000001'));
-      expect(c.read(versionShortProvider), '2.0.0');
+      addTearDown(c.close);
+      await c.read<AppVersionCubit>().future;
+      expect(c.read<AboutLineCubit>().state, ('Playdown 2.0.0', 'Build 2000001'));
+      expect(c.read<VersionShortCubit>().state, '2.0.0');
       final d = make(null);
-      addTearDown(d.dispose);
-      await d.read(appVersionProvider.future);
-      expect(d.read(aboutLineProvider), ('Playdown', null));
+      addTearDown(d.close);
+      await d.read<AppVersionCubit>().future;
+      expect(d.read<AboutLineCubit>().state, ('Playdown', null));
     });
 
     test('mock mode: the design values', () {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      expect(c.read(aboutLineProvider), ('Playdown 1.0.0', 'Build 1000001'));
-      expect(c.read(keepConnectedSummaryProvider), '2 of 3 computers connected now');
-      expect(c.read(mutedSummaryProvider), '2 muted');
-      expect(c.read(notificationsSummaryProvider), 'on');
+      final c = appDeps();
+      addTearDown(c.close);
+      expect(c.read<AboutLineCubit>().state, ('Playdown 1.0.0', 'Build 1000001'));
+      expect(c.read<KeepConnectedSummaryCubit>().state, '2 of 3 computers connected now');
+      expect(c.read<MutedSummaryCubit>().state, '2 muted');
+      expect(c.read<NotificationsSummaryCubit>().state, 'on');
     });
   });
 

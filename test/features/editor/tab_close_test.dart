@@ -2,8 +2,9 @@
 // tablet).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/models.dart';
 import 'package:playdown_mobile/features/editor/editor.dart';
@@ -24,25 +25,23 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 /// P8 on b.ts with a.ts open beside it, pushed over a "home" page.
-Future<ProviderContainer> _open(WidgetTester tester) async {
+Future<Deps> _open(WidgetTester tester) async {
   final pc = FakeEditorLink()
     ..files[_a] = 'const a = 1;'
     ..files[_b] = 'const b = 1;';
-  final c = ProviderContainer(
-    overrides: [
-      editorLinkProvider.overrideWith((ref, _) => pc),
-      prefsStoreProvider.overrideWithValue(MemoryPrefsStore()),
-      editorSendTargetsProvider.overrideWith((ref, _) => const []),
-    ],
-  );
-  addTearDown(c.dispose);
-  c.read(openFilesProvider(_folder).notifier).open(_a);
+  final c = appDeps([
+      makeKeyed<EditorLink, String>((deps, _) => pc),
+      put<PrefsStore>(MemoryPrefsStore()),
+      stubWith<EditorSendTargetsCubit>((deps, _) => const []),
+    ]);
+  addTearDown(c.close);
+  c.read<OpenFilesCubit>(_folder).open(_a);
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(412, 915);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: c,
+    DepsScope(
+      deps: c,
       child: MaterialApp(
         theme: buildPdTheme(),
         home: Builder(
@@ -61,7 +60,7 @@ Future<ProviderContainer> _open(WidgetTester tester) async {
   await tester.tap(find.text('home'));
   await _settle(tester);
   await _settle(tester);
-  expect(c.read(openFilesProvider(_folder)).paths, [_a, _b]);
+  expect(c.read<OpenFilesCubit>(_folder).state.paths, [_a, _b]);
   return c;
 }
 
@@ -77,13 +76,13 @@ void main() {
 
     await tester.tap(_x(0)); // Not the shown one: the shown file stays.
     await _settle(tester);
-    expect(c.read(openFilesProvider(_folder)).paths, [_b]);
+    expect(c.read<OpenFilesCubit>(_folder).state.paths, [_b]);
     expect(_shown(tester), _b);
 
     await tester.tap(_x(0));
     await _settle(tester);
     await _settle(tester);
-    expect(c.read(openFilesProvider(_folder)).paths, isEmpty);
+    expect(c.read<OpenFilesCubit>(_folder).state.paths, isEmpty);
     expect(find.byType(LiveP8Screen), findsNothing);
     expect(find.text('home'), findsOneWidget);
   });
@@ -92,7 +91,7 @@ void main() {
     final c = await _open(tester);
     await tester.tap(_x(1));
     await _settle(tester);
-    expect(c.read(openFilesProvider(_folder)).paths, [_a]);
+    expect(c.read<OpenFilesCubit>(_folder).state.paths, [_a]);
     expect(_shown(tester), _a);
   });
 
@@ -100,7 +99,7 @@ void main() {
     final c = await _open(tester);
     await tester.tap(find.text('a.ts'));
     await _settle(tester);
-    c.read(editorDocsProvider('pc')).replaceContent(_a, 'const a = 2;');
+    c.read<EditorDocs>('pc').replaceContent(_a, 'const a = 2;');
     await tester.tap(find.text('b.ts'));
     await _settle(tester);
     expect(_shown(tester), _b);
@@ -110,14 +109,14 @@ void main() {
     expect(_shown(tester), _a, reason: 'the file asked about is shown');
     await tester.tap(find.text(EditorTexts.dirtyCancel));
     await _settle(tester);
-    expect(c.read(openFilesProvider(_folder)).paths, [_a, _b]);
-    expect(c.read(editorDocsProvider('pc')).isDirty(_a), isTrue);
+    expect(c.read<OpenFilesCubit>(_folder).state.paths, [_a, _b]);
+    expect(c.read<EditorDocs>('pc').isDirty(_a), isTrue);
 
     await tester.tap(_x(0));
     await _settle(tester);
     await tester.tap(find.text(EditorTexts.dirtyDiscard));
     await _settle(tester);
-    expect(c.read(openFilesProvider(_folder)).paths, [_b]);
+    expect(c.read<OpenFilesCubit>(_folder).state.paths, [_b]);
     expect(_shown(tester), _b);
   });
 

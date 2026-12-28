@@ -1,13 +1,14 @@
 // Wave 2 pre-step: session and folder routes carry the computer
 // (/session/:cid/:sid, /t/folder/:cid/:root); old one-id mock locations
 // redirect to the new form.
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/app.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/router.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart' show FilesRoutes;
+import 'package:playdown_mobile/features/files/ui/files_cubits.dart' show FilesRoutes;
 import 'package:playdown_mobile/screens/phone_b/p4.dart';
 import 'package:playdown_mobile/screens/phone_b/p5b.dart';
 import 'package:playdown_mobile/screens/tablet_b/t3.dart';
@@ -73,7 +74,7 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(ProviderScope(child: PlaydownApp(initialLocation: location)));
+      await tester.pumpWidget(AppScope(child: PlaydownApp(initialLocation: location)));
       await tester.pumpAndSettle();
       final ctx = tester.element(find.byType(Navigator).first);
       return GoRouter.of(ctx);

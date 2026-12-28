@@ -4,20 +4,20 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:playdown_mobile/data/offline/offline_store.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/link/link.dart' show LinkError;
+import 'package:playdown_mobile/data/offline/offline_store.dart';
 import 'package:playdown_mobile/data/sync/clock.dart';
 import 'package:playdown_mobile/features/computers/ui/computer_view.dart';
-import 'package:playdown_mobile/features/computers/ui/providers.dart' show computerViewsProvider;
+import 'package:playdown_mobile/features/computers/ui/cubits.dart';
 import 'package:playdown_mobile/features/meters/meters.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
+import 'package:playdown_mobile/features/sessions/data/cubits.dart';
 import 'package:playdown_mobile/features/sessions/data/models.dart';
-import 'package:playdown_mobile/features/sessions/data/providers.dart' show liveSessionProvider;
 import 'package:playdown_mobile/ui/chrome/chrome.dart' show PdMeterBar, PdSegmented;
 
 import 'fakes.dart';
@@ -81,17 +81,17 @@ class TesterClock extends SyncClock {
   DateTime now() => tester.binding.clock.now();
 }
 
-List<Override> live(FakeMeterPort port, {List<Override> extra = const [], WidgetTester? tester}) => [
-  metersLiveProvider.overrideWithValue(true),
-  if (tester != null) meterClockProvider.overrideWithValue(TesterClock(tester)),
-  meterPortProvider.overrideWithValue(port),
-  meterVisibleProvider.overrideWithValue(ValueNotifier(true)),
+List<Setup> live(FakeMeterPort port, {List<Setup> extra = const [], WidgetTester? tester}) => [
+  put(MetersLive(true)),
+  if (tester != null) put<SyncClock>(TesterClock(tester)),
+  put<MeterPort>(port),
+  put(MeterVisible(ValueNotifier(true))),
   ...extra,
 ];
 
-Widget app(Widget home, List<Override> overrides) => ProviderScope(
+Widget app(Widget home, List<Setup> overrides) => AppScope(
   key: UniqueKey(),
-  overrides: overrides,
+  setups: overrides,
   child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildPdTheme(), home: Scaffold(body: home)),
 );
 
@@ -151,7 +151,7 @@ void main() {
       };
       final prefs = MemoryPrefsStore();
       await tester.pumpWidget(
-        app(ComputerMetersTab(computer: view()), live(port, extra: [prefsStoreProvider.overrideWithValue(prefs)])),
+        app(ComputerMetersTab(computer: view()), live(port, extra: [put<PrefsStore>(prefs)])),
       );
       await tester.pump(const Duration(milliseconds: 400));
       await openProcesses(tester);
@@ -267,7 +267,7 @@ void main() {
     testWidgets('goes offline: the last readings stay, no stop; also after a restart', (tester) async {
       await big(tester);
       final store = MemoryOfflineStore();
-      final kept = [offlineStoreProvider.overrideWithValue(store)];
+      final kept = [put<OfflineStore>(store)];
       final port = fakeComputer();
       await tester.pumpWidget(app(ComputerMetersTab(computer: view()), live(port, extra: kept)));
       await tester.pump(const Duration(seconds: 3));
@@ -355,9 +355,8 @@ void main() {
           live(
             port,
             extra: [
-              liveSessionProvider.overrideWith((ref, k) => k.id == 'c1' ? session('c1', chat: true) : null),
-              sessionMetaProvider.overrideWith(
-                (ref, k) => {
+              stubWith<LiveSessionCubit>((deps, k) => (k! as SessionKey).id == 'c1' ? session('c1', chat: true) : null),
+              stubWith<SessionMetaCubit>((deps, k) => {
                   'tok': 136000,
                   'cost': .42,
                   'ctx': 200000,
@@ -370,8 +369,7 @@ void main() {
                       ],
                     },
                   ],
-                },
-              ),
+                }),
             ],
           ),
         ),
@@ -395,8 +393,8 @@ void main() {
           live(
             fakeComputer(),
             extra: [
-              liveSessionProvider.overrideWith((ref, k) => session(k.id, chat: true)),
-              sessionMetaProvider.overrideWith((ref, k) => {'tok': 41200, 'cost': .37}),
+              stubWith<LiveSessionCubit>((deps, k) => session((k! as SessionKey).id, chat: true)),
+              stubWith<SessionMetaCubit>((deps, k) => {'tok': 41200, 'cost': .37}),
             ],
           ),
         ),
@@ -408,7 +406,7 @@ void main() {
       await tester.pumpWidget(
         app(
           const P5bLiveScreen(computerId: 'A', sessionId: 't1'),
-          live(fakeComputer(), extra: [liveSessionProvider.overrideWith((ref, k) => session(k.id, chat: false))]),
+          live(fakeComputer(), extra: [stubWith<LiveSessionCubit>((deps, k) => session((k! as SessionKey).id, chat: false))]),
         ),
       );
       await tester.pump(const Duration(milliseconds: 400));
@@ -422,7 +420,7 @@ void main() {
       await tester.pumpWidget(
         app(
           const P5bLiveScreen(computerId: 'A', sessionId: 'gone'),
-          live(fakeComputer(), extra: [liveSessionProvider.overrideWith((ref, k) => null)]),
+          live(fakeComputer(), extra: [stubWith<LiveSessionCubit>((deps, k) => null)]),
         ),
       );
       await tester.pump(const Duration(milliseconds: 400));
@@ -438,9 +436,7 @@ void main() {
         live(
           fakeComputer(),
           extra: [
-            liveSessionProvider.overrideWith(
-              (ref, k) => LiveSession(key: k, label: 'zsh', rawStatus: 'idle', chat: false, ws: 'w', computerName: 'Mac A'),
-            ),
+            stubWith<LiveSessionCubit>((deps, k) => LiveSession(key: k! as SessionKey, label: 'zsh', rawStatus: 'idle', chat: false, ws: 'w', computerName: 'Mac A')),
           ],
         ),
       ),
@@ -470,21 +466,19 @@ void main() {
         DateTime(2026, 12, 25, 13).millisecondsSinceEpoch,
       ],
     });
-    final c = ProviderContainer(
-      overrides: [
+    final c = appDeps([
         ...live(port),
-        offlineStoreProvider.overrideWithValue(store),
-        meterClockProvider.overrideWithValue(clock),
-        computerViewsProvider.overrideWithValue([view(), view(id: 'B', online: false)]),
-      ],
-    );
-    addTearDown(c.dispose);
-    final sub = c.listen(meteredComputerViewsProvider, (_, _) {});
+        put<OfflineStore>(store),
+        put<SyncClock>(clock),
+        stub<ComputerViewsCubit>([view(), view(id: 'B', online: false)]),
+      ]);
+    addTearDown(c.close);
+    final sub = c.listen((MeteredComputerViewsCubit c) => c.state, (_, _) {});
     await settle();
-    var l = sub.read();
+    var l = c.read<MeteredComputerViewsCubit>().state;
     expect(l[0].cpu, isNull, reason: 'first CPU reading is null: the card waits for both');
     await clock.advance(const Duration(milliseconds: 400));
-    l = c.read(meteredComputerViewsProvider);
+    l = c.read<MeteredComputerViewsCubit>().state;
     expect(l[0].cpu, 37);
     expect(l[0].ram, 66);
     expect(l[0].cores, '10 cores');
@@ -540,7 +534,7 @@ void main() {
       await tester.pumpWidget(
         app(
           const P5bLiveScreen(computerId: 'A', sessionId: 'gone'),
-          live(port, tester: tester, extra: [liveSessionProvider.overrideWith((ref, k) => null)]),
+          live(port, tester: tester, extra: [stubWith<LiveSessionCubit>((deps, k) => null)]),
         ),
       );
       await tester.pump(const Duration(milliseconds: 400));
@@ -550,7 +544,7 @@ void main() {
       await tester.pumpWidget(
         app(
           const SizedBox(width: 240, child: LiveMetersPanel(computerId: 'A', sessionId: 't1')),
-          live(closable(() => true), tester: tester, extra: [liveSessionProvider.overrideWith((ref, k) => null)]),
+          live(closable(() => true), tester: tester, extra: [stubWith<LiveSessionCubit>((deps, k) => null)]),
         ),
       );
       await tester.pump(const Duration(milliseconds: 400));
@@ -563,30 +557,28 @@ void main() {
       final clock = FakeMeterClock();
       var closed = false;
       final port = closable(() => closed);
-      final c = ProviderContainer(
-        overrides: [...live(port), meterClockProvider.overrideWithValue(clock), computerViewsProvider.overrideWithValue([view()])],
-      );
-      addTearDown(c.dispose);
-      final sub = c.listen(meteredComputerViewsProvider, (_, _) {});
+      final c = appDeps([...live(port), put<SyncClock>(clock), stub<ComputerViewsCubit>([view()])]);
+      addTearDown(c.close);
+      final sub = c.listen((MeteredComputerViewsCubit c) => c.state, (_, _) {});
       await settle();
       await clock.advance(const Duration(milliseconds: 400));
-      expect(c.read(meteredComputerViewsProvider)[0].cpu, 37);
+      expect(c.read<MeteredComputerViewsCubit>().state[0].cpu, 37);
       closed = true;
       await clock.advance(const Duration(seconds: 2));
-      expect(c.read(meteredComputerViewsProvider)[0].cpu, isNull);
-      expect(c.read(meteredComputerViewsProvider)[0].ram, isNull);
+      expect(c.read<MeteredComputerViewsCubit>().state[0].cpu, isNull);
+      expect(c.read<MeteredComputerViewsCubit>().state[0].ram, isNull);
       sub.close();
     });
   });
 
   test('mock mode: the design numbers, no reads', () {
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
-    expect(c.read(computerSysProvider('macbook')).cpu, 23);
-    expect(c.read(computerSysProvider('macbook')).ramUsed, '25.0 / 32 GiB');
-    expect(c.read(computerLimitsProvider('macbook')).fiveHour!.resets(DateTime.now()), 'resets in 2h 10m');
-    expect(c.read(computerProcessesProvider('macbook')).rows.first.name, 'node · pnpm dev');
-    expect(c.read(sessionMeterViewProvider(const SessionKey('macbook', 'x'))).tokens, '240k');
+    final c = appDeps();
+    addTearDown(c.close);
+    expect(c.read<ComputerSysCubit>('macbook').state.cpu, 23);
+    expect(c.read<ComputerSysCubit>('macbook').state.ramUsed, '25.0 / 32 GiB');
+    expect(c.read<ComputerLimitsCubit>('macbook').state.fiveHour!.resets(DateTime.now()), 'resets in 2h 10m');
+    expect(c.read<ComputerProcessesCubit>('macbook').state.rows.first.name, 'node · pnpm dev');
+    expect(c.read<SessionMeterViewCubit>(const SessionKey('macbook', 'x')).state.tokens, '240k');
   });
 
   test('a debug check that SysView equality filters same readings', () {

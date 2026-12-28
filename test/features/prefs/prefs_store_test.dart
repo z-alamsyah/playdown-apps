@@ -1,8 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -134,13 +135,13 @@ void main() {
     testWidgets('watchPref rebuilds a widget when its key changes', (t) async {
       final store = MemoryPrefsStore();
       var builds = 0;
-      await t.pumpWidget(ProviderScope(
-        overrides: [prefsStoreProvider.overrideWithValue(store)],
+      await t.pumpWidget(AppScope(
+        setups: [put<PrefsStore>(store)],
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: Consumer(builder: (context, ref, _) {
+          child: Builder(builder: (context) {
             builds++;
-            return Text('${ref.watchPref(_count)}');
+            return Text('${context.watchPref(_count)}');
           }),
         ),
       ));
@@ -155,13 +156,13 @@ void main() {
     });
 
     test('default provider is an in-memory store per container', () async {
-      final a = ProviderContainer();
-      final b = ProviderContainer();
-      await a.read(prefsStoreProvider).set(_count, 1);
-      expect(a.read(prefsStoreProvider).get(_count), 1);
-      expect(b.read(prefsStoreProvider).get(_count), 0);
-      a.dispose();
-      b.dispose();
+      final a = appDeps();
+      final b = appDeps();
+      await a.read<PrefsStore>().set(_count, 1);
+      expect(a.read<PrefsStore>().get(_count), 1);
+      expect(b.read<PrefsStore>().get(_count), 0);
+      a.close();
+      b.close();
     });
   });
 }

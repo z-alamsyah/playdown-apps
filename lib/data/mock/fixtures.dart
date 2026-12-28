@@ -1,7 +1,7 @@
 // Mock fixtures: every piece of content shown in design/mockup.html, copied
 // verbatim (strings, numbers, punctuation such as "·", "…", "✕").
 //
-// Screens read these through the providers in providers.dart. When a screen
+// Screens read these through the cubits in cubits.dart. When a screen
 // shows a variant (e.g. a shorter chat on P1b), there is a named fixture for it
 // below, so screen builders never retype mockup strings.
 

@@ -19,20 +19,20 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
 import '../../browser/data/file_site.dart' show opensInBrowser;
 import '../../browser/ui/open_browser.dart' show openFilePage;
-import '../../computers/ui/providers.dart' show arrivingComputerProvider, computerActionsProvider, offlineComputerProvider;
+import '../../computers/ui/cubits.dart';
 import '../../downloads/ui/download_texts.dart';
-import '../../offline_copy/ui/copy_dialog.dart' show copiesOfferedProvider, showCopyDialog;
+import '../../offline_copy/ui/copy_dialog.dart';
 import '../../offline_copy/ui/copy_strip.dart';
+import 'files_cubits.dart';
 import 'files_format.dart';
 import 'files_port.dart';
-import 'files_providers.dart';
 import 'files_texts.dart';
 import 'files_widgets.dart';
 
@@ -46,7 +46,7 @@ class _Inline {
   final String? renaming;
 }
 
-class LiveFilesPanel extends ConsumerStatefulWidget {
+class LiveFilesPanel extends StatefulWidget {
   const LiveFilesPanel({
     super.key,
     required this.computerId,
@@ -80,10 +80,10 @@ class LiveFilesPanel extends ConsumerStatefulWidget {
   final void Function(String from, String? to)? onPathChanged;
 
   @override
-  ConsumerState<LiveFilesPanel> createState() => _LiveFilesPanelState();
+  State<LiveFilesPanel> createState() => _LiveFilesPanelState();
 }
 
-class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
+class _LiveFilesPanelState extends State<LiveFilesPanel> with Listens {
   final _expanded = <String>{};
   final _flash = FilesFlash();
 
@@ -101,11 +101,11 @@ class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
   @override
   void initState() {
     super.initState();
-    ref.listenManual(filesRevealProvider, fireImmediately: true, (_, r) {
+    listen((FilesRevealCubit c) => c.state, (_, r) {
       if (r == null || r.computer != widget.computerId || !samePath(r.root, widget.root)) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        ref.read(filesRevealProvider.notifier).taken();
+        context.read<FilesRevealCubit>().taken();
         setState(() {
           _revealed = _target = r.path;
           _targetIsDir = r.isDir;
@@ -113,7 +113,7 @@ class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
           _expandTo(r.isDir ? r.path : parentDir(r.path));
         });
       });
-    });
+    }, now: true);
   }
 
   void _expandTo(String dir) {
@@ -125,7 +125,7 @@ class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
   }
 
   FilesRoot get _project => FilesRoot(widget.computerId, widget.root);
-  FilesFlows get _flows => FilesFlows(ref, _project, _flash);
+  FilesFlows get _flows => FilesFlows(context.deps, _project, _flash);
 
   @override
   void dispose() {
@@ -194,9 +194,10 @@ class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
 
   Future<void> _move(List<String> paths) async {
     final before = topLevel(paths);
+    final ops = context.read<FilesOps>(_project);
     final dest = await showFilesMovePicker(context, project: _project, paths: paths);
     if (dest == null) return;
-    final r = await ref.read(filesOpsProvider(_project)).move(paths, dest);
+    final r = await ops.move(paths, dest);
     _flash.show(r.message);
     for (final from in before) {
       final to = joinPath(dest, baseName(from));
@@ -206,8 +207,9 @@ class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
   }
 
   Future<void> _delete(List<String> paths) async {
+    final ops = context.read<FilesOps>(_project);
     if (!await confirmFilesDelete(context, paths)) return;
-    final r = await ref.read(filesOpsProvider(_project)).delete(paths);
+    final r = await ops.delete(paths);
     _flash.show(r.message);
     for (final p in r.paths) {
       widget.onPathChanged?.call(p, null);
@@ -227,7 +229,7 @@ class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
         PdMenuEntry.item(
           icon: PdIcons.globe,
           label: BrowserTexts.openInBrowser,
-          onTap: () => openFilePage(context, ref, widget.computerId, e.path, root: widget.root),
+          onTap: () => openFilePage(context, widget.computerId, e.path, root: widget.root),
         ),
       if (!e.isDir)
         PdMenuEntry.item(icon: PdIcons.download, label: DownloadTexts.downloadOf(e.size), onTap: () => _flows.download([e.path])),
@@ -259,14 +261,14 @@ class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
   Future<void> _refreshAll() async {
     final dirs = [widget.root, ..._expanded];
     await Future.wait([
-      for (final d in dirs) ref.read(filesFolderProvider(_at(d)).notifier).refresh(),
-      ref.read(filesGitProvider(_project).notifier).refresh(),
+      for (final d in dirs) context.read<FilesFolderCubit>(_at(d)).refresh(),
+      context.read<FilesGitCubit>(_project).refresh(),
     ]);
   }
 
   /// The rows of folder [dir] at [depth], recursing into open folders.
   void _rows(String dir, int depth, GitSnapshot? git, bool viewOnly, List<Widget> out) {
-    final view = ref.watch(filesFolderProvider(_at(dir)));
+    final view = context.watch<FilesFolderCubit>(_at(dir)).state;
     final inline = _inline;
     if (inline != null && inline.renaming == null && samePath(inline.dir, dir)) {
       out.add(_InlineNameRow(
@@ -324,7 +326,7 @@ class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
     // The rows around a picked one say whether it is a file.
     final files = [
       for (final p in picked)
-        if (ref.read(filesFolderProvider(_at(parentDir(p)))).entries.any((e) => e.path == p && !e.isDir)) p,
+        if (context.read<FilesFolderCubit>(_at(parentDir(p))).state.entries.any((e) => e.path == p && !e.isDir)) p,
     ];
     return Container(
       height: 48,
@@ -382,14 +384,14 @@ class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final link = ref.watch(filesLinkStateProvider(widget.computerId));
-    final git = ref.watch(filesGitProvider(_project)).git;
-    final root = ref.watch(filesFolderProvider(_at(widget.root)));
+    final link = context.watch<FilesLinkStateCubit>(widget.computerId).state;
+    final git = context.watch<FilesGitCubit>(_project).state.git;
+    final root = context.watch<FilesFolderCubit>(_at(widget.root)).state;
     // Offline: only to look at.
     final viewOnly = link.viewOnly || !link.online;
-    final offline = ref.watch(offlineComputerProvider(widget.computerId));
+    final offline = context.watch<OfflineComputerCubit>(widget.computerId).state;
 
-    final arriving = ref.watch(arrivingComputerProvider(widget.computerId));
+    final arriving = context.watch<ArrivingComputerCubit>(widget.computerId).state;
 
     final Widget tree;
     if (root.error != null) {
@@ -432,7 +434,7 @@ class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
                     (PdIcons.newfile, () => _startNew(false)),
                     (PdIcons.newfolder, () => _startNew(true)),
                   ],
-                  if (ref.watch(copiesOfferedProvider)) (PdIcons.offlineCopy, () => showCopyDialog(context, _project)),
+                  if (context.read<CopiesOffered>().it) (PdIcons.offlineCopy, () => showCopyDialog(context, _project)),
                   (PdIcons.search, widget.onSearch),
                 ],
               ),
@@ -440,7 +442,7 @@ class _LiveFilesPanelState extends ConsumerState<LiveFilesPanel> {
               if (offline != null)
                 PdOfflineBar(
                   offline.line(shown: 'Last updated', at: root.at),
-                  onReconnect: () => ref.read(computerActionsProvider).retry(widget.computerId),
+                  onReconnect: () => context.read<ComputerActions>().retry(widget.computerId),
                   busy: arriving,
                 ),
               Expanded(

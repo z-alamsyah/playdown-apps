@@ -1,16 +1,17 @@
 // Wave 1 integration: the store drives the links and the links write back
 // (lib/app/live.dart), and the router's start / pairing-link rules.
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/app.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/live.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/data/sync/models.dart';
-import 'package:playdown_mobile/features/computers/data/providers.dart';
+import 'package:playdown_mobile/features/computers/data/cubits.dart';
 import 'package:playdown_mobile/features/pairing/ui/pair_add_screen.dart';
 import 'package:playdown_mobile/screens/phone_a/p0.dart';
 import 'package:playdown_mobile/screens/phone_a/p1.dart';
@@ -198,7 +199,7 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(ProviderScope(child: PlaydownApp(initialLocation: location, needsWelcome: welcome)));
+      await tester.pumpWidget(AppScope(child: PlaydownApp(initialLocation: location, needsWelcome: welcome)));
       await tester.pumpAndSettle();
     }
 

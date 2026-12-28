@@ -5,11 +5,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
+import 'package:playdown_mobile/features/pairing/data/cubits.dart';
 import 'package:playdown_mobile/features/pairing/data/pair_client.dart';
 import 'package:playdown_mobile/features/pairing/data/pairing.dart';
-import 'package:playdown_mobile/features/pairing/data/providers.dart';
 
 /// One request as the fake saw it.
 class Call {
@@ -383,22 +384,18 @@ void main() {
     });
   });
 
-  test('pairStarterProvider is startPairing and can be overridden', () {
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
-    expect(c.read(pairStarterProvider), same(startPairing));
+  test('PairStart is startPairing and can be overridden', () {
+    final c = appDeps();
+    addTearDown(c.close);
+    expect(c.read<PairStart>().it, same(startPairing));
 
     final (_, client) = computer();
-    final o = ProviderContainer(
-      overrides: [
-        pairStarterProvider.overrideWithValue(
-          ({required addrs, required code, required deviceName, required platform}) =>
-              client.start(addrs: addrs, code: code, deviceName: deviceName, platform: platform),
-        ),
-      ],
-    );
-    addTearDown(o.dispose);
-    final s = o.read(pairStarterProvider)(addrs: ['10.0.2.2:7499'], code: 'K7Q2-9XMF', deviceName: 'P', platform: 'A');
+    final o = appDeps([
+        put(PairStart(({required addrs, required code, required deviceName, required platform}) =>
+              client.start(addrs: addrs, code: code, deviceName: deviceName, platform: platform))),
+      ]);
+    addTearDown(o.close);
+    final s = o.read<PairStart>().it(addrs: ['10.0.2.2:7499'], code: 'K7Q2-9XMF', deviceName: 'P', platform: 'A');
     expect(s.result, completion(isA<PairResult>()));
   });
 }

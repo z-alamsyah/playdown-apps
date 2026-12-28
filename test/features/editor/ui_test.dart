@@ -8,8 +8,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/sync/chat_sync.dart' show ChatRef;
 import 'package:playdown_mobile/features/editor/editor.dart';
@@ -50,20 +51,20 @@ class Env {
   final prefs = MemoryPrefsStore();
   FakeChat chat = FakeChat(null);
   final copied = <String>[];
-  late ProviderContainer container;
+  late Deps container;
 
   static const chatRef = ChatRef('pc', 'row-1');
 
-  Widget app(Widget child) => ProviderScope(
-    overrides: [
-      editorLinkProvider.overrideWith((ref, c) => pc),
-      prefsStoreProvider.overrideWithValue(prefs),
-      editorSendTargetsProvider.overrideWith((ref, f) => const [SendTarget(chatRef, 'Wave 2 build')]),
-      editorNotesChatProvider.overrideWith((ref, c) => chat),
+  Widget app(Widget child) => AppScope(
+    setups: [
+      makeKeyed<EditorLink, String>((deps, c) => pc),
+      put<PrefsStore>(prefs),
+      stubWith<EditorSendTargetsCubit>((deps, f) => const [SendTarget(chatRef, 'Wave 2 build')]),
+      makeKeyed<NotesChat, ChatRef>((deps, c) => chat),
     ],
-    child: Consumer(
-      builder: (context, ref, _) {
-        container = ProviderScope.containerOf(context);
+    child: Builder(
+      builder: (context) {
+        container = context.deps;
         return MaterialApp(
           theme: buildPdTheme(),
           debugShowCheckedModeBanner: false,
@@ -73,8 +74,8 @@ class Env {
     ),
   );
 
-  EditorDocs get docs => container.read(editorDocsProvider('pc'));
-  EditorSession session(String path) => container.read(editorSessionProvider(DocKey('pc', path)));
+  EditorDocs get docs => container.read<EditorDocs>('pc');
+  EditorSession session(String path) => container.read<EditorSession>(DocKey('pc', path));
 
   Future<void> pump(WidgetTester tester, Widget child, {bool tablet = false}) async {
     tester.view.devicePixelRatio = 1;
@@ -123,7 +124,7 @@ void main() {
       expect(find.byKey(const ValueKey('p8-outline')), findsOneWidget);
       expect(find.byKey(const ValueKey('p8-edit')), findsOneWidget);
       expect(find.byKey(const ValueKey('p8-more')), findsNothing);
-      expect(e.container.read(openFilesProvider(const EditorFolder('pc', root))).paths, [listPath]);
+      expect(e.container.read<OpenFilesCubit>(const EditorFolder('pc', root)).state.paths, [listPath]);
     });
 
     testWidgets('✎ edits, Save writes and goes back to view mode', (tester) async {
@@ -257,7 +258,7 @@ void main() {
       final e = Env();
       e.pc.files['$root/README.md'] = '# Web app\n\nHello.';
       await e.pump(tester, phone());
-      e.container.read(openFilesProvider(const EditorFolder('pc', root)).notifier).open('$root/README.md');
+      e.container.read<OpenFilesCubit>(const EditorFolder('pc', root)).open('$root/README.md');
       await settle(tester);
       // open() made README active, but the screen shows what was tapped.
       await tester.tap(find.text('README.md'));
@@ -378,7 +379,7 @@ void main() {
       expect(e.chat.sent.single, contains('1. Line 12 — "export function canRead(user, chat) {"'));
       expect(e.chat.sent.single, contains('   Explain why'));
       expect(find.text(EditorTexts.notesSent('Wave 2 build')), findsOneWidget);
-      expect(e.container.read(notesStoreProvider).count('pc'), 0);
+      expect(e.container.read<NotesStore>().count('pc'), 0);
     });
 
     testWidgets('Edit ⇄ Annotate keeps the first visible line (W4-DEV-5)', (tester) async {
@@ -422,7 +423,7 @@ void main() {
     testWidgets('a busy session keeps the notes', (tester) async {
       final e = Env()..chat = FakeChat('busy');
       await e.pump(tester, pane(listPath), tablet: true);
-      await e.container.read(notesStoreProvider).add('pc', listPath, line: 3, quote: 'x', text: 'y');
+      await e.container.read<NotesStore>().add('pc', listPath, line: 3, quote: 'x', text: 'y');
       await tester.tap(find.text('Annotate'));
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey('editor-send-notes')));
@@ -430,7 +431,7 @@ void main() {
       await tester.tap(find.text('Wave 2 build').last);
       await settle(tester);
       expect(find.text(EditorTexts.notesBusy('Wave 2 build')), findsOneWidget);
-      expect(e.container.read(notesStoreProvider).count('pc'), 1);
+      expect(e.container.read<NotesStore>().count('pc'), 1);
     });
 
     testWidgets('Save is enabled only when dirty and writes the file', (tester) async {
@@ -449,12 +450,10 @@ void main() {
 
     testWidgets('closing a dirty tab asks: Don\'t save drops the edits', (tester) async {
       final e = Env();
-      late WidgetRef wref;
       late BuildContext ctx;
       await e.pump(
         tester,
-        Consumer(builder: (context, ref, _) {
-          wref = ref;
+        Builder(builder: (context) {
           ctx = context;
           return pane(listPath);
         }),
@@ -463,7 +462,7 @@ void main() {
       e.docs.setContent(listPath, 'unsaved');
       await settle(tester);
       // ignore: use_build_context_synchronously
-      final closing = confirmCloseEditorTab(ctx, wref, computer: 'pc', root: root, path: listPath);
+      final closing = confirmCloseEditorTab(ctx, computer: 'pc', root: root, path: listPath);
       await settle(tester);
       expect(find.text(EditorTexts.dirtyTitle('list.ts')), findsOneWidget);
       await tester.tap(find.text(EditorTexts.dirtyDiscard));

@@ -7,7 +7,8 @@
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/di/di.dart';
 
 /// The wallpaper accent for both kinds of palette.
 class WallpaperAccent {
@@ -83,10 +84,13 @@ class FixedAccentSource implements WallpaperAccentSource {
   Future<WallpaperAccent?> read() async => accent;
 }
 
-final wallpaperAccentSourceProvider = Provider<WallpaperAccentSource>((ref) => const DynamicColorAccentSource());
-
 /// The wallpaper accent, or null when the phone has none. Re-read on app
-/// resume (the wallpaper may have changed): `ref.invalidate(...)`.
-final wallpaperAccentProvider = FutureProvider<WallpaperAccent?>(
-  (ref) => ref.watch(wallpaperAccentSourceProvider).read(),
-);
+/// resume (the wallpaper may have changed): [reload].
+class WallpaperAccentCubit extends LoadCubit<WallpaperAccent?> {
+  WallpaperAccentCubit(Deps deps) : super(deps, (deps) => deps.read<WallpaperAccentSource>().read());
+}
+
+void registerSettingsWallpaper(Deps deps) {
+  deps.lazy<WallpaperAccentSource>((deps) => const DynamicColorAccentSource());
+  deps.lazy<WallpaperAccentCubit>(WallpaperAccentCubit.new);
+}

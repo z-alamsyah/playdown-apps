@@ -6,10 +6,10 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../app/di/di.dart';
 import 'platform.dart';
 
 /// Longest name `POST /pair` accepts (TR/lib.rs: deviceName ≤ 200).
@@ -17,44 +17,47 @@ const maxDeviceName = 200;
 
 /// Where the typed name is kept: `<app support>/device_name.txt`. Tests
 /// override it with a temp folder.
-final appSupportDirProvider = FutureProvider<Directory>((ref) => getApplicationSupportDirectory());
+class AppSupportDirCubit extends LoadCubit<Directory> {
+  AppSupportDirCubit(Deps deps) : super(deps, (deps) => getApplicationSupportDirectory());
+}
 
-/// The name to prefill; `ref.read(deviceNameSettingProvider.notifier).set(x)`
+/// The name to prefill; [set]
 /// remembers what the user typed (call it when pairing starts).
-final deviceNameSettingProvider = AsyncNotifierProvider<DeviceNameSetting, String>(DeviceNameSetting.new);
+class DeviceNameSettingCubit extends LoadCubit<String> {
+  DeviceNameSettingCubit(this.deps)
+    : super(deps, (deps) async {
+        try {
+          final f = await _file(deps.read<AppSupportDirCubit>());
+          if (await f.exists()) {
+            final saved = cleanDeviceName(await f.readAsString());
+            if (saved.isNotEmpty) return saved;
+          }
+        } on FileSystemException {
+          // fall back to the default
+        }
+        return deps.read<PdPlatform>().deviceName();
+      });
 
-class DeviceNameSetting extends AsyncNotifier<String> {
-  Future<File> _file() async => File(p.join((await ref.read(appSupportDirProvider.future)).path, 'device_name.txt'));
+  final Deps deps;
 
-  @override
-  Future<String> build() async {
-    try {
-      final f = await _file();
-      if (await f.exists()) {
-        final saved = cleanDeviceName(await f.readAsString());
-        if (saved.isNotEmpty) return saved;
-      }
-    } on FileSystemException {
-      // fall back to the default
-    }
-    return ref.read(pdPlatformProvider).deviceName();
-  }
+  static Future<File> _file(AppSupportDirCubit support) async =>
+      File(p.join((await support.future).path, 'device_name.txt'));
 
   /// Remembers [name] (cleaned). A blank name forgets the typed one and goes
   /// back to the platform default.
   Future<void> set(String name) async {
     final clean = cleanDeviceName(name);
-    final f = await _file();
+    final f = await _file(deps.read<AppSupportDirCubit>());
     if (clean.isEmpty) {
       if (await f.exists()) await f.delete();
-      state = AsyncData(await ref.read(pdPlatformProvider).deviceName());
+      found(await deps.read<PdPlatform>().deviceName());
       return;
     }
     await f.parent.create(recursive: true);
     final tmp = File('${f.path}.tmp');
     await tmp.writeAsString(clean, flush: true);
     await tmp.rename(f.path);
-    state = AsyncData(clean);
+    found(clean);
   }
 }
 
@@ -62,4 +65,9 @@ class DeviceNameSetting extends AsyncNotifier<String> {
 String cleanDeviceName(String s) {
   final one = s.replaceAll(RegExp(r'[\r\n\t]+'), ' ').trim();
   return one.length > maxDeviceName ? one.substring(0, maxDeviceName).trim() : one;
+}
+
+void registerDeviceName(Deps deps) {
+  deps.lazy<AppSupportDirCubit>(AppSupportDirCubit.new);
+  deps.lazy<DeviceNameSettingCubit>(DeviceNameSettingCubit.new);
 }

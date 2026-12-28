@@ -4,18 +4,17 @@
 import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
-import 'package:playdown_mobile/data/providers.dart';
+import 'package:playdown_mobile/data/cubits.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
 import 'package:playdown_mobile/features/composer/drafts.dart';
 import 'package:playdown_mobile/features/session/ui/message_menu.dart';
 import 'package:playdown_mobile/features/sessions/data/actions.dart';
 import 'package:playdown_mobile/features/sessions/data/models.dart' show SessionKey, SessionsSnapshot;
-import 'package:playdown_mobile/features/sessions/data/providers.dart' show sessionActionsProvider;
 import 'package:playdown_mobile/ui/chat/chat.dart';
 import 'package:playdown_mobile/ui/chrome/chrome.dart';
 
@@ -73,7 +72,7 @@ Future<_Rig> _pump(
   bool viewOnly = false,
   Json meta = const {'fork': true},
   _Actions? actions,
-  List<Override> overrides = const [],
+  List<Setup> overrides = const [],
   Size size = const Size(420, 1000),
 }) async {
   t.view.physicalSize = size;
@@ -93,11 +92,11 @@ Future<_Rig> _pump(
   addTearDown(hub.dispose);
   final drafts = MemoryDraftStore();
   await t.pumpWidget(
-    ProviderScope(
-      overrides: [
-        chatSyncHubProvider.overrideWithValue(hub),
-        draftStoreProvider.overrideWithValue(drafts),
-        if (actions != null) sessionActionsProvider.overrideWithValue(actions),
+    AppScope(
+      setups: [
+        put<ChatSyncHub>(hub),
+        put<DraftStore>(drafts),
+        if (actions != null) put<SessionActions>(actions),
         ...overrides,
       ],
       child: MaterialApp(
@@ -244,7 +243,7 @@ void main() {
     final r = await _pump(t, turns: [_reply('a', 'Hi')]);
     r.link.offline = true;
     r.link.goOffline();
-    final sync = ProviderScope.containerOf(t.element(find.byType(LiveChatBody))).read(chatSyncProvider(_chat));
+    final sync = t.element(find.byType(LiveChatBody)).deps.read<ChatSync>(_chat);
     sync.send('while away');
     await t.pumpAndSettle();
     await t.longPress(find.text('while away'));

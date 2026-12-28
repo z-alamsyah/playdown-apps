@@ -7,8 +7,8 @@
 // Owner: W5-B (settings + theme).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
 import '../../prefs/prefs_store.dart';
@@ -21,15 +21,15 @@ Future<void> showExtraKeysSheet(BuildContext context, {required TerminalLayout l
 /// Every key the row can hold, in the order the editor offers them.
 const extraKeyCatalog = ['esc', 'tab', 'ctrl', 'alt', '↑', '↓', '←', '→', '↵', '^C', '^D', '^Z', 'home', 'end', 'pgup', 'pgdn'];
 
-class ExtraKeysSheet extends ConsumerWidget {
+class ExtraKeysSheet extends StatelessWidget {
   const ExtraKeysSheet({super.key, required this.layout});
 
   final TerminalLayout layout;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final prefs = ref.read(prefsStoreProvider);
-    final keys = ref.watchTerminalSettings().keysFor(layout);
+  Widget build(BuildContext context) {
+    final prefs = context.read<PrefsStore>();
+    final keys = context.watchTerminalSettings().keysFor(layout);
     final more = [for (final k in extraKeyCatalog) if (termKeyLabels.contains(k) && !keys.contains(k)) k];
     void save(List<String> next) => prefs.set(TerminalPrefs.keys, next);
     final label = PdText.label;

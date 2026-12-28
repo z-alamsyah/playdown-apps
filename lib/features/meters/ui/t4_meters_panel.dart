@@ -7,26 +7,27 @@
 //   Claude · 5-hour 72 %, bar, "resets in … · weekly 41 %"
 //
 // Readings run only while the panel is on screen. In mock mode (goldens)
-// the providers return the design's numbers.
+// the cubits return the design's numbers.
 //
 // Owner: W5-A (meters).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
+import '../../../data/mock/cubits.dart';
 import '../../../data/mock/fixtures.dart';
-import '../../../data/mock/providers.dart' show computerProvider;
 import '../../../ui/chrome/chrome.dart';
-import '../../computers/ui/providers.dart' show computerViewOnlyProvider, computerViewProvider;
-import '../../sessions/data/sessions.dart' show SessionKey, sessionsOfComputerProvider;
+import '../../computers/ui/cubits.dart';
+import '../../sessions/data/cubits.dart';
+import '../../sessions/data/sessions.dart' show SessionKey;
+import '../data/meter_cubits.dart';
 import '../data/meter_format.dart' show meterNa;
-import '../data/meter_providers.dart';
 import '../meter_texts.dart';
 import 'meter_processes.dart';
 import 'meter_widgets.dart';
 
-class LiveMetersPanel extends ConsumerStatefulWidget {
+class LiveMetersPanel extends StatefulWidget {
   const LiveMetersPanel({super.key, required this.computerId, this.sessionId, this.sessionless = false});
 
   /// The computer that owns the folder.
@@ -39,10 +40,10 @@ class LiveMetersPanel extends ConsumerStatefulWidget {
   final bool sessionless;
 
   @override
-  ConsumerState<LiveMetersPanel> createState() => _LiveMetersPanelState();
+  State<LiveMetersPanel> createState() => _LiveMetersPanelState();
 }
 
-class _LiveMetersPanelState extends ConsumerState<LiveMetersPanel> {
+class _LiveMetersPanelState extends State<LiveMetersPanel> {
   /// Height of a CSS `line-height: normal` line box in the references
   /// (measured on T4: 12px -> 15, 12.5px -> 15, 13px -> 16).
   static double _lineBox(double fontSize) => (fontSize * 1.19).ceilToDouble();
@@ -77,8 +78,8 @@ class _LiveMetersPanelState extends ConsumerState<LiveMetersPanel> {
 
   String _header() {
     final id = widget.computerId;
-    if (!ref.watch(metersLiveProvider)) {
-      final c = ref.watch(computerProvider(id));
+    if (!context.read<MetersLive>().it) {
+      final c = context.read<MockComputer>(id).it;
       return id == Mock.macbook.id || c == null ? Mock.metersPanelHeader : 'METERS · ${c.name.toUpperCase()}';
     }
     final name = _computerName();
@@ -88,21 +89,21 @@ class _LiveMetersPanelState extends ConsumerState<LiveMetersPanel> {
   /// The computer's name as the live lists know it ('' while unknown).
   String _computerName() {
     final id = widget.computerId;
-    return ref.watch(sessionsOfComputerProvider(id))?.name ?? ref.watch(computerViewProvider(id))?.name ?? '';
+    return context.watch<SessionsOfComputerCubit>(id).state?.name ?? context.watch<ComputerViewCubit>(id).state?.name ?? '';
   }
 
   @override
   Widget build(BuildContext context) {
     final id = widget.computerId;
-    final live = ref.watch(metersLiveProvider);
-    final sys = ref.watch(computerSysProvider(id));
-    final limits = ref.watch(computerLimitsProvider(id));
+    final live = context.read<MetersLive>().it;
+    final sys = context.watch<ComputerSysCubit>(id).state;
+    final limits = context.watch<ComputerLimitsCubit>(id).state;
     final sid = widget.sessionId;
     // The design's T4 always shows its session (mock mode, no id given).
     final session = sid == null
         ? (live ? null : SessionMeterView.fromMock())
-        : ref.watch(sessionMeterViewProvider(SessionKey(id, sid)));
-    final viewOnly = ref.watch(computerViewOnlyProvider(id));
+        : context.watch<SessionMeterViewCubit>(SessionKey(id, sid)).state;
+    final viewOnly = context.watch<ComputerViewOnlyCubit>(id).state;
     final canStop = live && !viewOnly && sys.online;
     final line = PdText.body.copyWith(fontSize: PdFontSize.s12_5, height: 1);
     final cap = PdText.where.copyWith(color: PdColors.text, height: 1);

@@ -5,10 +5,8 @@
 //
 // Owner: W3-C (terminal).
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../app/di/di.dart';
 import '../../data/link/link.dart';
-import '../../data/providers.dart' show linkProvider;
 import '../../data/sync/models.dart' show Json;
 
 abstract interface class TermLink {
@@ -86,5 +84,7 @@ final _adapters = Expando<TermLink>('termLink');
 /// The terminal side of [link] (one per link, so the view counts are shared).
 TermLink termLinkOf(PdLink link) => _adapters[link] ??= _PdTermLink(link);
 
-/// The terminal link of a computer. Tests override it with a fake.
-final terminalLinkProvider = Provider.family<TermLink, String>((ref, computer) => termLinkOf(ref.watch(linkProvider(computer))));
+void registerTerminalTermLink(Deps deps) {
+  // The terminal link of a computer. Tests override it with a fake.
+  deps.keyed<TermLink, String>((deps, computer) => termLinkOf(deps.read<PdLink>(computer)));
+}

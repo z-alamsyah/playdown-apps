@@ -7,12 +7,13 @@
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/files_routes.dart' show editorFollowsPath;
 import 'package:playdown_mobile/features/editor/editor.dart';
+import 'package:playdown_mobile/features/files/ui/files_cubits.dart';
 import 'package:playdown_mobile/features/files/ui/files_port.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 
 import '../../editor/fixtures.dart' show FakeEditorLink;
@@ -79,17 +80,17 @@ void main() {
       final pc = FakeEditorLink()
         ..files['$chats/b.ts'] = ''
         ..files['$chats/list.ts'] = 'x';
-      final c = ProviderContainer(overrides: [
-        filesPathChangedProvider.overrideWith((ref) => (p, f, t) => editorFollowsPath(ref, p, f, t)),
-        filesPortProvider.overrideWith((ref, cid) => port),
-        editorLinkProvider.overrideWith((ref, cid) => pc),
-        prefsStoreProvider.overrideWithValue(MemoryPrefsStore()),
+      final c = appDeps([
+        make<PathChanged>((deps) => PathChanged((p, f, t) => editorFollowsPath(deps, p, f, t))),
+        makeKeyed<FilesPort, String>((deps, cid) => port),
+        makeKeyed<EditorLink, String>((deps, cid) => pc),
+        put<PrefsStore>(MemoryPrefsStore()),
       ]);
-      addTearDown(c.dispose);
+      addTearDown(c.close);
       const project = FilesRoot(kComputer, kRoot);
       const folder = EditorFolder(kComputer, kRoot);
-      final tabs = c.read(openFilesProvider(folder).notifier);
-      final docs = c.read(editorDocsProvider(kComputer));
+      final tabs = c.read<OpenFilesCubit>(folder);
+      final docs = c.read<EditorDocs>(kComputer);
       tabs
         ..open('$chats/list.ts')
         ..open('$chats/b.ts');
@@ -99,21 +100,21 @@ void main() {
       await _settle();
       docs.setContent('$chats/b.ts', 'typed');
 
-      final ops = c.read(filesOpsProvider(project));
+      final ops = c.read<FilesOps>(project);
       await ops.rename('$chats/b.ts', 'c.ts');
-      expect(c.read(openFilesProvider(folder)).paths, ['$chats/list.ts', '$chats/c.ts']);
-      expect(c.read(openFilesProvider(folder)).active, '$chats/c.ts');
+      expect(c.read<OpenFilesCubit>(folder).state.paths, ['$chats/list.ts', '$chats/c.ts']);
+      expect(c.read<OpenFilesCubit>(folder).state.active, '$chats/c.ts');
       expect(docs['$chats/b.ts'], isNull);
       expect(docs['$chats/c.ts']?.content, 'typed'); // edits follow
       expect(docs['$chats/c.ts']?.path, '$chats/c.ts');
 
       // A folder move takes the files inside along.
       await ops.move([chats], '$kRoot/src/db');
-      expect(c.read(openFilesProvider(folder)).paths, ['$kRoot/src/db/chats/list.ts', '$kRoot/src/db/chats/c.ts']);
+      expect(c.read<OpenFilesCubit>(folder).state.paths, ['$kRoot/src/db/chats/list.ts', '$kRoot/src/db/chats/c.ts']);
       expect(docs['$kRoot/src/db/chats/c.ts']?.content, 'typed');
 
       await ops.delete(['$kRoot/src/db/chats/c.ts']);
-      expect(c.read(openFilesProvider(folder)).paths, ['$kRoot/src/db/chats/list.ts']);
+      expect(c.read<OpenFilesCubit>(folder).state.paths, ['$kRoot/src/db/chats/list.ts']);
       expect(docs['$kRoot/src/db/chats/c.ts'], isNull);
     });
   });

@@ -10,8 +10,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import 'doc_store.dart';
 import 'file_kind.dart';
 import 'outline.dart';
@@ -113,15 +113,6 @@ class EditorSession extends ChangeNotifier {
   }
 }
 
-/// The state of one open file's editor (kept while the app runs; closing
-/// the file drops it with `ref.invalidate(editorSessionProvider(key))`,
-/// see EditorActions.confirmClose).
-final editorSessionProvider = Provider.family<EditorSession, DocKey>((ref, key) {
-  final s = EditorSession(key);
-  ref.onDispose(s.dispose);
-  return s;
-});
-
 /// Outline of a document, recomputed only when its text changes.
 class OutlineCache {
   String? _text;
@@ -135,4 +126,15 @@ class OutlineCache {
     _list = outlineOf(text, language);
     return _list;
   }
+}
+
+void registerEditorDataEditorSession(Deps deps) {
+  // The state of one open file's editor (kept while the app runs; closing
+  // the file drops it with `deps.forget<EditorSession>(key)`,
+  // see EditorActions.confirmClose).
+  deps.keyed<EditorSession, DocKey>((deps, key) {
+    final s = EditorSession(key);
+    deps.onClose(s.dispose);
+    return s;
+  });
 }

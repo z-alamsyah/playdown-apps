@@ -7,40 +7,40 @@
 // open the notification permission is asked once, before pairing; a refusal
 // blocks nothing (P9 can ask again).
 //  - Live (store wired): the system dialog is asked through W1-B's
-//    notifyPermissionProvider.askOnceAtFirstOpen(); Android / iOS draw it.
+//    NotifyPermissionCubit.askOnceAtFirstOpen(); Android / iOS draw it.
 //  - Mock (goldens, gallery): the design's drawn dialog (scrim .55 over
 //    everything, status bar included); either answer closes it.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/mock/fixtures.dart';
-import '../../features/computers/ui/providers.dart' show computersLiveProvider;
+import '../../features/computers/ui/cubits.dart';
 import '../../features/pairing/ui/pair_routes.dart';
 import '../../platform/notify.dart';
 import '../../ui/chrome/chrome.dart';
 
-class P0Screen extends ConsumerStatefulWidget {
+class P0Screen extends StatefulWidget {
   const P0Screen({super.key});
 
   @override
-  ConsumerState<P0Screen> createState() => _P0ScreenState();
+  State<P0Screen> createState() => _P0ScreenState();
 }
 
-class _P0ScreenState extends ConsumerState<P0Screen> {
+class _P0ScreenState extends State<P0Screen> {
   /// The drawn permission dialog (mock mode only).
   bool _askNotifications = true;
 
   @override
   void initState() {
     super.initState();
-    if (ref.read(computersLiveProvider)) {
+    if (context.read<ComputersLive>().it) {
       _askNotifications = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        ref.read(notifyPermissionProvider.notifier).askOnceAtFirstOpen().catchError((_) => null);
+        context.read<NotifyPermissionCubit>().askOnceAtFirstOpen().catchError((_) => null);
       });
     }
   }

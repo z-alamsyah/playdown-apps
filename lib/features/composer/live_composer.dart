@@ -23,18 +23,18 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/theme/tokens.dart';
-import '../../data/providers.dart';
+import '../../data/cubits.dart';
 import '../../screens/phone_b/composer_sheets.dart' show AddChoice, AddSheet;
 import '../../ui/chat/composer.dart';
 import '../../ui/chat/pictures.dart' show showPictureViewer;
 import '../../ui/chrome/chrome.dart';
 import '../prefs/prefs_store.dart';
 import 'attachments.dart';
-import 'composer_providers.dart';
+import 'composer_cubits.dart';
 import 'composer_texts.dart';
 import 'drafts.dart';
 import 'file_sheet.dart';
@@ -46,7 +46,7 @@ import 'slash.dart';
 import 'unsent_files.dart';
 import 'voice.dart';
 
-class LiveComposer extends ConsumerStatefulWidget {
+class LiveComposer extends StatefulWidget {
   const LiveComposer({
     super.key,
     required this.chat,
@@ -69,7 +69,7 @@ class LiveComposer extends ConsumerStatefulWidget {
   /// A message went out (the list follows the bottom).
   final VoidCallback? onSent;
 
-  /// Draw [composerFlashProvider]'s message above the composer. Turn off when
+  /// Draw [ComposerFlashCubit]'s message above the composer. Turn off when
   /// a status bar shows it instead.
   final bool showFlash;
 
@@ -85,10 +85,10 @@ class LiveComposer extends ConsumerStatefulWidget {
   static const draftDelay = Duration(milliseconds: 400);
 
   @override
-  ConsumerState<LiveComposer> createState() => _LiveComposerState();
+  State<LiveComposer> createState() => _LiveComposerState();
 }
 
-class _LiveComposerState extends ConsumerState<LiveComposer> {
+class _LiveComposerState extends State<LiveComposer> {
   late final TextEditingController _text;
   FocusNode? _ownFocus;
   late DraftStore _drafts;
@@ -106,11 +106,11 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
   @override
   void initState() {
     super.initState();
-    _drafts = ref.read(draftStoreProvider);
+    _drafts = context.read<DraftStore>();
     _savedDraft = _drafts.read(draftKey(_chat)) ?? '';
     _text = TextEditingController(text: _savedDraft);
     _text.addListener(_onText);
-    _unsent = ref.read(unsentFilesProvider)..addListener(_onUnsent);
+    _unsent = context.read<UnsentFiles>()..addListener(_onUnsent);
     _loadFiles();
     widget.takeBack?.addListener(_onTakeBack);
   }
@@ -125,7 +125,7 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
       final kept = await _unsent.read(key);
       if (mounted && chat == _chat && !identical(kept, _files)) setState(() => _files = kept);
       if (!mounted || chat != _chat || !await _unsent.wasPicking(key) || !mounted) return;
-      await _keepPicked(chat, await ref.read(attachmentSourceProvider).lost());
+      await _keepPicked(chat, await context.read<AttachmentSource>().lost());
     }());
   }
 
@@ -213,16 +213,16 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
   }
 
   // ------------------------------------------------------------ helpers
-  void _flash(String message) => ref.read(composerFlashProvider(_chat).notifier).show(message);
+  void _flash(String message) => context.read<ComposerFlashCubit>(_chat).show(message);
 
   void _setText(String t) => _text.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
 
   bool get _readOnly {
-    final st = ref.read(linkStatusProvider(_chat.computer));
-    return st.viewOnly || st.playdownClosed || ref.read(chatSyncProvider(_chat)).link.viewOnly;
+    final st = context.read<LinkStatusCubit>(_chat.computer).state;
+    return st.viewOnly || st.playdownClosed || context.read<ChatSync>(_chat).link.viewOnly;
   }
 
-  Json? get _meta => ref.read(chatViewProvider(_chat)).meta;
+  Json? get _meta => context.read<ChatViewCubit>(_chat).state.meta;
 
   // ------------------------------------------------------------ send / stop
   void _send(String typed) {
@@ -243,7 +243,7 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
       if (recording) _setText(text);
       return;
     }
-    final sent = ref.read(chatSyncProvider(_chat)).send(text, files: _files, queue: true);
+    final sent = context.read<ChatSync>(_chat).send(text, files: _files, queue: true);
     if (sent == null) {
       if (recording) _setText(text);
       return;
@@ -255,7 +255,7 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
     widget.onSent?.call();
   }
 
-  void _stop() => sendChatOp(ref, _chat, {'op': 'ui_interrupt'});
+  void _stop() => sendChatOp(context, _chat, {'op': 'ui_interrupt'});
 
   // ------------------------------------------------------------ sheets
   Future<void> _sheet(ComposerOpen which, Future<void> Function() open) async {
@@ -305,7 +305,7 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
       _flash(ComposerTexts.tooMany(AttachLimits.maxFiles));
       return;
     }
-    await _pick(() => ref.read(attachmentSourceProvider).photos(limit: left));
+    await _pick(() => context.read<AttachmentSource>().photos(limit: left));
   }
 
   Future<void> _addDeviceFiles() async {
@@ -314,7 +314,7 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
       _flash(ComposerTexts.tooMany(AttachLimits.maxFiles));
       return;
     }
-    await _pick(() => ref.read(attachmentSourceProvider).files(limit: left), what: 'the file');
+    await _pick(() => context.read<AttachmentSource>().files(limit: left), what: 'the file');
   }
 
   Future<void> _addCamera() async {
@@ -323,7 +323,7 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
       return;
     }
     await _pick(() async {
-      final one = await ref.read(attachmentSourceProvider).camera();
+      final one = await context.read<AttachmentSource>().camera();
       return one == null ? const <PickedMedia>[] : [one];
     });
   }
@@ -358,10 +358,10 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
   Future<void> _startVoice() async {
     if (_voice != null) return;
     final session = VoiceSession(
-      engine: ref.read(voiceEngineProvider),
+      engine: context.read<VoiceEngine>(),
       before: _text.text,
       language:
-          ref.read(prefsStoreProvider).get(voiceLanguagePref) ??
+          context.read<PrefsStore>().get(voiceLanguagePref) ??
           voiceLanguageGuess(PlatformDispatcher.instance.locales, DateTime.now().timeZoneName),
       onLanguage: _nextLanguage,
       onEnded: _voiceEnded,
@@ -387,7 +387,7 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
     final v = _voice;
     if (v == null) return;
     v.setLanguage(v.language.next);
-    unawaited(ref.read(prefsStoreProvider).set(voiceLanguagePref, v.language.id));
+    unawaited(context.read<PrefsStore>().set(voiceLanguagePref, v.language.id));
   }
 
   /// The recognizer stopped by itself: keep the text (as ■).
@@ -428,10 +428,10 @@ class _LiveComposerState extends ConsumerState<LiveComposer> {
 
   @override
   Widget build(BuildContext context) {
-    final view = ref.watch(chatViewProvider(_chat));
-    final meta = watchPickedMeta(ref, _chat, view.meta);
-    final readOnly = watchChatReadOnly(ref, _chat);
-    final flash = ref.watch(composerFlashProvider(_chat));
+    final view = context.watch<ChatViewCubit>(_chat).state;
+    final meta = watchPickedMeta(context, _chat, view.meta);
+    final readOnly = watchChatReadOnly(context, _chat);
+    final flash = context.watch<ComposerFlashCubit>(_chat).state;
     final voice = _voice;
     final hasContent = _text.text.trim().isNotEmpty || _files.isNotEmpty;
 

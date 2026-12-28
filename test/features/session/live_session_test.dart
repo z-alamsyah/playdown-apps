@@ -4,25 +4,25 @@
 // Owner: W2-C (session screen).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/icons.dart';
-import 'package:playdown_mobile/data/providers.dart';
+import 'package:playdown_mobile/data/cubits.dart';
+import 'package:playdown_mobile/data/models.dart' show SessionStatus;
 import 'package:playdown_mobile/data/sync/store.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
-import 'package:playdown_mobile/features/session/data/providers.dart';
+import 'package:playdown_mobile/features/session/data/cubits.dart';
 import 'package:playdown_mobile/features/session/data/session_actions.dart';
-import 'package:playdown_mobile/features/sessions/data/local_store.dart' show SessionPrefs;
 import 'package:playdown_mobile/features/session/data/session_shell.dart';
-import 'package:playdown_mobile/data/models.dart' show SessionStatus;
 import 'package:playdown_mobile/features/session/ui/sessions_sheet.dart';
+import 'package:playdown_mobile/features/sessions/data/local_store.dart' show SessionPrefs;
+import 'package:playdown_mobile/features/terminal/terminal.dart' show PhoneTerminalView;
 import 'package:playdown_mobile/screens/phone_b/live_session.dart';
-import 'package:playdown_mobile/ui/chrome/chrome.dart' show PdAppBar, PdSessionCard;
 import 'package:playdown_mobile/screens/phone_b/p4.dart';
 import 'package:playdown_mobile/screens/phone_b/session_view.dart';
 import 'package:playdown_mobile/ui/chat/chat.dart';
-import 'package:playdown_mobile/features/terminal/terminal.dart' show PhoneTerminalView;
+import 'package:playdown_mobile/ui/chrome/chrome.dart' show PdAppBar, PdSessionCard;
 
 import '../../data/support.dart' show FakeClock, FakeDesktop, FakeLink;
 import 'support.dart';
@@ -61,11 +61,11 @@ void main() {
     final hub = ChatSyncHub(store: _noStore(), linkOf: (_) => chatLink, clock: FakeClock());
     addTearDown(hub.dispose);
     final h = Harness((cid, sid) => P4Screen(sessionId: sid, computerId: cid), initial: location);
-    final overrides = <Override>[
+    final overrides = <Setup>[
       ...liveSessionOverrides(store, links, playdownClosed: closed),
-      shellActionsProvider.overrideWithValue(actions),
-      chatSyncHubProvider.overrideWithValue(hub),
-      prefsStoreProvider.overrideWithValue(prefs),
+      put<ShellActions>(actions),
+      put<ChatSyncHub>(hub),
+      put<PrefsStore>(prefs),
     ];
     await t.pumpWidget(h.app(overrides));
     await t.pumpAndSettle();
@@ -348,7 +348,7 @@ void main() {
   });
 
   testWidgets('Playdown quits while open: the link drops its list, the title keeps the name (verifier)', (t) async {
-    // Playdown is closed there (the provider is read once per harness), and
+    // Playdown is closed there (the cubit is read once per harness), and
     // the link still has the list it had before the S-C4 event.
     closed = {'mini'};
     await open(t, '/session/mini/c1');
@@ -366,27 +366,27 @@ void main() {
     expect(find.byType(LiveSessionScreen), findsNothing);
   });
 
-  test('sessionLiveProvider: live app + a saved computer', () {
-    final c = ProviderContainer(overrides: liveSessionOverrides(store, links));
-    addTearDown(c.dispose);
-    expect(c.read(sessionLiveProvider('mb')), isTrue);
-    expect(c.read(sessionLiveProvider('macbook')), isFalse, reason: 'a mock computer id (gallery, device shots)');
-    expect(c.read(sessionLiveProvider('forgotten')), isTrue, reason: 'never mock data for a live id');
-    final mock = ProviderContainer();
-    addTearDown(mock.dispose);
-    expect(mock.read(sessionLiveProvider('mb')), isFalse);
+  test('SessionLiveCubit: live app + a saved computer', () {
+    final c = appDeps(liveSessionOverrides(store, links));
+    addTearDown(c.close);
+    expect(c.read<SessionLiveCubit>('mb').state, isTrue);
+    expect(c.read<SessionLiveCubit>('macbook').state, isFalse, reason: 'a mock computer id (gallery, device shots)');
+    expect(c.read<SessionLiveCubit>('forgotten').state, isTrue, reason: 'never mock data for a live id');
+    final mock = appDeps();
+    addTearDown(mock.close);
+    expect(mock.read<SessionLiveCubit>('mb').state, isFalse);
   });
 
   test('switcher: computers in saved order; the current computer even when offline', () async {
     links.set('mb', down(sessions: mbRows, workspaces: mbWs));
-    final c = ProviderContainer(overrides: liveSessionOverrides(store, links));
-    addTearDown(c.dispose);
-    final sub = c.listen(sessionSwitcherProvider(const SessionKey('mb', 't1')), (_, _) {}, fireImmediately: true);
+    final c = appDeps(liveSessionOverrides(store, links));
+    addTearDown(c.close);
+    final sub = c.listen((SessionSwitcherCubit c) => c.state, (_, _) {}, key: const SessionKey('mb', 't1'), now: true);
     addTearDown(sub.close);
     await pumpEventQueue();
-    final sw = c.read(sessionSwitcherProvider(const SessionKey('mb', 't1')));
+    final sw = c.read<SessionSwitcherCubit>(const SessionKey('mb', 't1')).state;
     expect(sw.chips.map((x) => x.label), ['Release notes · Studio', 'Wave 2 build', 'Terminal 1']);
     expect(sw.chips.map((x) => x.selected), [false, false, true]);
-    expect(c.read(openSessionsProvider).map((s) => s.key), [const SessionKey('mini', 'c1')]);
+    expect(c.read<OpenSessionsCubit>().state.map((s) => s.key), [const SessionKey('mini', 'c1')]);
   });
 }

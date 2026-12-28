@@ -1,6 +1,6 @@
 // P5b · Session meters, live (MET-1…3). A drop-in for P5bScreen
 // (lib/screens/phone_b/p5b.dart, same constructor and layout, copied so the
-// golden look is kept) that reads the meter providers:
+// golden look is kept) that reads the meter cubits:
 //
 //   * the computer card: small CPU / RAM rings, "More" → P7b;
 //   * Top processes, closed until tapped (meter_processes.dart);
@@ -10,29 +10,30 @@
 //     terminal reads its status line (`agent_meters`);
 //   * Claude limits: 5-hour + Weekly, "resets in …" counting down.
 //
-// Route: /session/:cid/:sid/meters. In mock mode (goldens) the providers
+// Route: /session/:cid/:sid/meters. In mock mode (goldens) the cubits
 // return the design's numbers.
 //
 // Owner: W5-A (meters).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/tokens.dart';
+import '../../../data/mock/cubits.dart';
 import '../../../data/mock/fixtures.dart';
-import '../../../data/mock/providers.dart' show computerProvider, sessionProvider;
 import '../../../ui/chrome/chrome.dart';
-import '../../computers/ui/providers.dart' show computerViewOnlyProvider;
-import '../../sessions/data/sessions.dart' show SessionKey, liveSessionProvider, sessionsOfComputerProvider;
+import '../../computers/ui/cubits.dart';
+import '../../sessions/data/cubits.dart';
+import '../../sessions/data/sessions.dart' show SessionKey;
+import '../data/meter_cubits.dart';
 import '../data/meter_format.dart' show meterNa;
-import '../data/meter_providers.dart';
 import '../meter_texts.dart';
 import 'meter_processes.dart';
 import 'meter_widgets.dart';
 
-class P5bLiveScreen extends ConsumerWidget {
+class P5bLiveScreen extends StatelessWidget {
   const P5bLiveScreen({super.key, this.sessionId = 'wave-2-build', this.computerId});
 
   final String sessionId;
@@ -53,14 +54,14 @@ class P5bLiveScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final metersLive = ref.watch(metersLiveProvider);
-    final session = ref.watch(sessionProvider(sessionId));
+  Widget build(BuildContext context) {
+    final metersLive = context.read<MetersLive>().it;
+    final session = context.read<MockSession>(sessionId).it;
     final cid = computerId;
-    final live = cid == null ? null : ref.watch(liveSessionProvider(SessionKey(cid, sessionId)));
-    final liveComputer = cid == null ? null : ref.watch(sessionsOfComputerProvider(cid));
+    final live = cid == null ? null : context.watch<LiveSessionCubit>(SessionKey(cid, sessionId)).state;
+    final liveComputer = cid == null ? null : context.watch<SessionsOfComputerCubit>(cid).state;
     final onComputer = cid ?? session?.computerId ?? Mock.macbook.id;
-    final mockComputer = ref.watch(computerProvider(onComputer));
+    final mockComputer = context.read<MockComputer>(onComputer).it;
     final computerName = liveComputer?.name ?? mockComputer?.name ?? (cid == null ? Mock.macbook.name : '');
     final subtitle = live != null
         ? '${live.name} · ${liveComputer?.name ?? live.computerName}'
@@ -69,9 +70,9 @@ class P5bLiveScreen extends ConsumerWidget {
         : '${session.title} · $computerName';
 
     final key = SessionKey(onComputer, sessionId);
-    final m = ref.watch(sessionMeterViewProvider(key));
-    final sys = ref.watch(computerSysProvider(onComputer));
-    final limits = ref.watch(computerLimitsProvider(onComputer));
+    final m = context.watch<SessionMeterViewCubit>(key).state;
+    final sys = context.watch<ComputerSysCubit>(onComputer).state;
+    final limits = context.watch<ComputerLimitsCubit>(onComputer).state;
     final pad = MediaQuery.paddingOf(context);
 
     return Scaffold(
@@ -118,7 +119,7 @@ class P5bLiveScreen extends ConsumerWidget {
                     MeterProcessesCard(
                       computerId: onComputer,
                       computerName: computerName,
-                      canStop: metersLive && sys.online && !ref.watch(computerViewOnlyProvider(onComputer)),
+                      canStop: metersLive && sys.online && !context.watch<ComputerViewOnlyCubit>(onComputer).state,
                     ),
                     _MeterCard(
                       title: Mock.thisSession,

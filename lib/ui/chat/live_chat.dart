@@ -21,23 +21,23 @@
 //   background sheet; a row goes to its card) and the status bar.
 // - The Model pill opens the composer unit's model / effort sheet
 //   ([showModelSheet]); the composer itself can be swapped for the composer
-//   unit's ([liveComposerBuilderProvider]).
+//   unit's ([ComposerSlot]).
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/theme/tokens.dart';
-import '../../data/providers.dart';
+import '../../data/cubits.dart';
 import '../../data/sync/debug.dart';
-import '../../features/computers/ui/providers.dart' show arrivingComputerProvider, computerActionsProvider, offlineComputerProvider;
-import '../../features/session/ui/message_menu.dart';
-import '../../features/composer/composer_providers.dart';
+import '../../features/composer/composer_cubits.dart';
 import '../../features/composer/live_composer.dart';
 import '../../features/composer/live_meta.dart' show sendModeOf;
 import '../../features/composer/mode_sheet.dart';
 import '../../features/composer/model_sheet.dart';
+import '../../features/computers/ui/cubits.dart';
+import '../../features/session/ui/message_menu.dart';
 import '../../features/session/ui/open_link.dart';
 import '../chrome/chrome.dart';
 import 'blocks.dart';
@@ -48,12 +48,12 @@ import 'composer.dart';
 import 'composer_slot.dart';
 import 'live_format.dart';
 import 'live_list.dart';
-import 'turns.dart' show replyText;
 import 'markdown.dart';
 import 'messages.dart';
 import 'pending_cards.dart';
+import 'turns.dart' show replyText;
 
-class LiveChatBody extends ConsumerStatefulWidget {
+class LiveChatBody extends StatefulWidget {
   const LiveChatBody({
     super.key,
     required this.chat,
@@ -76,10 +76,10 @@ class LiveChatBody extends ConsumerStatefulWidget {
   static const viewOnlyNote = PendingTexts.viewOnly;
 
   @override
-  ConsumerState<LiveChatBody> createState() => _LiveChatBodyState();
+  State<LiveChatBody> createState() => _LiveChatBodyState();
 }
 
-class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
+class _LiveChatBodyState extends State<LiveChatBody> with Listens {
   final _text = TextEditingController();
   final _focus = FocusNode();
   final _list = LiveChatController();
@@ -98,18 +98,29 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
   /// A message was held: its menu.
   void _menu(BuildContext at, ChatPress press) => showMessageMenu(
     context,
-    ref,
     widget.chat,
     press,
     ui: ui,
     viewOnly: _viewOnly,
     onOpenLink: _openLink,
     onOpenFile: (path) =>
-        unawaited(openChatFile(context, ref, widget.chat, path, flash: (m) => mounted ? ui.showFlash(m) : null)),
+        unawaited(openChatFile(context, widget.chat, path, flash: (m) => mounted ? ui.showFlash(m) : null)),
     onRetry: _retry,
   );
 
   ChatUiState get ui => _ui;
+
+  @override
+  void initState() {
+    super.initState();
+    _flashes = _listenFlash();
+  }
+
+  /// The composer's short messages ("At most 6 attachments.") in the status bar.
+  late Watching _flashes;
+  Watching _listenFlash() => listen((ComposerFlashCubit c) => c.state, (_, msg) {
+    if (msg != null) ui.showFlash(msg);
+  }, key: widget.chat);
 
   @override
   void didUpdateWidget(LiveChatBody old) {
@@ -118,6 +129,8 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
       // Another chat in the same place: nothing open or picked carries over.
       final was = _ui;
       _ui = _newUi();
+      _flashes.close();
+      _flashes = _listenFlash();
       WidgetsBinding.instance.addPostFrameCallback((_) => was.dispose());
     }
   }
@@ -131,7 +144,7 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
     super.dispose();
   }
 
-  ChatSync get _sync => ref.read(chatSyncProvider(widget.chat));
+  ChatSync get _sync => context.read<ChatSync>(widget.chat);
 
   void _loadSteps(String tool, String agent, {int? tc, bool again = false}) =>
       _sync.loadSteps(tool, agent, tc: tc, again: again);
@@ -153,12 +166,12 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
 
   /// A link or a path tapped in a message: Playdown's browser, or Files.
   void _openLink(String link) =>
-      unawaited(openChatLink(context, ref, widget.chat, link, flash: (m) => mounted ? ui.showFlash(m) : null));
+      unawaited(openChatLink(context, widget.chat, link, flash: (m) => mounted ? ui.showFlash(m) : null));
 
   // Playdown closed on the computer (S-C4): nothing can reach the chat, so
   // the chat reads as view-only until it is back (no send, no Allow).
   bool get _viewOnly {
-    final st = ref.read(linkStatusProvider(widget.chat.computer));
+    final st = context.read<LinkStatusCubit>(widget.chat.computer).state;
     return _sync.link.viewOnly || st.viewOnly || st.playdownClosed;
   }
 
@@ -169,7 +182,7 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
   /// Cancel on a message that waits for Claude: it goes back to the
   /// composer when nothing else is typed there.
   void _cancelQueued(String cid) {
-    for (final s in ref.read(chatViewProvider(widget.chat)).sends) {
+    for (final s in context.read<ChatViewCubit>(widget.chat).state.sends) {
       if (s.cid != cid || s.state != SendState.queued) continue;
       _sync.discard(cid);
       _takeBack.value = s;
@@ -177,7 +190,7 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
   }
 
   bool _send(String text, {List<SendFile> files = const []}) {
-    final view = ref.read(chatViewProvider(widget.chat));
+    final view = context.read<ChatViewCubit>(widget.chat).state;
     if (_sendMode(view.meta, _viewOnly, hasContent: files.isNotEmpty) != ComposerSendMode.send) return false;
     syncMark('send-tap');
     if (_sync.send(text, files: files, queue: true) == null) return false;
@@ -196,7 +209,7 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
     _reconnect();
   }
 
-  void _reconnect() => ref.read(computerActionsProvider).retry(widget.chat.computer);
+  void _reconnect() => context.read<ComputerActions>().retry(widget.chat.computer);
 
   /// The composer unit's mode sheet (W3-B; Bypass asks first).
   void _modeSheet() => unawaited(showModeSheet(context, widget.chat));
@@ -211,9 +224,9 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
     unawaited(
       showPdSheet<void>(
         context,
-        (sheetContext) => Consumer(
-          builder: (context, ref, _) {
-            final bg = ChatBackground.of(ref.watch(chatViewProvider(widget.chat).select((v) => v.meta)));
+        (sheetContext) => Builder(
+          builder: (context) {
+            final bg = ChatBackground.of(context.select((ChatViewCubit c) => c.state.meta, widget.chat));
             if (bg.isEmpty) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (sheetContext.mounted) Navigator.of(sheetContext).maybePop();
@@ -234,7 +247,7 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
 
   /// Scrolls to the turn holding the card with tool id [id].
   Future<bool> _revealCard(String id) async {
-    final turns = ref.read(chatViewProvider(widget.chat)).turns;
+    final turns = context.read<ChatViewCubit>(widget.chat).state.turns;
     for (var i = turns.length - 1; i >= 0; i--) {
       final rows = turns[i].json['rows'];
       if (rows is List && _hasTool(rows, id)) return _list.revealTurn(turns[i].ix);
@@ -286,10 +299,10 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
   @override
   Widget build(BuildContext context) {
     final chat = widget.chat;
-    final view = ref.watch(chatViewProvider(chat));
-    final sync = ref.read(chatSyncProvider(chat));
+    final view = context.watch<ChatViewCubit>(chat).state;
+    final sync = context.read<ChatSync>(chat);
     sync.onTight = _list.letGo;
-    final status = ref.watch(linkStatusProvider(chat.computer).select((s) => (s.viewOnly, s.playdownClosed)));
+    final status = context.select((LinkStatusCubit c) => (c.state.viewOnly, c.state.playdownClosed), chat.computer);
     final lookOnly = status.$1 || sync.link.viewOnly;
     final viewOnly = lookOnly || status.$2;
     final meta = view.meta;
@@ -298,7 +311,7 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
 
     // Playdown closed: the header already says so; view-only gets the desktop's note.
     // Offline: what it waited for then cannot be answered.
-    final offline = ref.watch(offlineComputerProvider(chat.computer));
+    final offline = context.watch<OfflineComputerCubit>(chat.computer).state;
     final extra = _cards(view.pending, viewOnly || offline != null, note: lookOnly ? LiveChatBody.viewOnlyNote : null);
     final list = centered != null
         ? LiveChatList.centered(
@@ -328,7 +341,7 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
 
     final empty = view.turns.isEmpty && view.sends.isEmpty;
     // On its way to the computer, or waiting for what is new from it.
-    final arriving = ref.watch(arrivingComputerProvider(chat.computer));
+    final arriving = context.watch<ArrivingComputerCubit>(chat.computer).state;
     final fetching = !empty && offline == null && (view.fetching || arriving);
     Widget? hint;
     if (empty && !view.seen && view.n == null) {
@@ -361,12 +374,7 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
     final asking = view.pending.isNotEmpty;
     final reachable = offline == null && !status.$2;
     final bg = ChatBackground.of(meta);
-    final custom = ref.watch(liveComposerBuilderProvider);
-    // The composer's short messages ("At most 6 attachments.") in the status bar.
-    ref.listen<String?>(composerFlashProvider(chat), (_, msg) {
-      if (msg != null) ui.showFlash(msg);
-    });
-
+    final custom = context.read<ComposerSlot>().it;
     Widget composer(BuildContext context) {
       final send = _sendMode(meta, viewOnly);
       if (custom != null) {

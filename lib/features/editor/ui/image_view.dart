@@ -7,46 +7,43 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
 import '../../../ui/chrome/screen_image.dart';
+import '../../downloads/data/downloads.dart';
+import '../../downloads/ui/download_texts.dart';
 import '../data/doc_store.dart';
 import '../data/editor_files.dart';
 import '../data/editor_texts.dart';
-import '../../downloads/data/downloads.dart' show downloadsProvider;
-import '../../downloads/ui/download_texts.dart';
 
 /// The bytes of a picture on a computer (kept while shown).
-final editorImageProvider = FutureProvider.autoDispose.family<Uint8List, DocKey>((ref, key) async {
-  final docs = ref.watch(editorDocsProvider(key.computer));
-  if (!docs.link.online) {
-    // From the project's offline copy, as large as the computer would send.
-    final copy = await docs.copied?.call(key.path);
-    if (copy != null && copy.size <= 25 * 1024 * 1024) return copy.file.readAsBytes();
-  }
-  return docs.files.image(key.path);
-});
+class EditorImageCubit extends LoadCubit<Uint8List> {
+  EditorImageCubit(Deps deps, DocKey key)
+    : super(deps, (deps) async {
+        final docs = deps.read<EditorDocs>(key.computer);
+        if (!docs.link.online) {
+          // From the project's offline copy, as large as the computer would send.
+          final copy = await docs.copied?.call(key.path);
+          if (copy != null && copy.size <= 25 * 1024 * 1024) return copy.file.readAsBytes();
+        }
+        return docs.files.image(key.path);
+      }, again: true);
+}
 
-class EditorImageView extends ConsumerWidget {
+class EditorImageView extends StatelessWidget {
   const EditorImageView({super.key, required this.docKey});
 
   final DocKey docKey;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final img = ref.watch(editorImageProvider(docKey));
-    void download() => ref.read(downloadsProvider.notifier).start(docKey.computer, docKey.path);
-    return img.when(
-      loading: () => Center(child: Text(EditorTexts.loading, style: PdText.small)),
-      error: (e, _) => EditorMessage(
-        text: editorErrorText(e),
-        action: EditorTexts.tryAgain,
-        onAction: () => ref.invalidate(editorImageProvider(docKey)),
-        onDownload: download,
-      ),
-      data: (bytes) => InteractiveViewer(
+  Widget build(BuildContext context) {
+    final img = context.watch<EditorImageCubit>(docKey).state;
+    void download() => context.read<DownloadsCubit>().start(docKey.computer, docKey.path);
+    final bytes = img.value;
+    if (bytes != null) {
+      return InteractiveViewer(
         minScale: .5,
         maxScale: 8,
         child: Center(
@@ -56,7 +53,15 @@ class EditorImageView extends ConsumerWidget {
             errorBuilder: (_, _, _) => EditorMessage(text: EditorTexts.notText, onDownload: download),
           ),
         ),
-      ),
+      );
+    }
+    final error = img.error;
+    if (error == null) return Center(child: Text(EditorTexts.loading, style: PdText.small));
+    return EditorMessage(
+      text: editorErrorText(error),
+      action: EditorTexts.tryAgain,
+      onAction: () => context.read<EditorImageCubit>(docKey).reload(),
+      onDownload: download,
     );
   }
 }
@@ -90,4 +95,8 @@ class EditorMessage extends StatelessWidget {
       ),
     ),
   );
+}
+
+void registerEditorImageView(Deps deps) {
+  deps.keyed<EditorImageCubit, DocKey>(EditorImageCubit.new, temporary: true);
 }

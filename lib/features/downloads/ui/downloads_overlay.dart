@@ -5,14 +5,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/shell/adaptive.dart';
 import '../../../app/shell/phone_shell.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
-import '../../files/ui/files_providers.dart' show filesComputerNameProvider;
+import '../../files/ui/files_cubits.dart';
 import '../data/downloads.dart';
 import '../data/file_saver.dart';
 import 'download_texts.dart';
@@ -53,7 +53,7 @@ class OpenPopups extends NavigatorObserver {
   }
 }
 
-class DownloadsOverlay extends ConsumerWidget {
+class DownloadsOverlay extends StatelessWidget {
   const DownloadsOverlay({super.key, required this.popups, required this.child});
 
   /// The cards are over everything, so they give way to these.
@@ -65,9 +65,9 @@ class DownloadsOverlay extends ConsumerWidget {
   static const most = 3;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final all = [
-      for (final d in ref.watch(downloadsProvider))
+      for (final d in context.watch<DownloadsCubit>().state)
         if (!d.hidden) d,
     ];
     final wide = isTabletLayout(context);
@@ -115,25 +115,25 @@ class DownloadsOverlay extends ConsumerWidget {
   }
 }
 
-class DownloadCard extends ConsumerStatefulWidget {
+class DownloadCard extends StatefulWidget {
   const DownloadCard(this.download, {super.key});
 
   final Download download;
 
   @override
-  ConsumerState<DownloadCard> createState() => _DownloadCardState();
+  State<DownloadCard> createState() => _DownloadCardState();
 }
 
-class _DownloadCardState extends ConsumerState<DownloadCard> {
+class _DownloadCardState extends State<DownloadCard> {
   /// Instead of the state: what a button came to.
   String? _said;
 
-  Downloads get _all => ref.read(downloadsProvider.notifier);
+  DownloadsCubit get _all => context.read<DownloadsCubit>();
 
   Future<void> _do(Future<bool> Function(FileSaver, String) what, String orElse) async {
     var ok = false;
     try {
-      ok = await what(ref.read(fileSaverProvider), widget.download.saved!.uri);
+      ok = await what(context.read<FileSaver>(), widget.download.saved!.uri);
     } on SaveError {
       // said below
     }
@@ -146,7 +146,7 @@ class _DownloadCardState extends ConsumerState<DownloadCard> {
   @override
   Widget build(BuildContext context) {
     final d = widget.download;
-    final computer = ref.watch(filesComputerNameProvider(d.computer));
+    final computer = context.watch<FilesComputerNameCubit>(d.computer).state;
     final failed = d.phase == DownloadPhase.failed;
     final state = _said ?? DownloadTexts.state(d, computer.isEmpty ? 'the computer' : computer);
     return Semantics(

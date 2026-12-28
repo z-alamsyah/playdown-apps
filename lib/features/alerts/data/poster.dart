@@ -45,7 +45,7 @@ class NoopAlertPoster implements AlertPoster {
 }
 
 /// [AlertPoster] over a method channel (default: W6-B's `pd/alerts`
-/// `postAlert` / `cancelAlert`). W6-B's `alertsPlatformProvider` is the
+/// `postAlert` / `cancelAlert`). W6-B's `AlertsPlatform` is the
 /// richer equivalent (post outcome, iOS stand-in).
 class ChannelAlertPoster implements AlertPoster {
   ChannelAlertPoster({

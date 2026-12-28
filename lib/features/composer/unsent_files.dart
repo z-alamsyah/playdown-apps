@@ -17,8 +17,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show ChangeNotifier, compute;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../data/sync/models.dart';
 
 /// In memory only without a [folder] (tests, or no place to keep them). Tells
@@ -171,9 +171,11 @@ void _writeAll((String, List<SendFile>) job) {
   next.renameSync(path);
 }
 
-/// main.dart overrides it with one that keeps them on the device.
-final unsentFilesProvider = Provider<UnsentFiles>((ref) {
-  final files = UnsentFiles();
-  ref.onDispose(files.dispose);
-  return files;
-});
+void registerComposerUnsentFiles(Deps deps) {
+  // main.dart overrides it with one that keeps them on the device.
+  deps.lazy<UnsentFiles>((deps) {
+    final files = UnsentFiles();
+    deps.onClose(files.dispose);
+    return files;
+  });
+}

@@ -19,28 +19,27 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/router.dart';
 import '../../app/theme/tokens.dart';
-import '../../data/providers.dart';
-import '../../features/session/data/providers.dart';
-import '../../features/terminal/terminal.dart' show PhoneTerminalView;
+import '../../data/cubits.dart';
+import '../../features/files/ui/files_cubits.dart' show FilesRoutes;
+import '../../features/session/data/cubits.dart';
 import '../../features/session/data/session_actions.dart';
-import '../../features/files/ui/files_providers.dart' show FilesRoutes;
-import '../../features/sessions/data/providers.dart' show sessionRootLookupProvider;
 import '../../features/session/data/session_shell.dart';
 import '../../features/session/ui/session_shell_ui.dart';
 import '../../features/session/ui/session_texts.dart';
 import '../../features/session/ui/sessions_sheet.dart';
-import '../../features/sessions/data/local_store.dart' show muteIdOf;
-import '../../features/sessions/data/providers.dart' show sessionMutesProvider, sessionsLocalProvider;
+import '../../features/sessions/data/cubits.dart';
+import '../../features/sessions/data/local_store.dart';
+import '../../features/terminal/terminal.dart' show PhoneTerminalView;
 import '../../ui/chat/chat.dart';
 import '../../ui/chrome/chrome.dart';
 
-class LiveSessionScreen extends ConsumerStatefulWidget {
+class LiveSessionScreen extends StatefulWidget {
   const LiveSessionScreen({
     super.key,
     required this.computer,
@@ -66,10 +65,10 @@ class LiveSessionScreen extends ConsumerStatefulWidget {
   final Duration listWait;
 
   @override
-  ConsumerState<LiveSessionScreen> createState() => _LiveSessionScreenState();
+  State<LiveSessionScreen> createState() => _LiveSessionScreenState();
 }
 
-class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
+class _LiveSessionScreenState extends State<LiveSessionScreen> {
   bool _sessions = false;
   bool _menu = false;
 
@@ -142,7 +141,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   /// The session's folder in the file browser (wave 4); the computer's
   /// projects when the folder is not known.
   void _openFiles() {
-    final root = ref.read(sessionRootLookupProvider)(widget.computer, widget.id);
+    final root = context.read<SessionRootOf>().it(widget.computer, widget.id);
     _router?.push(root == null || root.isEmpty ? Routes.computer(widget.computer) : FilesRoutes.browse(widget.computer, root));
   }
 
@@ -166,10 +165,10 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     // The menu route is popping; act after it is gone.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      final actions = ref.read(shellActionsProvider);
+      final actions = context.read<ShellActions>();
       switch (a) {
         case SessionMenuAction.rename:
-          final name = await showRenameSession(context, current: _name(ref.read(shellSessionProvider(_key)), kind));
+          final name = await showRenameSession(context, current: _name(context.read<ShellSessionCubit>(_key).state, kind));
           if (name != null && mounted) actions.rename(_key, name);
         case SessionMenuAction.meters:
           _openMeters();
@@ -178,7 +177,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         case SessionMenuAction.stop:
           if (kind != null) actions.stop(_key, kind);
         case SessionMenuAction.close:
-          final ok = await confirmCloseSession(context, name: _name(ref.read(shellSessionProvider(_key)), kind));
+          final ok = await confirmCloseSession(context, name: _name(context.read<ShellSessionCubit>(_key).state, kind));
           if (ok && mounted) {
             actions.close(_key);
             _leave();
@@ -190,7 +189,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   // ------------------------------------------------------------------ mute
   String? _sid(ShellKind? kind) {
     if (kind != ShellKind.chat) return null;
-    final sid = ref.read(chatViewProvider(_chat)).meta?['sid'];
+    final sid = context.read<ChatViewCubit>(_chat).state.meta?['sid'];
     return sid is String && sid.isNotEmpty ? sid : null;
   }
 
@@ -202,12 +201,12 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   }
 
   bool _muted(ShellKind? kind) {
-    final muted = ref.read(sessionMutesProvider(widget.computer));
+    final muted = context.read<SessionMutesCubit>(widget.computer).state;
     return _muteIds(kind).any(muted.contains);
   }
 
   Future<void> _toggleMute(ShellKind? kind) async {
-    final local = ref.read(sessionsLocalProvider);
+    final local = context.read<SessionsLocal>();
     final ids = _muteIds(kind);
     if (_muted(kind)) {
       for (final id in ids) {
@@ -233,9 +232,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(shellSessionProvider(_key));
-    final c = ref.watch(shellComputerProvider(widget.computer));
-    final sw = ref.watch(sessionSwitcherProvider(_key));
+    final s = context.watch<ShellSessionCubit>(_key).state;
+    final c = context.watch<ShellComputerCubit>(widget.computer).state;
+    final sw = context.watch<SessionSwitcherCubit>(_key).state;
     if (s != null) {
       _seen = true;
       _kind = s.kind;
@@ -253,7 +252,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final kind = s?.kind ?? _kind ?? (presence == ShellPresence.offline ? ShellKind.chat : null);
     if (kind == ShellKind.chat) {
       // Rebuild when the chat's sid arrives (mute key).
-      ref.watch(chatViewProvider(_chat).select((v) => v.meta?['sid']));
+      context.select((ChatViewCubit c) => c.state.meta?['sid'], _chat);
     }
     final computerName = c.name ?? widget.computerName;
     final pad = MediaQuery.paddingOf(context);

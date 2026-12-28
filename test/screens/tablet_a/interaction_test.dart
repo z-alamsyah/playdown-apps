@@ -3,9 +3,9 @@
 // the real router. Owner: tablet_a screen builder.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/app.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart';
 import 'package:playdown_mobile/screens/tablet_a/t1.dart';
@@ -32,7 +32,7 @@ Future<void> _pumpApp(WidgetTester tester, String location) async {
   tester.view.physicalSize = _tablet;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(ProviderScope(child: PlaydownApp(initialLocation: location)));
+  await tester.pumpWidget(AppScope(child: PlaydownApp(initialLocation: location)));
   await tester.pumpAndSettle();
 }
 

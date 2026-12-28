@@ -17,8 +17,8 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../downloads/data/download_source.dart';
 import '../../files/data/paths.dart';
 import '../../prefs/prefs_store.dart';
@@ -82,8 +82,6 @@ class SharedFolder {
 /// `{host: {computer, base, own}}`, the one used last at the end. Kept, so the
 /// tabs of the last run open again.
 final browserFilesPref = PrefKeys.json('browser.files');
-
-final fileAddressesProvider = Provider<FileAddresses>((ref) => FileAddresses(ref.watch(prefsStoreProvider)));
 
 class FileAddresses {
   FileAddresses(this._prefs, {Random? random}) : _random = random ?? Random.secure();
@@ -317,3 +315,7 @@ String contentType(String path) => switch (_ext(path)) {
   'ogg' => 'audio/ogg',
   _ => 'application/octet-stream',
 };
+
+void registerBrowserDataFileSite(Deps deps) {
+  deps.lazy<FileAddresses>((deps) => FileAddresses(deps.read<PrefsStore>()));
+}

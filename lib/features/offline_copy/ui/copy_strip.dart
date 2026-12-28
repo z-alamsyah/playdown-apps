@@ -5,27 +5,27 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
-import '../../files/ui/files_providers.dart';
+import '../../files/ui/files_cubits.dart';
 import '../data/offline_copies.dart';
 import 'copy_dialog.dart';
 import 'copy_texts.dart';
 
 /// The state in words, kept up to date ("5 min ago").
-class CopyStateText extends ConsumerStatefulWidget {
+class CopyStateText extends StatefulWidget {
   const CopyStateText(this.project, {super.key, this.style});
 
   final FilesRoot project;
   final TextStyle? style;
 
   @override
-  ConsumerState<CopyStateText> createState() => _CopyStateTextState();
+  State<CopyStateText> createState() => _CopyStateTextState();
 }
 
-class _CopyStateTextState extends ConsumerState<CopyStateText> {
+class _CopyStateTextState extends State<CopyStateText> {
   late final Timer _tick = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
 
   @override
@@ -43,15 +43,15 @@ class _CopyStateTextState extends ConsumerState<CopyStateText> {
   @override
   Widget build(BuildContext context) {
     final p = widget.project;
-    final copy = ref.watch(offlineCopyProvider(p));
+    final copy = context.watch<OfflineCopyCubit>(p).state;
     if (copy == null) return const SizedBox.shrink();
     final bad = copy.phase == CopyPhase.failed || copy.phase == CopyPhase.noSpace;
     final style = widget.style ?? PdText.small;
     return Text(
       CopyTexts.state(
         copy,
-        online: ref.watch(filesLinkStateProvider(p.computer)).online,
-        computer: ref.watch(filesComputerNameProvider(p.computer)),
+        online: context.watch<FilesLinkStateCubit>(p.computer).state.online,
+        computer: context.watch<FilesComputerNameCubit>(p.computer).state,
         now: DateTime.now(),
       ),
       style: bad ? style.copyWith(color: PdColors.danger) : style,
@@ -77,14 +77,14 @@ class CopyProgress extends StatelessWidget {
   );
 }
 
-class CopyStrip extends ConsumerWidget {
+class CopyStrip extends StatelessWidget {
   const CopyStrip(this.project, {super.key});
 
   final FilesRoot project;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final copy = ref.watch(offlineCopyProvider(project));
+  Widget build(BuildContext context) {
+    final copy = context.watch<OfflineCopyCubit>(project).state;
     if (copy == null) return const SizedBox.shrink();
     return GestureDetector(
       key: const ValueKey('copy-strip'),

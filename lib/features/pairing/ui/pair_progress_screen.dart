@@ -7,27 +7,27 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
 import '../../computers/data/computer_color.dart';
+import '../../computers/ui/cubits.dart';
 import '../../computers/ui/dialogs.dart' show goComputers, saveComputerIdentity;
 import '../../computers/ui/identity_fields.dart';
-import '../../computers/ui/providers.dart' show computerViewProvider;
 import 'pair_flow.dart';
 import 'pair_routes.dart';
 import 'pair_widgets.dart';
 
-class PairProgressScreen extends ConsumerStatefulWidget {
+class PairProgressScreen extends StatefulWidget {
   const PairProgressScreen({super.key});
 
   @override
-  ConsumerState<PairProgressScreen> createState() => _PairProgressScreenState();
+  State<PairProgressScreen> createState() => _PairProgressScreenState();
 }
 
-class _PairProgressScreenState extends ConsumerState<PairProgressScreen> {
+class _PairProgressScreenState extends State<PairProgressScreen> {
   /// The new computer's name and colour, once it is paired.
   TextEditingController? _name;
   ComputerColor? _color;
@@ -44,7 +44,7 @@ class _PairProgressScreenState extends ConsumerState<PairProgressScreen> {
     if (name == null) return;
     unawaited(
       saveComputerIdentity(
-        ref,
+        context.read<ComputerActions>(),
         s.computerId,
         computerName: s.computerName,
         name: name.text,
@@ -54,40 +54,40 @@ class _PairProgressScreenState extends ConsumerState<PairProgressScreen> {
   }
 
   ComputerColor _colorOf(PairDone s) =>
-      _color ?? ref.read(computerViewProvider(s.computerId))?.color ?? ComputerColor.iris;
+      _color ?? context.read<ComputerViewCubit>(s.computerId).state?.color ?? ComputerColor.iris;
 
   @override
   void initState() {
     super.initState();
     // Opened with nothing running (a stale route): back to Add.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && ref.read(pairFlowProvider) is PairIdle) pairBack(context, fallback: PairRoutes.add);
+      if (mounted && context.read<PairFlowCubit>().state is PairIdle) pairBack(context, fallback: PairRoutes.add);
     });
   }
 
   bool _running(PairStage s) => s is PairConnecting || s is PairApprove;
 
   void _cancel() {
-    ref.read(pairFlowProvider.notifier).cancel();
+    context.read<PairFlowCubit>().cancel();
     pairBack(context, fallback: PairRoutes.add);
   }
 
   void _done() {
-    final s = ref.read(pairFlowProvider);
+    final s = context.read<PairFlowCubit>().state;
     if (s is PairDone) _saveIdentity(s);
-    ref.read(pairFlowProvider.notifier).reset();
+    context.read<PairFlowCubit>().reset();
     goComputers(context);
   }
 
   void _backToAdd() {
-    ref.read(pairFlowProvider.notifier).reset();
+    context.read<PairFlowCubit>().reset();
     pairBack(context, fallback: PairRoutes.add);
   }
 
   @override
   Widget build(BuildContext context) {
-    final stage = ref.watch(pairFlowProvider);
-    final flow = ref.read(pairFlowProvider.notifier);
+    final stage = context.watch<PairFlowCubit>().state;
+    final flow = context.read<PairFlowCubit>();
     final headline = PdText.sheetTitle;
     final body = PdText.body.copyWith(color: PdColors.muted, height: PdLineHeight.preview);
     final children = switch (stage) {
@@ -162,7 +162,7 @@ class _PairProgressScreenState extends ConsumerState<PairProgressScreen> {
           constraints: const BoxConstraints(maxWidth: 360),
           child: ComputerIdentityFields(
             name: _name ??= TextEditingController(
-              text: ref.read(computerViewProvider(s.computerId))?.name ?? s.computerName,
+              text: context.read<ComputerViewCubit>(s.computerId).state?.name ?? s.computerName,
             ),
             computerName: s.computerName,
             color: _colorOf(s),
@@ -199,8 +199,8 @@ class _PairProgressScreenState extends ConsumerState<PairProgressScreen> {
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) return;
-        final s = ref.read(pairFlowProvider);
-        if (_running(s) || s is PairPreparing) ref.read(pairFlowProvider.notifier).cancel();
+        final s = context.read<PairFlowCubit>().state;
+        if (_running(s) || s is PairPreparing) context.read<PairFlowCubit>().cancel();
         if (s is PairDone) _saveIdentity(s);
       },
       child: PairPage(

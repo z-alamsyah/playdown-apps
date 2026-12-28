@@ -280,7 +280,7 @@ class LiveSession {
   final DateTime? since;
 
   /// The request it waits for (S-D1 `pv`), null without it; see
-  /// [pendingPeekProvider] for the attach fallback.
+  /// [PendingPeekCubit] for the attach fallback.
   final PendingRequest? pending;
 
   /// The running workflow (S-D1 `wf`).

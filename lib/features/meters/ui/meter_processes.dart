@@ -8,31 +8,28 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../data/mock/fixtures.dart';
 import '../../../ui/chrome/chrome.dart';
 import '../data/meter_actions.dart';
+import '../data/meter_cubits.dart';
 import '../data/meter_engine.dart' show MeterError;
 import '../data/meter_format.dart' show meterNa;
-import '../data/meter_providers.dart';
 import '../meter_texts.dart';
 import 'meter_widgets.dart' show MeterFlashState, MeterNote;
 
 /// Whether "Top processes" is open: closed at first, then as it was left, on
 /// every meters screen of this run.
-final processesOpenProvider = NotifierProvider<ProcessesOpen, bool>(ProcessesOpen.new);
+class ProcessesOpenCubit extends AppCubit<bool> {
+  ProcessesOpenCubit(Deps deps) : super(false);
 
-class ProcessesOpen extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void toggle() => state = !state;
+  void toggle() => emit(!state);
 }
 
-class MeterProcessesCard extends ConsumerStatefulWidget {
+class MeterProcessesCard extends StatefulWidget {
   const MeterProcessesCard({
     super.key,
     required this.computerId,
@@ -51,10 +48,10 @@ class MeterProcessesCard extends ConsumerStatefulWidget {
   final bool bars;
 
   @override
-  ConsumerState<MeterProcessesCard> createState() => _MeterProcessesCardState();
+  State<MeterProcessesCard> createState() => _MeterProcessesCardState();
 }
 
-class _MeterProcessesCardState extends ConsumerState<MeterProcessesCard> with MeterFlashState {
+class _MeterProcessesCardState extends State<MeterProcessesCard> with MeterFlashState {
   /// Asked to stop just now: no second tap on the same ✕ by accident.
   final Set<String> _busy = {};
 
@@ -82,7 +79,7 @@ class _MeterProcessesCardState extends ConsumerState<MeterProcessesCard> with Me
     final row = p.row;
     if (row == null || _busy.contains(p.key)) return;
     final id = widget.computerId;
-    final actions = ref.read(meterActionsProvider);
+    final actions = context.read<MeterActions>();
     final force = actions.forceable(id, row);
     setState(() => _busy.add(p.key));
     try {
@@ -92,7 +89,7 @@ class _MeterProcessesCardState extends ConsumerState<MeterProcessesCard> with Me
       _look?.cancel();
       _look = Timer(_grace, () {
         if (!mounted || widget.computerId != id) return;
-        final still = ref.read(computerProcessesProvider(id)).rows.any((r) => r.key == p.key);
+        final still = context.read<ComputerProcessesCubit>(id).state.rows.any((r) => r.key == p.key);
         if (still) flash(MeterTexts.stillRunning(row.name));
       });
     } on MeterError catch (e) {
@@ -105,7 +102,7 @@ class _MeterProcessesCardState extends ConsumerState<MeterProcessesCard> with Me
 
   @override
   Widget build(BuildContext context) {
-    final open = ref.watch(processesOpenProvider);
+    final open = context.watch<ProcessesOpenCubit>().state;
     return PdMeterCard(
       children: [
         Semantics(
@@ -116,7 +113,7 @@ class _MeterProcessesCardState extends ConsumerState<MeterProcessesCard> with Me
           child: GestureDetector(
             key: const ValueKey('processes-toggle'),
             behavior: HitTestBehavior.opaque,
-            onTap: () => ref.read(processesOpenProvider.notifier).toggle(),
+            onTap: () => context.read<ProcessesOpenCubit>().toggle(),
             child: SizedBox(
               height: 28,
               child: Row(
@@ -143,10 +140,10 @@ class _MeterProcessesCardState extends ConsumerState<MeterProcessesCard> with Me
 
   Widget _list() {
     final id = widget.computerId;
-    final live = ref.watch(metersLiveProvider);
-    final procs = ref.watch(computerProcessesProvider(id));
+    final live = context.read<MetersLive>().it;
+    final procs = context.watch<ComputerProcessesCubit>(id).state;
     final rowHeight = MediaQuery.textScalerOf(context).scale(15) + 25;
-    final actions = ref.read(meterActionsProvider);
+    final actions = context.read<MeterActions>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -283,4 +280,8 @@ class _ProcessRow extends StatelessWidget {
       ),
     );
   }
+}
+
+void registerMetersMeterProcesses(Deps deps) {
+  deps.lazy<ProcessesOpenCubit>(ProcessesOpenCubit.new);
 }

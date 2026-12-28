@@ -8,15 +8,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../data/mock/fixtures.dart';
+import '../../../data/sync/clock.dart';
 import '../../../screens/phone_c/widgets/common.dart' show pcCss;
 import '../../../ui/chrome/chrome.dart';
-import '../../computers/ui/providers.dart' show arrivingComputerProvider, computerActionsProvider, offlineComputerProvider;
+import '../../computers/ui/cubits.dart';
 import '../data/meter_format.dart' show meterNa;
-import '../data/meter_providers.dart';
 
 /// `.ring` + `.rcap`: 124px ring with value + label, caption and state.
 /// [percent] null draws an empty ring with "n/a".
@@ -159,7 +159,7 @@ mixin MeterFlashState<T extends StatefulWidget> on State<T> {
 }
 
 /// Over the meters of an offline computer: since when they stand still.
-class MeterOfflineBar extends ConsumerWidget {
+class MeterOfflineBar extends StatelessWidget {
   const MeterOfflineBar({super.key, required this.computer, this.at, this.fetching = false, this.margin = const EdgeInsets.only(bottom: PdSpace.s8)});
 
   final String computer;
@@ -170,15 +170,15 @@ class MeterOfflineBar extends ConsumerWidget {
   final EdgeInsets margin;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final offline = ref.watch(offlineComputerProvider(computer));
-    final arriving = ref.watch(arrivingComputerProvider(computer));
+  Widget build(BuildContext context) {
+    final offline = context.watch<OfflineComputerCubit>(computer).state;
+    final arriving = context.watch<ArrivingComputerCubit>(computer).state;
     if (offline == null) return PdFetchLine(fetching || arriving);
     return PdOfflineBar(
       busy: arriving,
       offline.line(shown: 'Last updated', at: at),
       margin: margin,
-      onReconnect: () => ref.read(computerActionsProvider).retry(computer),
+      onReconnect: () => context.read<ComputerActions>().retry(computer),
     );
   }
 }
@@ -198,7 +198,7 @@ class MeterStill extends StatelessWidget {
 
 /// Rebuilds [builder] with the time now, every [every] (running time and
 /// "resets in" count on). [tick] false draws once (mock data: no timer).
-class MeterClock extends ConsumerStatefulWidget {
+class MeterClock extends StatefulWidget {
   const MeterClock({super.key, required this.builder, this.tick = true, this.every = const Duration(seconds: 15)});
 
   final Widget Function(BuildContext context, DateTime now) builder;
@@ -206,10 +206,10 @@ class MeterClock extends ConsumerStatefulWidget {
   final Duration every;
 
   @override
-  ConsumerState<MeterClock> createState() => _MeterClockState();
+  State<MeterClock> createState() => _MeterClockState();
 }
 
-class _MeterClockState extends ConsumerState<MeterClock> {
+class _MeterClockState extends State<MeterClock> {
   Timer? _timer;
 
   @override
@@ -236,5 +236,5 @@ class _MeterClockState extends ConsumerState<MeterClock> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, ref.read(meterClockProvider).now());
+  Widget build(BuildContext context) => widget.builder(context, context.read<SyncClock>().now());
 }

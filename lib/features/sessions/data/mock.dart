@@ -1,7 +1,7 @@
 // The design's fixtures (lib/data/mock) as sessions data, for goldens, the
-// gallery and widget tests: the providers return these while the app is not
-// wired to the saved computers (see providers.dart), and tests can override
-// the providers with them.
+// gallery and widget tests: the cubits return these while the app is not
+// wired to the saved computers (see cubits.dart), and tests can override
+// the cubits with them.
 //
 // Folder roots are the fixtures' `Folder.path` (the route identity of the
 // mock folders), and every string is the fixture's own.

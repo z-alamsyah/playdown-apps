@@ -9,26 +9,26 @@
 // Owner: W4-C (editor).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../data/mock/fixtures.dart';
 import '../../../screens/tablet_b/widgets/glyphs.dart' show Sprite, WsToolButton;
 import '../../../ui/chrome/chrome.dart';
+import '../../browser/data/file_site.dart' show opensInBrowser;
+import '../../browser/ui/open_browser.dart' show openFilePage;
+import '../../downloads/ui/download_texts.dart';
 import '../data/doc_store.dart';
 import '../data/editor_link.dart';
 import '../data/editor_prefs.dart';
 import '../data/editor_session.dart';
 import '../data/editor_texts.dart';
 import '../data/file_kind.dart';
-import '../../browser/data/file_site.dart' show opensInBrowser;
-import '../../browser/ui/open_browser.dart' show openFilePage;
-import '../../downloads/ui/download_texts.dart';
 import 'editor_actions.dart';
 import 'editor_body.dart';
 
-class LiveEditorPane extends ConsumerWidget {
+class LiveEditorPane extends StatelessWidget {
   const LiveEditorPane({super.key, required this.computer, required this.root, required this.path, this.line});
 
   final String computer;
@@ -47,7 +47,7 @@ class LiveEditorPane extends ConsumerWidget {
 
   DocKey get docKey => DocKey(computer, path);
 
-  void _menu(BuildContext context, WidgetRef ref, EditorActions a) {
+  void _menu(BuildContext context, EditorActions a) {
     final box = context.findRenderObject() as RenderBox?;
     final screen = MediaQuery.sizeOf(context);
     final origin = box?.localToGlobal(Offset.zero) ?? Offset.zero;
@@ -66,7 +66,7 @@ class LiveEditorPane extends ConsumerWidget {
           PdMenuEntry.item(
             icon: PdIcons.globe,
             label: EditorTexts.openInBrowser,
-            onTap: () => openFilePage(context, ref, computer, path, root: root),
+            onTap: () => openFilePage(context, computer, path, root: root),
           ),
         PdMenuEntry.item(icon: PdIcons.download, label: DownloadTexts.download, onTap: a.download),
         PdMenuEntry.item(icon: PdIcons.link, label: EditorTexts.copyPath, onTap: () => a.copyPath()),
@@ -76,16 +76,16 @@ class LiveEditorPane extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
-    builder: (context, c) => _build(context, ref, compact: c.maxWidth < compactBelow),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => _build(context, compact: c.maxWidth < compactBelow),
   );
 
-  Widget _build(BuildContext context, WidgetRef ref, {required bool compact}) {
-    final docs = ref.watch(editorDocsProvider(computer));
-    final session = ref.watch(editorSessionProvider(docKey));
-    final settings = ref.watch(editorSettingsProvider);
-    final viewOnly = ref.watch(editorReadOnlyProvider(computer));
-    final actions = EditorActions(ref, docKey, root: root);
+  Widget _build(BuildContext context, {required bool compact}) {
+    final docs = context.read<EditorDocs>(computer);
+    final session = context.read<EditorSession>(docKey);
+    final settings = context.watch<EditorSettingsCubit>().state;
+    final viewOnly = context.watch<EditorReadOnlyCubit>(computer).state;
+    final actions = EditorActions(context.deps, docKey, root: root);
     final image = isImageFile(path);
     return ListenableBuilder(
       listenable: Listenable.merge([docs, session]),
@@ -165,7 +165,7 @@ class LiveEditorPane extends ConsumerWidget {
                 size: PdButtonSize.small,
                 onPressed: (d?.dirty ?? false) && !(d?.saving ?? false) ? () => actions.save(context) : null,
               ),
-            Builder(builder: (context) => PdIconButton(PdIcons.more, tooltip: EditorTexts.more, onPressed: () => _menu(context, ref, actions))),
+            Builder(builder: (context) => PdIconButton(PdIcons.more, tooltip: EditorTexts.more, onPressed: () => _menu(context, actions))),
           ],
         ];
         return Column(

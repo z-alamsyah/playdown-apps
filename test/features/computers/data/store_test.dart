@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
-import 'package:playdown_mobile/features/computers/data/providers.dart' show openComputerStore, computersFileName;
+import 'package:playdown_mobile/features/computers/data/cubits.dart' show openComputerStore, computersFileName;
 import 'package:playdown_mobile/features/computers/data/store.dart';
 import 'package:playdown_mobile/platform/fake_platform.dart';
 

@@ -1,8 +1,8 @@
 // Wire parsing and formatting of the meters (MET-1…3).
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/features/meters/data/meter_cubits.dart';
 import 'package:playdown_mobile/features/meters/data/meter_format.dart';
-import 'package:playdown_mobile/features/meters/data/meter_providers.dart';
 import 'package:playdown_mobile/features/meters/data/meter_wire.dart';
 import 'package:playdown_mobile/features/sessions/data/models.dart' show WorkflowProgress;
 

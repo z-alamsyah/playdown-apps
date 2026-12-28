@@ -2,8 +2,8 @@
 // panel's header, switch and field, then what was found, under each folder.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
@@ -37,7 +37,7 @@ class SearchFolder {
   SearchScope get scope => (computer: computer, root: root);
 }
 
-class FoldersSearchPanel extends ConsumerStatefulWidget {
+class FoldersSearchPanel extends StatefulWidget {
   const FoldersSearchPanel({
     super.key,
     required this.folders,
@@ -62,14 +62,14 @@ class FoldersSearchPanel extends ConsumerStatefulWidget {
   final SearchTimer? timer;
 
   @override
-  ConsumerState<FoldersSearchPanel> createState() => _FoldersSearchPanelState();
+  State<FoldersSearchPanel> createState() => _FoldersSearchPanelState();
 }
 
-class _FoldersSearchPanelState extends ConsumerState<FoldersSearchPanel> {
+class _FoldersSearchPanelState extends State<FoldersSearchPanel> {
   /// Rows of a folder before "Show all".
   static const _few = 12;
 
-  late final _search = FoldersSearch(source: ref.read(searchSourceProvider), timer: widget.timer);
+  late final _search = FoldersSearch(source: context.read<SearchSource>(), timer: widget.timer);
   final _all = <SearchScope>{};
 
   @override

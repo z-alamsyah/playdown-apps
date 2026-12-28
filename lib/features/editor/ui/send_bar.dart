@@ -9,15 +9,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
-import '../../../data/providers.dart' show chatSyncProvider;
-import '../../../data/sync/chat_sync.dart' show ChatRef;
+import '../../../data/sync/chat_sync.dart';
 import '../../../screens/tablet_b/widgets/glyphs.dart' show WsSendBar;
 import '../../../ui/chrome/chrome.dart';
-import '../../sessions/data/sessions.dart' show FolderKey, folderSessionsProvider, sessionsOfComputerProvider;
+import '../../sessions/data/cubits.dart';
+import '../../sessions/data/sessions.dart' show FolderKey;
 import '../data/editor_texts.dart';
 import '../data/file_kind.dart';
 import '../data/notes.dart';
@@ -39,37 +39,29 @@ class SendTarget {
 
 /// The chat sessions of the folder's computer, the folder's own first.
 /// Goldens override it ("Wave 2 build").
-final editorSendTargetsProvider = Provider.autoDispose.family<List<SendTarget>, EditorFolder>((ref, f) {
-  final own = ref.watch(folderSessionsProvider(FolderKey(f.computer, f.root)));
-  final all = ref.watch(sessionsOfComputerProvider(f.computer))?.sessions ?? const [];
-  final seen = <String>{};
-  return [
-    for (final s in [...own, ...all])
-      if (s.chat && !s.cached && seen.add(s.id)) SendTarget(ChatRef(s.computer, s.id), s.name),
-  ];
-});
+class EditorSendTargetsCubit extends ComputedCubit<List<SendTarget>> {
+  EditorSendTargetsCubit(Deps deps, EditorFolder f)
+    : super(deps, (deps) {
+        final own = deps.watch<FolderSessionsCubit>(FolderKey(f.computer, f.root)).state;
+        final all = deps.watch<SessionsOfComputerCubit>(f.computer).state?.sessions ?? const [];
+        final seen = <String>{};
+        return [
+          for (final s in [...own, ...all])
+            if (s.chat && !s.cached && seen.add(s.id)) SendTarget(ChatRef(s.computer, s.id), s.name),
+        ];
+      });
+}
 
-/// The session picked last per folder (the button shows it).
-/// How notes reach a chat: its sync engine (`ui_send`). Kept alive by the
-/// send bar until the outcome is known. Tests override it.
-final editorNotesChatProvider = Provider.autoDispose.family<NotesChat, ChatRef>(
-  (ref, chat) => ChatSyncNotesChat(ref.watch(chatSyncProvider(chat))),
-);
+class EditorSendChoiceCubit extends AppCubit<ChatRef?> {
+  EditorSendChoiceCubit(Deps deps, this.folder) : super(null);
 
-final editorSendChoiceProvider = NotifierProvider.family<_Choice, ChatRef?, EditorFolder>(_Choice.new);
-
-class _Choice extends Notifier<ChatRef?> {
-  _Choice(this.folder);
   final EditorFolder folder;
 
-  @override
-  ChatRef? build() => null;
-
-  void pick(ChatRef c) => state = c;
+  void pick(ChatRef c) => emit(c);
 }
 
 /// The send bar; shown while Annotate is on and the computer has notes.
-class EditorSendBar extends ConsumerStatefulWidget {
+class EditorSendBar extends StatefulWidget {
   const EditorSendBar({super.key, required this.folder, required this.onMessage});
 
   final EditorFolder folder;
@@ -78,14 +70,14 @@ class EditorSendBar extends ConsumerStatefulWidget {
   final ValueChanged<String> onMessage;
 
   @override
-  ConsumerState<EditorSendBar> createState() => _EditorSendBarState();
+  State<EditorSendBar> createState() => _EditorSendBarState();
 }
 
-class _EditorSendBarState extends ConsumerState<EditorSendBar> {
+class _EditorSendBarState extends State<EditorSendBar> {
   bool _sending = false;
 
   SendTarget? _target(List<SendTarget> targets) {
-    final picked = ref.watch(editorSendChoiceProvider(widget.folder));
+    final picked = context.watch<EditorSendChoiceCubit>(widget.folder).state;
     if (targets.isEmpty) return null;
     return targets.firstWhere((t) => t.chat == picked, orElse: () => targets.first);
   }
@@ -116,15 +108,15 @@ class _EditorSendBarState extends ConsumerState<EditorSendBar> {
 
   Future<void> _send(SendTarget t) async {
     if (_sending) return;
-    ref.read(editorSendChoiceProvider(widget.folder).notifier).pick(t.chat);
+    context.read<EditorSendChoiceCubit>(widget.folder).pick(t.chat);
     setState(() => _sending = true);
     // Keep the chat engine alive until the outcome is known.
-    final sub = ref.listenManual<NotesChat>(editorNotesChatProvider(t.chat), (_, _) {});
+    final chat = context.deps.lease<NotesChat>(t.chat);
     try {
       final r = await sendNotes(
-        store: ref.read(notesStoreProvider),
+        store: context.read<NotesStore>(),
         computer: widget.folder.computer,
-        chat: sub.read(),
+        chat: chat.it,
         relativeOf: (p) => relativePath(widget.folder.root, p),
       );
       switch (r) {
@@ -135,21 +127,21 @@ class _EditorSendBarState extends ConsumerState<EditorSendBar> {
           widget.onMessage(why == 'busy' ? EditorTexts.notesBusy(t.name) : EditorTexts.notesFailed(why));
       }
     } finally {
-      sub.close();
+      chat.release();
       if (mounted) setState(() => _sending = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = ref.watch(notesStoreProvider);
+    final store = context.read<NotesStore>();
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) {
         final c = widget.folder.computer;
         final n = store.count(c);
         if (n == 0) return const SizedBox.shrink();
-        final targets = ref.watch(editorSendTargetsProvider(widget.folder));
+        final targets = this.context.watch<EditorSendTargetsCubit>(widget.folder).state;
         final current = _target(targets);
         final label = _sending
             ? EditorTexts.sending
@@ -175,3 +167,12 @@ class _EditorSendBarState extends ConsumerState<EditorSendBar> {
 
 /// Text style re-export for the bar's label width checks in tests.
 const editorSendBarHeight = PdSize.sendBar;
+
+void registerEditorSendBar(Deps deps) {
+  deps.keyed<EditorSendTargetsCubit, EditorFolder>(EditorSendTargetsCubit.new, temporary: true);
+  // The session picked last per folder (the button shows it).
+  // How notes reach a chat: its sync engine (`ui_send`). Kept alive by the
+  // send bar until the outcome is known. Tests override it.
+  deps.keyed<NotesChat, ChatRef>((deps, chat) => ChatSyncNotesChat(deps.read<ChatSync>(chat)), temporary: true);
+  deps.keyed<EditorSendChoiceCubit, EditorFolder>(EditorSendChoiceCubit.new);
+}

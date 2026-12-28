@@ -7,27 +7,27 @@
 // Owner: W5-B (settings + theme).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../screens/phone_c/widgets/common.dart' show PcPage;
 import '../../../ui/chrome/chrome.dart';
 import '../data/settings_actions.dart';
-import '../data/settings_providers.dart';
+import '../data/settings_cubits.dart';
 import 'settings_texts.dart';
 import 'settings_widgets.dart' show settingsBack;
 
 /// The list, with its own paddings (phone: 16; tablet: 0 on the left).
-class MutedProjectsList extends ConsumerWidget {
+class MutedProjectsList extends StatelessWidget {
   const MutedProjectsList({super.key, this.tablet = false});
 
   final bool tablet;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final groups = ref.watch(projectMuteGroupsProvider).where((g) => g.rows.isNotEmpty).toList();
-    final act = ref.read(settingsActionsProvider);
+  Widget build(BuildContext context) {
+    final groups = context.watch<ProjectMuteGroupsCubit>().state.where((g) => g.rows.isNotEmpty).toList();
+    final act = context.read<SettingsActions>();
     final side = tablet ? 0.0 : PdSpace.s16;
     final header = EdgeInsets.fromLTRB(side, PdSpace.s16, PdSpace.s16, PdSpace.s6);
     final row = EdgeInsets.fromLTRB(side, PdSpace.s10, PdSpace.s16, PdSpace.s10);

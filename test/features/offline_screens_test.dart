@@ -2,16 +2,16 @@
 // look only, with Reconnect.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
+import 'package:playdown_mobile/data/cubits.dart';
 import 'package:playdown_mobile/data/models.dart' show SessionKind, SessionStatus;
 import 'package:playdown_mobile/data/offline/offline_store.dart';
-import 'package:playdown_mobile/data/providers.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
-import 'package:playdown_mobile/features/computers/ui/providers.dart';
+import 'package:playdown_mobile/features/computers/ui/cubits.dart';
 import 'package:playdown_mobile/features/editor/data/editor_link.dart';
 import 'package:playdown_mobile/features/editor/ui/p8_live.dart';
 import 'package:playdown_mobile/features/files/ui/files_panel_live.dart';
@@ -33,7 +33,7 @@ import 'meters/fakes.dart';
 final _seen = DateTime.now().subtract(const Duration(minutes: 20));
 
 class _Retries extends ComputerActions {
-  _Retries(super.ref, this.log);
+  _Retries(super.deps, this.log);
 
   final List<String> log;
 
@@ -43,13 +43,13 @@ class _Retries extends ComputerActions {
 
 /// Computer "Studio" is offline, last seen 20 minutes ago; Reconnect goes to
 /// [retries].
-List<Override> _offline(String id, List<String> retries) => [
-  offlineComputerProvider.overrideWith((ref, c) => c == id ? OfflineComputer('Studio', _seen) : null),
-  computerActionsProvider.overrideWith((ref) => _Retries(ref, retries)),
+List<Setup> _offline(String id, List<String> retries) => [
+  stubWith<OfflineComputerCubit>((deps, c) => c == id ? OfflineComputer('Studio', _seen) : null),
+  make<ComputerActions>((deps) => _Retries(deps, retries)),
 ];
 
-Widget _app(Widget body, List<Override> overrides) => ProviderScope(
-  overrides: overrides,
+Widget _app(Widget body, List<Setup> overrides) => AppScope(
+  setups: overrides,
   child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildPdTheme(), home: Scaffold(body: body)),
 );
 
@@ -57,6 +57,11 @@ void _size(WidgetTester t, Size size) {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
+}
+
+class _Arriving extends AppCubit<bool> {
+  _Arriving() : super(false);
+  void now() => emit(true);
 }
 
 void main() {
@@ -147,7 +152,7 @@ void main() {
     addTearDown(hub.dispose);
     await t.pumpWidget(
       _app(const LiveChatBody(chat: ChatRef('pc', 'r1')), [
-        chatSyncHubProvider.overrideWithValue(hub),
+        put<ChatSyncHub>(hub),
         ..._offline('pc', retries),
       ]),
     );
@@ -173,9 +178,9 @@ void main() {
     final retries = <String>[];
     final port = files.p7cFixture();
     final store = MemoryOfflineStore();
-    List<Override> over() => [
+    List<Setup> over() => [
       ...files.filesOverrides(port, nav: files.RecordingNav()),
-      offlineStoreProvider.overrideWithValue(store),
+      put<OfflineStore>(store),
       ..._offline(files.kComputer, retries),
     ];
     await files.setPhoneSize(t);
@@ -217,8 +222,8 @@ void main() {
     await store.put('pc', OfflineKeys.text(editor.listPath), {'text': editor.listTs, 'stamp': 'v0'}, at: _seen);
     await t.pumpWidget(
       _app(const LiveP8Screen(computerId: 'pc', root: editor.root, path: editor.listPath), [
-        editorLinkProvider.overrideWith((ref, _) => editor.FakeEditorLink(online: false)),
-        openFilesStoreProvider.overrideWithValue(store),
+        makeKeyed<EditorLink, String>((deps, _) => editor.FakeEditorLink(online: false)),
+        put(OpenFilesStore(store)),
         ..._offline('pc', []),
       ]),
     );
@@ -229,7 +234,7 @@ void main() {
     expect(find.textContaining('Studio is offline'), findsOneWidget);
     final text = t.widgetList<RichText>(find.byType(RichText)).map((r) => r.text.toPlainText()).join('\n');
     expect(text, contains('listChats'));
-    expect(ProviderScope.containerOf(t.element(find.byType(LiveP8Screen))).read(editorReadOnlyProvider('pc')), isTrue);
+    expect(t.element(find.byType(LiveP8Screen)).deps.read<EditorReadOnlyCubit>('pc').state, isTrue);
     await t.pumpWidget(const SizedBox());
   });
 
@@ -259,10 +264,10 @@ void main() {
     });
     await t.pumpWidget(
       _app(const LiveMetersPanel(computerId: 'A', sessionId: 't1'), [
-        metersLiveProvider.overrideWithValue(true),
-        meterPortProvider.overrideWithValue(FakeMeterPort(isOnline: false)),
-        meterVisibleProvider.overrideWithValue(ValueNotifier(true)),
-        offlineStoreProvider.overrideWithValue(store),
+        put(MetersLive(true)),
+        put<MeterPort>(FakeMeterPort(isOnline: false)),
+        put(MeterVisible(ValueNotifier(true))),
+        put<OfflineStore>(store),
         ..._offline('A', []),
       ]),
     );
@@ -280,21 +285,22 @@ void main() {
   bool line() => find.byType(LinearProgressIndicator).evaluate().isNotEmpty;
 
   testWidgets('files: the line while the computer is reached, over what was there', (t) async {
-    var arriving = false;
+    final arriving = _Arriving();
+    addTearDown(arriving.close);
     final port = files.p7cFixture();
     await files.setPhoneSize(t);
     await t.pumpWidget(
       files.phoneApp(const P7cLiveScreen(computerId: files.kComputer, root: files.kRoot, path: 'src/chats'), [
         ...files.filesOverrides(port, nav: files.RecordingNav()),
-        offlineStoreProvider.overrideWithValue(MemoryOfflineStore()),
-        offlineComputerProvider.overrideWith((ref, _) => null),
-        arrivingComputerProvider.overrideWith((ref, _) => arriving),
+        put<OfflineStore>(MemoryOfflineStore()),
+        stubWith<OfflineComputerCubit>((deps, _) => null),
+        put<_Arriving>(arriving),
+        stubWith<ArrivingComputerCubit>((deps, _) => deps.watch<_Arriving>().state),
       ]),
     );
     await t.pumpAndSettle();
     expect(line(), isFalse);
-    arriving = true;
-    ProviderScope.containerOf(t.element(find.byType(P7cLiveScreen))).invalidate(arrivingComputerProvider);
+    arriving.now();
     await t.pump();
     await t.pump(PdFetching.delay);
     await t.pump();
@@ -309,9 +315,9 @@ void main() {
     await t.pumpWidget(
       files.phoneApp(const P7cLiveScreen(computerId: files.kComputer, root: files.kRoot, path: 'src/chats'), [
         ...files.filesOverrides(port, nav: files.RecordingNav()),
-        offlineStoreProvider.overrideWithValue(MemoryOfflineStore()),
+        put<OfflineStore>(MemoryOfflineStore()),
         ..._offline(files.kComputer, []),
-        arrivingComputerProvider.overrideWith((ref, _) => true),
+        stubWith<ArrivingComputerCubit>((deps, _) => true),
       ]),
     );
     await t.pump();
@@ -342,12 +348,12 @@ void main() {
       ..hold.add('sys_sample');
     await t.pumpWidget(
       _app(const LiveMetersPanel(computerId: 'A', sessionId: 't1'), [
-        metersLiveProvider.overrideWithValue(true),
-        meterPortProvider.overrideWithValue(port),
-        meterVisibleProvider.overrideWithValue(ValueNotifier(true)),
-        offlineStoreProvider.overrideWithValue(store),
-        offlineComputerProvider.overrideWith((ref, _) => null),
-        arrivingComputerProvider.overrideWith((ref, _) => false),
+        put(MetersLive(true)),
+        put<MeterPort>(port),
+        put(MeterVisible(ValueNotifier(true))),
+        put<OfflineStore>(store),
+        stubWith<OfflineComputerCubit>((deps, _) => null),
+        stubWith<ArrivingComputerCubit>((deps, _) => false),
       ]),
     );
     await t.pump(const Duration(milliseconds: 100));

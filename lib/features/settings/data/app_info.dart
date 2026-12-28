@@ -4,8 +4,9 @@
 // Owner: W5-B (settings + theme).
 
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+
+import '../../../app/di/di.dart';
 
 /// The app's version and build number.
 class AppVersion {
@@ -30,8 +31,10 @@ class AppVersion {
   int get hashCode => Object.hash(version, build);
 }
 
-/// Reads the installed version (tests override [appVersionReaderProvider]).
-final appVersionReaderProvider = Provider<Future<AppVersion?> Function()>((ref) => _readPackageInfo);
+/// Reads the installed version (tests override [AppVersionReader]).
+class AppVersionReader extends Held<Future<AppVersion?> Function()> {
+  const AppVersionReader(super.it);
+}
 
 Future<AppVersion?> _readPackageInfo() async {
   try {
@@ -46,4 +49,11 @@ Future<AppVersion?> _readPackageInfo() async {
 }
 
 /// The installed version; null while loading or when the platform has none.
-final appVersionProvider = FutureProvider<AppVersion?>((ref) => ref.watch(appVersionReaderProvider)());
+class AppVersionCubit extends LoadCubit<AppVersion?> {
+  AppVersionCubit(Deps deps) : super(deps, (deps) => deps.read<AppVersionReader>().it());
+}
+
+void registerSettingsDataAppInfo(Deps deps) {
+  deps.lazy<AppVersionReader>((deps) => AppVersionReader(_readPackageInfo));
+  deps.lazy<AppVersionCubit>(AppVersionCubit.new);
+}

@@ -14,11 +14,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../downloads/data/download_source.dart';
+import '../../files/ui/files_cubits.dart' show FilesRoot;
 import '../../files/ui/files_port.dart' show FilesPort, FilesWatch;
-import '../../files/ui/files_providers.dart' show FilesRoot, filesPortProvider;
+import '../../files/ui/files_port.dart';
 import '../../files/ui/link_files_port.dart' show kSkippedDirs;
 import '../../housekeeping/device.dart';
 import '../../housekeeping/limits.dart' show mb;
@@ -111,16 +112,13 @@ class CopyPlan {
   /// Free on this device; null = not known.
   final int? free;
 
-  bool get fits => free == null || bytes + OfflineCopies.reserve <= free!;
+  bool get fits => free == null || bytes + OfflineCopiesCubit.reserve <= free!;
 }
 
 class CopyError implements Exception {
   const CopyError(this.problem);
   final CopyProblem problem;
 }
-
-/// Android and iOS tell what is free.
-final copyDeviceProvider = Provider<HousekeepingDevice>((ref) => const ChannelHousekeepingDevice());
 
 @immutable
 class CopyTimes {
@@ -152,15 +150,10 @@ class CopyTimes {
   final int part;
 }
 
-/// Tests shorten them.
-final copyTimesProvider = Provider<CopyTimes>((ref) => const CopyTimes());
-
-final offlineCopiesProvider = NotifierProvider<OfflineCopies, Map<FilesRoot, OfflineCopy>>(OfflineCopies.new);
-
 /// The copy of one project; null = it is not kept.
-final offlineCopyProvider = Provider.family<OfflineCopy?, FilesRoot>(
-  (ref, project) => ref.watch(offlineCopiesProvider.select((all) => all[project])),
-);
+class OfflineCopyCubit extends ComputedCubit<OfflineCopy?> {
+  OfflineCopyCubit(Deps deps, FilesRoot project) : super(deps, (deps) => deps.select((OfflineCopiesCubit c) => c.state[project]));
+}
 
 class _Job {
   _Job(this.project, this.id);
@@ -187,7 +180,20 @@ class _Stopped implements Exception {
   const _Stopped();
 }
 
-class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
+class OfflineCopiesCubit extends AppCubit<Map<FilesRoot, OfflineCopy>> {
+  OfflineCopiesCubit(this.deps) : super(const {}) {
+    onClose(() {
+      for (final j in _jobs.values) {
+        _end(j);
+      }
+      _jobs.clear();
+    });
+    final store = _store;
+    if (store != null) unawaited(_begin(store));
+  }
+
+  final Deps deps;
+
   static const atOnce = 4;
 
   /// Tries for one file that brought nothing, before the round ends.
@@ -202,31 +208,18 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
   final List<_Job> _queue = [];
   _Job? _running;
 
-  CopyStore? get _store => ref.read(copyStoreProvider);
-  CopyTimes get _times => ref.read(copyTimesProvider);
-
-  @override
-  Map<FilesRoot, OfflineCopy> build() {
-    final store = ref.watch(copyStoreProvider);
-    ref.onDispose(() {
-      for (final j in _jobs.values) {
-        _end(j);
-      }
-      _jobs.clear();
-    });
-    if (store != null) unawaited(_begin(store));
-    return const {};
-  }
+  CopyStore? get _store => deps.read<AppCopyStore>().it;
+  CopyTimes get _times => deps.read<CopyTimes>();
 
   Future<void> _begin(CopyStore store) async {
     try {
       final rows = await store.all();
       await store.tidyFolders({for (final r in rows) r.id});
-      if (!ref.mounted) return;
-      state = {
+      if (isClosed) return;
+      emit({
         ...state,
         for (final r in rows) FilesRoot(r.computer, r.root): _of(r),
-      };
+      });
       for (final r in rows) {
         final job = _jobs.putIfAbsent(FilesRoot(r.computer, r.root), () => _Job(FilesRoot(r.computer, r.root), r.id));
         job.timer = Timer(_times.start, () => _follow(job));
@@ -245,18 +238,18 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
   );
 
   void _set(_Job job, OfflineCopy Function(OfflineCopy) how) {
-    if (!ref.mounted || job.removed) return;
-    state = {...state, job.project: how(state[job.project] ?? const OfflineCopy())};
+    if (isClosed || job.removed) return;
+    emit({...state, job.project: how(state[job.project] ?? const OfflineCopy())});
   }
 
   // ---- what the person does ----
 
   /// How big [project] is. Throws [CopyError].
   Future<CopyPlan> measure(FilesRoot project) async {
-    final source = ref.read(copySourceProvider(project.computer))();
+    final source = deps.read<CopySources>(project.computer).it();
     try {
       final list = await source.list(cleanRoot(project.root));
-      return CopyPlan(files: list.files.length, bytes: list.bytes, free: await ref.read(copyDeviceProvider).free());
+      return CopyPlan(files: list.files.length, bytes: list.bytes, free: await deps.read<HousekeepingDevice>().free());
     } catch (e) {
       throw CopyError(_problemOf(e) ?? CopyProblem.other);
     } finally {
@@ -268,7 +261,7 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
     final store = _store;
     if (store == null || _jobs.containsKey(project)) return;
     final id = await store.add(project.computer, project.root);
-    if (!ref.mounted || _jobs.containsKey(project)) return;
+    if (isClosed || _jobs.containsKey(project)) return;
     final job = _jobs[project] = _Job(project, id);
     _set(job, (_) => const OfflineCopy());
     _follow(job);
@@ -280,7 +273,7 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
     if (job == null) return;
     job.dropped = true;
     _end(job);
-    state = {...state}..remove(project);
+    emit({...state}..remove(project));
     await _store?.remove(job.id);
   }
 
@@ -314,7 +307,7 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
   void _follow(_Job job) {
     if (job.removed || job.port != null) return;
     job.timer?.cancel();
-    final FilesPort port = ref.read(filesPortProvider(job.project.computer));
+    final FilesPort port = deps.read<FilesPort>(job.project.computer);
     job.port = port;
     final FilesWatch watch = port.watch(job.project.root);
     job.watch = watch;
@@ -360,7 +353,7 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
   }
 
   Future<void> _next() async {
-    if (_running != null || _queue.isEmpty || !ref.mounted) return;
+    if (_running != null || _queue.isEmpty || isClosed) return;
     final job = _running = _queue.removeAt(0);
     job
       ..again = false
@@ -371,7 +364,7 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
     } finally {
       _running = null;
     }
-    if (!ref.mounted) return;
+    if (isClosed) return;
     if (!job.removed) {
       if (job.again) {
         _soon(job);
@@ -387,11 +380,11 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
   /// When to try again by itself; null = when something happens.
   Future<Duration?> _round(_Job job) async {
     final store = _store!;
-    final source = job.source = ref.read(copySourceProvider(job.project.computer))();
+    final source = job.source = deps.read<CopySources>(job.project.computer).it();
     final root = cleanRoot(job.project.root);
     final online = job.port!;
     void check() {
-      if (job.removed || !ref.mounted) throw const _Stopped();
+      if (job.removed || isClosed) throw const _Stopped();
     }
 
     try {
@@ -427,7 +420,7 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
       if (get.isNotEmpty) {
         final bytes = get.fold(0, (n, f) => n + f.size);
         final here = (await store.partsOf(job.id)).fold(0, (n, p) => n + p.done);
-        final free = await ref.read(copyDeviceProvider).free();
+        final free = await deps.read<HousekeepingDevice>().free();
         check();
         if (free != null && bytes - here + reserve > free) {
           await _count(job, store);
@@ -457,7 +450,7 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
     } on _Stopped {
       return null;
     } catch (e) {
-      if (job.removed || !ref.mounted) return null;
+      if (job.removed || isClosed) return null;
       final full = e is FileSystemException && (e.osError?.errorCode == 28 || e.osError?.errorCode == 122);
       final problem = _problemOf(e);
       final left = state[job.project];
@@ -697,4 +690,13 @@ class OfflineCopies extends Notifier<Map<FilesRoot, OfflineCopy>> {
   final m = tag == null ? null : RegExp(r'^"([0-9a-f]+)-([0-9a-f]{1,16})"$').firstMatch(tag);
   final size = m == null ? null : int.tryParse(m[1]!, radix: 16), changed = m == null ? null : int.tryParse(m[2]!, radix: 16);
   return size == null || changed == null ? null : (size: size, changed: changed);
+}
+
+void registerOfflineCopyDataOfflineCopies(Deps deps) {
+  // Android and iOS tell what is free.
+  deps.lazy<HousekeepingDevice>((deps) => const ChannelHousekeepingDevice());
+  // Tests shorten them.
+  deps.lazy<CopyTimes>((deps) => const CopyTimes());
+  deps.lazy<OfflineCopiesCubit>(OfflineCopiesCubit.new);
+  deps.keyed<OfflineCopyCubit, FilesRoot>(OfflineCopyCubit.new);
 }

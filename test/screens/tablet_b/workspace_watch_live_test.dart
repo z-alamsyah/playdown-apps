@@ -4,12 +4,13 @@
 // that leave the bar are unwatched; other computers' folders are not
 // watched by this computer; at most 8 per device.
 
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/data/link/link.dart' show LinkState;
-import 'package:playdown_mobile/features/files/data/providers.dart';
+import 'package:playdown_mobile/features/files/data/cubits.dart';
+import 'package:playdown_mobile/features/files/data/files_repo.dart';
 import 'package:playdown_mobile/features/sessions/data/sessions.dart';
 import 'package:playdown_mobile/screens/tablet_b/workspace.dart' show FolderWorkspace;
 
@@ -19,16 +20,16 @@ import 'w2d_support.dart';
 void main() {
   late Map<String, FakeFilesLink> links;
 
-  List<Override> overrides(SessionsSnapshot s) => [
+  List<Setup> overrides(SessionsSnapshot s) => [
         ...liveOverrides(s),
-        filesLinkOfProvider.overrideWithValue((cid) => links.putIfAbsent(cid, FakeFilesLink.new)),
+        put(FilesLinkOf((cid) => links.putIfAbsent(cid, FakeFilesLink.new))),
       ];
 
   setUp(() => links = {});
 
   testWidgets('every folder tab of the computer is watched; the one on screen newest', (t) async {
     await pumpTabletApp(t, Routes.tFolderOf('office', officeRoot), overrides(twoComputers()));
-    final repo = containerOf(t).read(filesRepoProvider('office'));
+    final repo = containerOf(t).read<FilesRepo>('office');
     expect(repo.watched, [apiRoot, officeRoot]);
     await t.pump();
     expect(links['office']!.watching.toSet(), {officeRoot, apiRoot});
@@ -42,7 +43,7 @@ void main() {
     final ctx = t.element(find.byType(FolderWorkspace).first);
     GoRouter.of(ctx).go(Routes.tFolderOf('office', apiRoot));
     await t.pumpAndSettle();
-    final repo = containerOf(t).read(filesRepoProvider('office'));
+    final repo = containerOf(t).read<FilesRepo>('office');
     expect(repo.watched, [officeRoot, apiRoot]);
     expect(links['office']!.ops('fs_unwatch'), isEmpty);
     expect(links['office']!.watching.toSet(), {officeRoot, apiRoot});
@@ -55,7 +56,7 @@ void main() {
 
   testWidgets('folders joining / leaving the bar are watched / unwatched', (t) async {
     await pumpTabletApp(t, Routes.tFolderOf('office', officeRoot), overrides(twoComputers()));
-    final repo = containerOf(t).read(filesRepoProvider('office'));
+    final repo = containerOf(t).read<FilesRepo>('office');
     const docsRoot = '/Users/me/work/docs';
     SessionsSnapshot withFolders(List<LiveFolder> folders) => SessionsSnapshot(
           computers: [
@@ -96,7 +97,7 @@ void main() {
       ],
     );
     await pumpTabletApp(t, Routes.tFolderOf('office', roots[9]), overrides(s));
-    final repo = containerOf(t).read(filesRepoProvider('office'));
+    final repo = containerOf(t).read<FilesRepo>('office');
     expect(repo.watched.length, 8);
     expect(repo.watched.last, roots[9]);
   });

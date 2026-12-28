@@ -6,13 +6,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/app.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/features/editor/editor.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart' show FilesRoutes;
+import 'package:playdown_mobile/features/files/ui/files_cubits.dart' show FilesRoutes;
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:playdown_mobile/features/sessions/data/sessions.dart';
 import 'package:playdown_mobile/screens/tablet_b/workspace.dart' show fileOrderId, liveSessionTabId;
@@ -34,18 +35,18 @@ void main() {
     t.view.physicalSize = const Size(360, 760);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(ProviderScope(
-      overrides: [
+    await t.pumpWidget(AppScope(
+      setups: [
         ...liveOverrides(twoComputers(), prefs: prefs),
-        editorLinkProvider.overrideWith((ref, c) => pc),
-        editorSendTargetsProvider.overrideWith((ref, f) => const []),
+        makeKeyed<EditorLink, String>((deps, c) => pc),
+        stubWith<EditorSendTargetsCubit>((deps, f) => const []),
       ],
       child: PlaydownApp(initialLocation: Routes.computer('office')),
     ));
     await t.pumpAndSettle();
     // The folder was on the tablet before: its kept order has list.ts and
     // the sessions, not api.ts.
-    await containerOf(t).read(sessionsLocalProvider).setTabOrder(FolderKey('office', officeRoot), [
+    await containerOf(t).read<SessionsLocal>().setTabOrder(FolderKey('office', officeRoot), [
       fileOrderId(list),
       for (final id in ['t1', 'c1', 't2']) liveSessionTabId(id),
     ]);

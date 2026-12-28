@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/router.dart';
-import 'package:playdown_mobile/data/link/link.dart' show LinkState, LinkStatus;
-import 'package:playdown_mobile/data/providers.dart' show LinkStatusNotifier, linkStatusProvider;
+import 'package:playdown_mobile/data/cubits.dart';
 import 'package:playdown_mobile/features/browser/data/browser_controller.dart';
 import 'package:playdown_mobile/features/browser/data/browser_platform.dart';
 import 'package:playdown_mobile/features/browser/data/page.dart';
@@ -65,11 +65,10 @@ class FakePlatform implements BrowserPlatform {
 }
 
 /// The link of a computer, as the companion's hello said.
-class FixedLink extends LinkStatusNotifier {
-  FixedLink(super.computer, this.status);
-  final LinkStatus status;
+class FixedLink extends AppCubit<LinkStatus> implements LinkStatusCubit {
+  FixedLink(this.computer, super.status);
   @override
-  LinkStatus build() => status;
+  final String computer;
 }
 
 void main() {
@@ -77,20 +76,20 @@ void main() {
   late List<FakePage> pages;
   late MemoryPrefsStore prefs;
 
-  ProviderContainer container({LinkStatus? link, MemoryLimits? memory}) {
-    final c = ProviderContainer(overrides: [
-      if (memory != null) memoryLimitsProvider.overrideWithValue(memory),
-      if (link != null) linkStatusProvider('m1').overrideWith(() => FixedLink('m1', link)),
-      prefsStoreProvider.overrideWithValue(prefs),
-      browserPlatformProvider.overrideWithValue(platform),
-      browserPageFactoryProvider.overrideWithValue((h) {
+  Deps container({LinkStatus? link, MemoryLimits? memory}) {
+    final c = appDeps([
+      if (memory != null) put<MemoryLimits>(memory),
+      if (link != null) makeKeyed<LinkStatusCubit, String>((deps, key) => FixedLink(key, link)),
+      put<PrefsStore>(prefs),
+      put<BrowserPlatform>(platform),
+      put(BrowserPageFactory((h) {
         final p = FakePage(h);
         pages.add(p);
         return p;
-      }),
-      tunnelOpenerProvider.overrideWith((ref, _) => (h, p, {plain = false}) async => throw const TunnelException(TunnelFailure.refused)),
+      })),
+      makeKeyed<ComputerTunnels, String>((deps, _) => ComputerTunnels((h, p, {plain = false}) async => throw const TunnelException(TunnelFailure.refused))),
     ]);
-    addTearDown(c.dispose);
+    addTearDown(c.close);
     return c;
   }
 
@@ -103,9 +102,9 @@ void main() {
   test('no page is opened when the WebView does not take the proxy', () async {
     platform.takes = false;
     final c = container();
-    final b = c.read(browserProvider.notifier);
+    final b = c.read<BrowserCubit>();
     await b.open('m1', url: Uri.parse('https://a.corp/'));
-    expect(c.read(browserProvider).phase, BrowserPhase.unsupported);
+    expect(c.read<BrowserCubit>().state.phase, BrowserPhase.unsupported);
     b.go('b.corp');
     b.newTab(Uri.parse('https://c.corp/'));
     b.reload();
@@ -114,8 +113,8 @@ void main() {
 
   test('tabs: each has its page; a closed one goes; they come back after a restart', () async {
     final c = container();
-    final b = c.read(browserProvider.notifier);
-    BrowserState s() => c.read(browserProvider);
+    final b = c.read<BrowserCubit>();
+    BrowserState s() => c.read<BrowserCubit>().state;
     await b.open('m1');
     expect(s().tabs.single.blank, isTrue);
     expect(pages, isEmpty);
@@ -131,29 +130,29 @@ void main() {
     expect(s().tabs.length, 2);
     pages[0].host.onNewTab(Uri.parse('https://c.corp/'));
     expect([for (final t in s().tabs) t.url], ['https://a.corp', 'https://c.corp/', 'https://b.corp/']);
-    b.close(s().active);
+    b.closeTab(s().active);
     expect(pages[2].gone, isTrue);
     expect(s().tab!.url, 'https://b.corp/');
 
     final c2 = container();
-    await c2.read(browserProvider.notifier).open('m1');
-    final again = c2.read(browserProvider);
+    await c2.read<BrowserCubit>().open('m1');
+    final again = c2.read<BrowserCubit>().state;
     expect([for (final t in again.tabs) t.label], ['Site A', 'b.corp']);
     expect(again.tab!.url, 'https://b.corp/');
     // Another computer has tabs of its own.
-    await c2.read(browserProvider.notifier).open('m2');
-    expect(c2.read(browserProvider).tabs.single.blank, isTrue);
+    await c2.read<BrowserCubit>().open('m2');
+    expect(c2.read<BrowserCubit>().state.tabs.single.blank, isTrue);
     expect(platform.proxies, 3);
     for (final t in [...s().tabs]) {
-      b.close(t.id);
+      b.closeTab(t.id);
     }
     expect(s().tabs.single.blank, isTrue);
   });
 
   test('every page stays loaded, whatever the RAM; only when the system runs out do others sleep', () async {
     final c = container(memory: MemoryLimits.forRam(2 * 1024 * mb));
-    BrowserState s() => c.read(browserProvider);
-    final b = c.read(browserProvider.notifier);
+    BrowserState s() => c.read<BrowserCubit>().state;
+    final b = c.read<BrowserCubit>();
     await b.open('m1', url: Uri.parse('https://t0.corp/'));
     for (var i = 1; i < 12; i++) {
       b.newTab(Uri.parse('https://t$i.corp/'));
@@ -170,13 +169,13 @@ void main() {
     expect(s().tabs.length, 12);
     b.closeAll();
     expect(pages.every((p) => p.gone), isTrue);
-    expect(c.read(browserProvider).tabs.single.blank, isTrue);
+    expect(c.read<BrowserCubit>().state.tabs.single.blank, isTrue);
   });
 
   test('the system ended the pages: the one in front loads again, others when picked, no endless loop', () async {
     final c = container();
-    BrowserState s() => c.read(browserProvider);
-    final b = c.read(browserProvider.notifier);
+    BrowserState s() => c.read<BrowserCubit>().state;
+    final b = c.read<BrowserCubit>();
     await b.open('m1', url: Uri.parse('https://a.corp/'));
     b.newTab(Uri.parse('https://b.corp/'));
     final all = [...pages];
@@ -208,20 +207,20 @@ void main() {
 
   test("the proxy's password goes to the proxy only; a site's question to the person", () async {
     final c = container();
-    final b = c.read(browserProvider.notifier);
+    final b = c.read<BrowserCubit>();
     await b.open('m1', url: Uri.parse('https://a.corp/'));
     // A site cannot know the realm of this run.
     expect(await pages.single.host.onPassword('127.0.0.1', 'playdown'), isNull);
     expect(await pages.single.host.onBadCertificate('a.corp', ''), isFalse, reason: 'nobody to ask');
   });
 
-  Future<ProviderContainer> show(WidgetTester t, {Size size = const Size(400, 800), LinkStatus? link}) async {
+  Future<Deps> show(WidgetTester t, {Size size = const Size(400, 800), LinkStatus? link}) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final c = container(link: link);
-    await t.pumpWidget(UncontrolledProviderScope(
-      container: c,
+    await t.pumpWidget(DepsScope(
+      deps: c,
       child: const MaterialApp(home: BrowserScreen(computerId: 'm1')),
     ));
     // The proxy is a real socket.
@@ -239,7 +238,7 @@ void main() {
   /// The idle timer of the screen that went.
   Future<void> leave(WidgetTester t) async {
     await t.pumpWidget(const SizedBox());
-    await t.pump(BrowserController.idleAfter + const Duration(seconds: 1));
+    await t.pump(BrowserCubit.idleAfter + const Duration(seconds: 1));
   }
 
   testWidgets('phone: type an address, open a tab, switch in the sheet', (t) async {
@@ -253,7 +252,7 @@ void main() {
     await settle(t);
     await t.tap(find.text(BrowserTexts.newTab));
     await settle(t);
-    expect(c.read(browserProvider).tabs.length, 2);
+    expect(c.read<BrowserCubit>().state.tabs.length, 2);
     expect(find.text('page https://a.corp'), findsNothing);
     await t.tap(find.byTooltip(BrowserTexts.tabs));
     await settle(t);
@@ -266,7 +265,7 @@ void main() {
 
   testWidgets('tablet: the tabs are in a row; back goes back in the page', (t) async {
     final c = await show(t, size: const Size(1180, 800));
-    c.read(browserProvider.notifier).go('a.corp');
+    c.read<BrowserCubit>().go('a.corp');
     await t.pump();
     pages.single.host.onHistory(back: true, forward: false);
     await t.pump();

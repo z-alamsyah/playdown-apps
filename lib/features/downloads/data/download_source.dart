@@ -4,10 +4,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../../app/di/di.dart';
 import '../../../data/link/link.dart';
-import '../../../data/providers.dart' show linkProvider;
 
 /// The first companion protocol with `/file`.
 const downloadProto = 8;
@@ -48,9 +46,9 @@ abstract interface class DownloadSource {
 }
 
 /// A new source for a computer. Tests override it.
-final downloadSourceProvider = Provider.family<DownloadSource Function(), String>(
-  (ref, computer) => () => LinkSource(ref.read(linkProvider(computer))),
-);
+class DownloadSources extends Held<DownloadSource Function()> {
+  const DownloadSources(super.it);
+}
 
 DownloadRefusal? refusalOf(int status, String text) => switch (status) {
   400 => DownloadRefusal.notFile,
@@ -112,4 +110,8 @@ class LinkSource implements DownloadSource {
 
   @override
   void close() => client.close(force: true);
+}
+
+void registerDownloadsDataDownloadSource(Deps deps) {
+  deps.keyed<DownloadSources, String>((deps, computer) => DownloadSources(() => LinkSource(deps.read<PdLink>(computer))));
 }

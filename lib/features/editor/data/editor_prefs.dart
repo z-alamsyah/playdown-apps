@@ -10,8 +10,7 @@
 //
 // Owner: W4-C (editor).
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../../app/di/di.dart';
 import '../../prefs/prefs_store.dart';
 
 abstract final class EditorPrefs {
@@ -80,14 +79,16 @@ class EditorSettings {
 
 /// The editor prefs, recomputed when any changes. Goldens override it with
 /// [EditorSettings.mockup].
-final editorSettingsProvider = Provider.autoDispose<EditorSettings>((ref) => EditorSettings(
-  textSize: EditorPrefs.clampSize(ref.watchPref(EditorPrefs.textSize)).toDouble(),
-  wrap: ref.watchPref(EditorPrefs.wrap),
-  lineNumbers: ref.watchPref(EditorPrefs.lineNumbers),
-  tabSize: EditorPrefs.clampTab(ref.watchPref(EditorPrefs.tabSize)),
-  autosave: ref.watchPref(EditorPrefs.autosave),
-  markdownPreview: ref.watchPref(EditorPrefs.markdownPreview),
+class EditorSettingsCubit extends ComputedCubit<EditorSettings> {
+  EditorSettingsCubit(Deps deps) : super(deps, (deps) => EditorSettings(
+  textSize: EditorPrefs.clampSize(deps.watchPref(EditorPrefs.textSize)).toDouble(),
+  wrap: deps.watchPref(EditorPrefs.wrap),
+  lineNumbers: deps.watchPref(EditorPrefs.lineNumbers),
+  tabSize: EditorPrefs.clampTab(deps.watchPref(EditorPrefs.tabSize)),
+  autosave: deps.watchPref(EditorPrefs.autosave),
+  markdownPreview: deps.watchPref(EditorPrefs.markdownPreview),
 ));
+}
 
 /// ⋮ Zoom in (+1) / Zoom out (−1): writes the text size pref.
 Future<void> zoomEditor(PrefsStore prefs, int step) {
@@ -95,4 +96,8 @@ Future<void> zoomEditor(PrefsStore prefs, int step) {
   final next = EditorPrefs.clampSize(now + step);
   if (next == now) return Future.value();
   return prefs.set(EditorPrefs.textSize, next);
+}
+
+void registerEditorDataEditorPrefs(Deps deps) {
+  deps.lazy<EditorSettingsCubit>(EditorSettingsCubit.new, temporary: true);
 }

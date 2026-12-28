@@ -6,7 +6,7 @@ import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
 import 'package:playdown_mobile/data/models.dart';
 import 'package:playdown_mobile/features/computers/ui/computer_view.dart';
-import 'package:playdown_mobile/features/computers/ui/providers.dart';
+import 'package:playdown_mobile/features/computers/ui/cubits.dart';
 
 import 'support.dart';
 

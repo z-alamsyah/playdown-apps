@@ -9,8 +9,7 @@
 //
 // Owner: W2-D (tablet home + workspace frame).
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../../../app/di/di.dart';
 import '../../../../app/router.dart';
 import '../../../../data/mock/fixtures.dart';
 import '../../../../data/models.dart';
@@ -89,37 +88,48 @@ extension TabletSessionNav on LiveSession {
   ChatRef? get chatRef => chat ? ChatRef(computer, id) : null;
 }
 
-// ============================================================ providers
+// ============================================================ cubits
 
 /// The folders on the folder bar: every folder open on a connected computer,
 /// plus the last folders of a computer that is away, computer by computer, in
 /// the order they were dragged to
 /// (mock: the design's three tabs).
-final tabletFolderBarProvider = Provider<List<LiveFolder>>((ref) {
-  final folders = ref.watch(sessionFoldersProvider);
-  final order = ref.watchPref(folderOrderPref);
-  if (!ref.watch(sessionsLiveProvider)) {
-    return arrangeFolders([
-      for (final t in Mock.folderTabs)
-        for (final f in folders)
-          if (f.mockId != null && f.mockId == mockFolderIdOfTab(t)) f,
-    ], order);
-  }
-  // A computer that cannot be reached keeps its last folders on the bar
-  // (from the phone's copy), so they are there even when it was already
-  // offline when the app opened; Playdown closed (link up) drops them.
-  bool away(String cid) {
-    final c = ref.watch(sessionsOfComputerProvider(cid));
-    return c != null && !c.online && !c.removed;
-  }
+class TabletFolderBarCubit extends ComputedCubit<List<LiveFolder>> {
+  TabletFolderBarCubit(Deps deps)
+    : super(deps, (deps) {
+        final folders = deps.watch<SessionFoldersCubit>().state;
+        final order = deps.watchPref(folderOrderPref);
+        if (!deps.read<SessionsLive>().it) {
+          return arrangeFolders([
+            for (final t in Mock.folderTabs)
+              for (final f in folders)
+                if (f.mockId != null && f.mockId == mockFolderIdOfTab(t)) f,
+          ], order);
+        }
+        // A computer that cannot be reached keeps its last folders on the bar
+        // (from the phone's copy), so they are there even when it was already
+        // offline when the app opened; Playdown closed (link up) drops them.
+        bool away(String cid) {
+          final c = deps.watch<SessionsOfComputerCubit>(cid).state;
+          return c != null && !c.online && !c.removed;
+        }
 
-  return arrangeFolders([for (final f in folders) if (f.live || (f.cached && away(f.computer))) f], order);
-});
+        return arrangeFolders([for (final f in folders) if (f.live || (f.cached && away(f.computer))) f], order);
+      });
+}
 
 /// The folders a new session can start in on computer [cid]: its open
 /// windows (T2 Folder column).
-final tabletOpenFoldersProvider = Provider.family<List<LiveFolder>, String>((ref, cid) {
-  final c = ref.watch(sessionsOfComputerProvider(cid));
-  if (c == null) return const [];
-  return [for (final f in c.folders) if (f.open && !f.cached && f.ws != null) f];
-});
+class TabletOpenFoldersCubit extends ComputedCubit<List<LiveFolder>> {
+  TabletOpenFoldersCubit(Deps deps, String cid)
+    : super(deps, (deps) {
+        final c = deps.watch<SessionsOfComputerCubit>(cid).state;
+        if (c == null) return const [];
+        return [for (final f in c.folders) if (f.open && !f.cached && f.ws != null) f];
+      });
+}
+
+void registerSessionsTabletSessions(Deps deps) {
+  deps.lazy<TabletFolderBarCubit>(TabletFolderBarCubit.new);
+  deps.keyed<TabletOpenFoldersCubit, String>(TabletOpenFoldersCubit.new);
+}

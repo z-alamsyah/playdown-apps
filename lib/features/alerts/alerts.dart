@@ -11,7 +11,7 @@
 export 'data/alert_center.dart';
 export 'data/alert_models.dart';
 export 'data/alert_texts.dart';
-export 'data/alerts_providers.dart';
+export 'data/alerts_cubits.dart';
 export 'data/compose.dart';
 export 'data/on_screen.dart';
 export 'data/poster.dart';

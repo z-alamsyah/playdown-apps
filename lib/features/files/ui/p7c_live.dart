@@ -1,6 +1,6 @@
 // P7c · Files, live (FILE-1, FILE-2). A drop-in for
 // lib/screens/phone_c/p7c.dart: same layout and components (the golden look
-// is kept), fed by the files providers instead of the mock.
+// is kept), fed by the files cubits instead of the mock.
 //
 // Design (MK P7c): app bar folder + "computer · branch", breadcrumb (tap a
 // part to go up), folder rows "6 items", file rows "4.1 KB · 14:01", git M /
@@ -16,27 +16,27 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../screens/phone_c/widgets/common.dart' show PcPage, PcTap, PcSurface, pcBack, PcRoutes;
 import '../../../ui/chrome/chrome.dart';
 import '../../browser/data/file_site.dart' show opensInBrowser;
 import '../../browser/ui/open_browser.dart' show openFilePage;
-import '../../computers/ui/providers.dart' show arrivingComputerProvider, computerActionsProvider, offlineComputerProvider;
+import '../../computers/ui/cubits.dart';
 import '../../downloads/ui/download_texts.dart';
-import '../../offline_copy/data/offline_copies.dart' show offlineCopyProvider;
-import '../../offline_copy/ui/copy_dialog.dart' show copiesOfferedProvider, showCopyDialog;
+import '../../offline_copy/data/offline_copies.dart';
+import '../../offline_copy/ui/copy_dialog.dart';
 import '../../offline_copy/ui/copy_strip.dart';
 import '../../offline_copy/ui/copy_texts.dart';
+import 'files_cubits.dart';
 import 'files_format.dart';
 import 'files_port.dart';
-import 'files_providers.dart';
 import 'files_texts.dart';
 import 'files_widgets.dart';
 
-class P7cLiveScreen extends ConsumerStatefulWidget {
+class P7cLiveScreen extends StatefulWidget {
   const P7cLiveScreen({super.key, required this.computerId, required this.root, this.path = '', this.show = ''});
 
   final String computerId;
@@ -51,10 +51,10 @@ class P7cLiveScreen extends ConsumerStatefulWidget {
   final String show;
 
   @override
-  ConsumerState<P7cLiveScreen> createState() => _P7cLiveScreenState();
+  State<P7cLiveScreen> createState() => _P7cLiveScreenState();
 }
 
-class _P7cLiveScreenState extends ConsumerState<P7cLiveScreen> {
+class _P7cLiveScreenState extends State<P7cLiveScreen> {
   bool _menuOpen = false;
 
   /// The folder shown when there is no router to push a page (tests).
@@ -106,8 +106,8 @@ class _P7cLiveScreenState extends ConsumerState<P7cLiveScreen> {
   List<String> get _parts => relParts(_rel);
   String get _dir => _rel.isEmpty ? widget.root : joinPath(widget.root, _rel);
   FilesDir get _at => FilesDir(widget.computerId, widget.root, _dir);
-  FilesFlows get _flows => FilesFlows(ref, _project, _flash);
-  FilesNav get _nav => ref.read(filesNavProvider);
+  FilesFlows get _flows => FilesFlows(context.deps, _project, _flash);
+  FilesNav get _nav => context.read<FilesNav>();
 
   void _goTo(String rel) {
     final dir = rel.isEmpty ? widget.root : joinPath(widget.root, rel);
@@ -155,7 +155,7 @@ class _P7cLiveScreenState extends ConsumerState<P7cLiveScreen> {
             size: e.size,
             onBrowser: e.isDir || !opensInBrowser(e.path)
                 ? null
-                : () => run(ctx, () async => openFilePage(context, ref, widget.computerId, e.path, root: widget.root)),
+                : () => run(ctx, () async => openFilePage(context, widget.computerId, e.path, root: widget.root)),
             onDownload: e.isDir ? null : () => run(ctx, () async => _flows.download([e.path])),
             onRename: () => run(ctx, () async => _flows.rename(context, e.path)),
             onMove: () => run(ctx, () async => _flows.move(context, [e.path])),
@@ -183,10 +183,10 @@ class _P7cLiveScreenState extends ConsumerState<P7cLiveScreen> {
         if (entries.isNotEmpty)
           PdMenuEntry.item(icon: PdIcons.check, label: BrowserTexts.select, onTap: () => setState(() => _selected = {})),
         PdMenuEntry.item(icon: PdIcons.link, label: BrowserTexts.copyPath, onTap: () => unawaited(_flows.copyPaths([_dir]))),
-        if (ref.read(copiesOfferedProvider))
+        if (context.read<CopiesOffered>().it)
           PdMenuEntry.item(
             icon: PdIcons.offlineCopy,
-            label: ref.read(offlineCopyProvider(_project)) == null ? CopyTexts.title : CopyTexts.titleOn,
+            label: context.read<OfflineCopyCubit>(_project).state == null ? CopyTexts.title : CopyTexts.titleOn,
             onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) showCopyDialog(context, _project);
             }),
@@ -196,8 +196,8 @@ class _P7cLiveScreenState extends ConsumerState<P7cLiveScreen> {
   }
 
   Future<void> _refresh() => Future.wait([
-    ref.read(filesFolderProvider(_at).notifier).refresh(),
-    ref.read(filesGitProvider(_project).notifier).refresh(),
+    context.read<FilesFolderCubit>(_at).refresh(),
+    context.read<FilesGitCubit>(_project).refresh(),
   ]);
 
   Future<void> _fab(String id) async {
@@ -280,15 +280,15 @@ class _P7cLiveScreenState extends ConsumerState<P7cLiveScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final view = ref.watch(filesFolderProvider(_at));
-    final git = ref.watch(filesGitProvider(_project));
-    final link = ref.watch(filesLinkStateProvider(widget.computerId));
-    final computerName = ref.watch(filesComputerNameProvider(widget.computerId));
-    final now = ref.watch(browserNowProvider)();
-    final nav = ref.watch(filesNavProvider);
+    final view = context.watch<FilesFolderCubit>(_at).state;
+    final git = context.watch<FilesGitCubit>(_project).state;
+    final link = context.watch<FilesLinkStateCubit>(widget.computerId).state;
+    final computerName = context.watch<FilesComputerNameCubit>(widget.computerId).state;
+    final now = context.read<BrowserNow>().it();
+    final nav = context.read<FilesNav>();
     // Offline: only to look at.
     final viewOnly = link.viewOnly || !link.online;
-    final offline = ref.watch(offlineComputerProvider(widget.computerId));
+    final offline = context.watch<OfflineComputerCubit>(widget.computerId).state;
     final pad = MediaQuery.paddingOf(context);
     // .fab.x / .fabmenu bottoms are measured from the screen bottom, which
     // includes the 18px gesture bar in the mockup.
@@ -297,9 +297,9 @@ class _P7cLiveScreenState extends ConsumerState<P7cLiveScreen> {
     final branch = git.branch;
     final selecting = _selected != null;
     final entries = view.entries;
-    void retry() => unawaited(ref.read(filesFolderProvider(_at).notifier).refresh());
+    void retry() => unawaited(context.read<FilesFolderCubit>(_at).refresh());
 
-    final arriving = ref.watch(arrivingComputerProvider(widget.computerId));
+    final arriving = context.watch<ArrivingComputerCubit>(widget.computerId).state;
 
     final Widget body;
     if (view.error != null) {
@@ -369,7 +369,7 @@ class _P7cLiveScreenState extends ConsumerState<P7cLiveScreen> {
         if (offline != null)
           PdOfflineBar(
             offline.line(shown: 'Last updated', at: view.at),
-            onReconnect: () => ref.read(computerActionsProvider).retry(widget.computerId),
+            onReconnect: () => context.read<ComputerActions>().retry(widget.computerId),
             busy: arriving,
           ),
         Expanded(

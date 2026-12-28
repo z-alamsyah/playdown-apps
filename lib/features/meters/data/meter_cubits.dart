@@ -1,40 +1,41 @@
-// Riverpod providers of the meters (MET-1…3). Screens read the view models
-// below; each provider holds its lease on the computer's [ComputerMeters]
-// while it is watched (autoDispose), so readings run only while a screen
+// The cubits of the meters (MET-1…3). Screens read the view models
+// below; each cubit holds its lease on the computer's [ComputerMeters]
+// while it is watched (temporary), so readings run only while a screen
 // shows them.
 //
-//   computerSysProvider(cid)        CPU / RAM rings (P7b, P5b card, T4, cards)
-//   computerProcessesProvider(cid)  top processes + sort (P7b, T4)
-//   computerLimitsProvider(cid)     Claude limits + Codex line (P5b, P7b, T4)
-//   sessionMeterViewProvider(key)      "This session" (P5b, T4)
-//   meteredComputerViewsProvider    computerViewsProvider + CPU / RAM (P6, T5)
-//   computerMetersProvider(cid)     the engine, for actions (kill, sort,
+//   ComputerSysCubit(cid)           CPU / RAM rings (P7b, P5b card, T4, cards)
+//   ComputerProcessesCubit(cid)     top processes + sort (P7b, T4)
+//   ComputerLimitsCubit(cid)        Claude limits + Codex line (P5b, P7b, T4)
+//   SessionMeterViewCubit(key)         "This session" (P5b, T4)
+//   MeteredComputerViewsCubit       ComputerViewsCubit + CPU / RAM (P6, T5)
+//   ComputerMeters(cid)             the engine, for actions (kill, sort,
 //                                   login): see meter_actions.dart
 //
-// Live or mock: while the computers are not wired ([metersLiveProvider]
+// Live or mock: while the computers are not wired ([MetersLive]
 // false: goldens, the gallery, widget tests of other groups) every view
 // model comes from the design's fixtures (Mock.*), so the screens draw the
-// mockup. Golden tests may also override any provider here directly.
+// mockup. Golden tests may also stub any cubit here.
 //
 // Owner: W5-A (meters).
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../data/mock/fixtures.dart';
 import '../../../data/models.dart' show Computer, ProcessUsage, SessionMeters, ClaudeLimits;
-import '../../../data/offline/offline_store.dart' show offlineStoreProvider;
+import '../../../data/offline/offline_store.dart';
 import '../../../data/sync/chat_sync.dart' show ChatRef;
 import '../../../data/sync/clock.dart';
 import '../../../data/sync/models.dart' show Json;
-import '../../../ui/chat/chat_providers.dart' show chatMetaProvider;
+import '../../../ui/chat/chat_cubits.dart';
 import '../../computers/ui/computer_view.dart';
-import '../../computers/ui/providers.dart' show computerLinkStatusProvider, computerViewsProvider, computersLiveProvider, offlineComputerProvider;
-import '../../computers/ui/wiring.dart' show ComputerLinks, computerLinksProvider;
+import '../../computers/ui/cubits.dart';
+import '../../computers/ui/wiring.dart' show ComputerLinks;
+import '../../computers/ui/wiring.dart';
 import '../../prefs/prefs_store.dart';
+import '../../sessions/data/cubits.dart';
 import '../../sessions/data/models.dart' show LiveSession, SessionKey, WorkflowProgress;
-import '../../sessions/data/providers.dart' show liveSessionProvider;
 import '../meter_texts.dart';
 import 'meter_engine.dart';
 import 'meter_format.dart';
@@ -44,7 +45,9 @@ import 'meter_wire.dart';
 // ------------------------------------------------------------------ seams
 
 /// True when the meters read live computers (the computers store is wired).
-final metersLiveProvider = Provider<bool>((ref) => ref.watch(computersLiveProvider));
+class MetersLive extends Held<bool> {
+  const MetersLive(super.it);
+}
 
 /// [MeterPort] over the app's links (the computers UI's [ComputerLinks]).
 class MetersLinkPort implements MeterPort {
@@ -80,23 +83,10 @@ class MetersLinkPort implements MeterPort {
   ];
 }
 
-final meterPortProvider = Provider<MeterPort>((ref) => MetersLinkPort(ref.watch(computerLinksProvider)));
-
-final meterClockProvider = Provider<SyncClock>((ref) => const SyncClock());
-
 /// The app is in front (readings pause in the background).
-final meterVisibleProvider = Provider<ValueListenable<bool>>((ref) {
-  final state = WidgetsBinding.instance.lifecycleState;
-  final v = ValueNotifier<bool>(state == null || state == AppLifecycleState.resumed || state == AppLifecycleState.inactive);
-  final life = AppLifecycleListener(
-    onStateChange: (s) => v.value = s == AppLifecycleState.resumed || s == AppLifecycleState.inactive,
-  );
-  ref.onDispose(() {
-    life.dispose();
-    v.dispose();
-  });
-  return v;
-});
+class MeterVisible extends Held<ValueListenable<bool>> {
+  const MeterVisible(super.it);
+}
 
 /// Preferences of the meters (PrefsStore keys `meters.*`).
 abstract final class MeterPrefs {
@@ -104,38 +94,15 @@ abstract final class MeterPrefs {
   static final procsBy = PrefKeys.text('meters.procsBy', fallback: 'cpu');
 }
 
-/// One engine per computer; idle (no timer) while no lease is held.
-final computerMetersProvider = Provider.family<ComputerMeters, String>((ref, id) {
-  final m = ComputerMeters(
-    computer: id,
-    port: ref.watch(meterPortProvider),
-    clock: ref.watch(meterClockProvider),
-    visible: ref.watch(meterVisibleProvider),
-    kept: ref.watch(offlineStoreProvider),
-    procsBy: ref.read(prefsStoreProvider).get(MeterPrefs.procsBy),
-  );
-  ref.onDispose(m.dispose);
-  return m;
-});
-
 // ----------------------------------------------------------------- leases
 
 enum MeterLeaseKind { sys, glance, procs, agents }
 
 /// Holds a lease of one kind on a computer's engine while watched; its value
 /// changes every time the engine has news.
-final meterLeaseProvider = NotifierProvider.autoDispose.family<MeterLease, int, (String, MeterLeaseKind)>(
-  MeterLease.new,
-);
-
-class MeterLease extends Notifier<int> {
-  MeterLease(this.arg);
-
-  final (String, MeterLeaseKind) arg;
-
-  @override
-  int build() {
-    final m = ref.watch(computerMetersProvider(arg.$1));
+class MeterLeaseCubit extends AppCubit<int> {
+  MeterLeaseCubit(Deps deps, this.arg) : super(0) {
+    final m = deps.read<ComputerMeters>(arg.$1);
     final releases = switch (arg.$2) {
       MeterLeaseKind.sys => [m.acquireSys()],
       MeterLeaseKind.glance => [m.acquireGlance()],
@@ -143,16 +110,17 @@ class MeterLease extends Notifier<int> {
       MeterLeaseKind.procs => [m.acquireProcs(), m.acquireSys()],
       MeterLeaseKind.agents => [m.acquireAgents()],
     };
-    void changed() => state = state + 1;
+    void changed() => emit(state + 1);
     m.addListener(changed);
-    ref.onDispose(() {
+    onClose(() {
       m.removeListener(changed);
       for (final r in releases) {
         r();
       }
     });
-    return 0;
   }
+
+  final (String, MeterLeaseKind) arg;
 }
 
 // ------------------------------------------------------------ view models
@@ -556,73 +524,88 @@ class SessionMeterView {
   String get shortLine => '$tokens · $cost';
 }
 
-// -------------------------------------------------------------- providers
+// -------------------------------------------------------------- cubits
 
 /// CPU / RAM of computer [id] (reads `sys_sample` while watched).
-final computerSysProvider = Provider.autoDispose.family<SysView, String>((ref, id) {
-  if (!ref.watch(metersLiveProvider)) return SysView.fromMock(_mockComputer(id));
-  ref.watch(meterLeaseProvider((id, MeterLeaseKind.sys)));
-  return SysView.of(ref.read(computerMetersProvider(id)));
-});
+class ComputerSysCubit extends ComputedCubit<SysView> {
+  ComputerSysCubit(Deps deps, String id)
+    : super(deps, (deps) {
+        if (!deps.read<MetersLive>().it) return SysView.fromMock(_mockComputer(id));
+        deps.watch<MeterLeaseCubit>((id, MeterLeaseKind.sys));
+        return SysView.of(deps.read<ComputerMeters>(id));
+      });
+}
 
 /// The same for a computer that is only one of a list: read every 10 s.
-final computerGlanceProvider = Provider.autoDispose.family<SysView, String>((ref, id) {
-  if (!ref.watch(metersLiveProvider)) return SysView.fromMock(_mockComputer(id));
-  ref.watch(meterLeaseProvider((id, MeterLeaseKind.glance)));
-  return SysView.of(ref.read(computerMetersProvider(id)));
-});
+class ComputerGlanceCubit extends ComputedCubit<SysView> {
+  ComputerGlanceCubit(Deps deps, String id)
+    : super(deps, (deps) {
+        if (!deps.read<MetersLive>().it) return SysView.fromMock(_mockComputer(id));
+        deps.watch<MeterLeaseCubit>((id, MeterLeaseKind.glance));
+        return SysView.of(deps.read<ComputerMeters>(id));
+      });
+}
 
 /// Top processes of computer [id] (reads `top_processes` while watched).
-final computerProcessesProvider = Provider.autoDispose.family<ProcessesView, String>((ref, id) {
-  if (!ref.watch(metersLiveProvider)) return ProcessesView.fromMock();
-  ref.watch(meterLeaseProvider((id, MeterLeaseKind.procs)));
-  return ProcessesView.of(ref.read(computerMetersProvider(id)));
-});
+class ComputerProcessesCubit extends ComputedCubit<ProcessesView> {
+  ComputerProcessesCubit(Deps deps, String id)
+    : super(deps, (deps) {
+        if (!deps.read<MetersLive>().it) return ProcessesView.fromMock();
+        deps.watch<MeterLeaseCubit>((id, MeterLeaseKind.procs));
+        return ProcessesView.of(deps.read<ComputerMeters>(id));
+      });
+}
 
 /// Claude's limits (and the Codex line) of computer [id].
-final computerLimitsProvider = Provider.autoDispose.family<LimitsView, String>((ref, id) {
-  if (!ref.watch(metersLiveProvider)) return LimitsView.fromMock();
-  ref.watch(meterLeaseProvider((id, MeterLeaseKind.agents)));
-  return LimitsView.of(ref.read(computerMetersProvider(id)));
-});
+class ComputerLimitsCubit extends ComputedCubit<LimitsView> {
+  ComputerLimitsCubit(Deps deps, String id)
+    : super(deps, (deps) {
+        if (!deps.read<MetersLive>().it) return LimitsView.fromMock();
+        deps.watch<MeterLeaseCubit>((id, MeterLeaseKind.agents));
+        return LimitsView.of(deps.read<ComputerMeters>(id));
+      });
+}
 
 /// The chat's `meta` for the session meters. Holding it attaches the chat
 /// (session meters come only while attached, MET-2); tests override it.
-final sessionMetaProvider = Provider.autoDispose.family<Json?, SessionKey>(
-  (ref, key) => ref.watch(chatMetaProvider(ChatRef(key.computer, key.id))),
-);
+class SessionMetaCubit extends ComputedCubit<Json?> {
+  SessionMetaCubit(Deps deps, SessionKey key) : super(deps, (deps) => deps.watch<ChatMetaCubit>(ChatRef(key.computer, key.id)).state);
+}
 
 /// "This session" for session [key].
-final sessionMeterViewProvider = Provider.autoDispose.family<SessionMeterView, SessionKey>((ref, key) {
-  if (!ref.watch(metersLiveProvider)) return SessionMeterView.fromMock();
-  final LiveSession? s = ref.watch(liveSessionProvider(key));
-  if (s == null) return SessionMeterView.gone;
-  final now = ref.read(meterClockProvider).now();
-  if (s.cached) {
-    // Offline: the last numbers, the running time as of when it was heard.
-    final m = ref.watch(computerMetersProvider(key.computer));
-    final last = ref.watch(computerLinkStatusProvider(key.computer).select((l) => l.lastOnline)) ??
-        ref.watch(offlineComputerProvider(key.computer))?.last;
-    final v = s.chat
-        ? SessionMeterView.chat(ref.watch(sessionMetaProvider(key)))
-        : SessionMeterView.terminal(m.termMeter(key.id));
-    if (!s.chat) ref.watch(meterLeaseProvider((key.computer, MeterLeaseKind.agents)));
-    final from = v.startedAt;
-    return SessionMeterView(
-      tokens: v.tokens,
-      cost: v.cost,
-      contextPercent: v.contextPercent,
-      fixedRunning: from == null || last == null || last.isBefore(from) ? meterNa : formatRunning(last.difference(from)),
-    );
-  }
-  if (s.chat) return SessionMeterView.chat(ref.watch(sessionMetaProvider(key)), workflow: s.workflow, now: now);
-  ref.watch(meterLeaseProvider((key.computer, MeterLeaseKind.agents)));
-  return SessionMeterView.terminal(
-    ref.read(computerMetersProvider(key.computer)).termMeter(key.id),
-    workflow: s.workflow,
-    now: now,
-  );
-});
+class SessionMeterViewCubit extends ComputedCubit<SessionMeterView> {
+  SessionMeterViewCubit(Deps deps, SessionKey key)
+    : super(deps, (deps) {
+        if (!deps.read<MetersLive>().it) return SessionMeterView.fromMock();
+        final LiveSession? s = deps.watch<LiveSessionCubit>(key).state;
+        if (s == null) return SessionMeterView.gone;
+        final now = deps.read<SyncClock>().now();
+        if (s.cached) {
+          // Offline: the last numbers, the running time as of when it was heard.
+          final m = deps.read<ComputerMeters>(key.computer);
+          final last = deps.select((ComputerLinkStatusCubit c) => c.state.lastOnline, key.computer) ??
+              deps.watch<OfflineComputerCubit>(key.computer).state?.last;
+          final v = s.chat
+              ? SessionMeterView.chat(deps.watch<SessionMetaCubit>(key).state)
+              : SessionMeterView.terminal(m.termMeter(key.id));
+          if (!s.chat) deps.watch<MeterLeaseCubit>((key.computer, MeterLeaseKind.agents));
+          final from = v.startedAt;
+          return SessionMeterView(
+            tokens: v.tokens,
+            cost: v.cost,
+            contextPercent: v.contextPercent,
+            fixedRunning: from == null || last == null || last.isBefore(from) ? meterNa : formatRunning(last.difference(from)),
+          );
+        }
+        if (s.chat) return SessionMeterView.chat(deps.watch<SessionMetaCubit>(key).state, workflow: s.workflow, now: now);
+        deps.watch<MeterLeaseCubit>((key.computer, MeterLeaseKind.agents));
+        return SessionMeterView.terminal(
+          deps.read<ComputerMeters>(key.computer).termMeter(key.id),
+          workflow: s.workflow,
+          now: now,
+        );
+      });
+}
 
 /// [view] with the CPU / RAM of [sys] (the P6 / T5 cards and T5 Meters
 /// tab read [ComputerView.cpu] / [ComputerView.ram]).
@@ -652,12 +635,54 @@ ComputerView withMeters(ComputerView view, SysView sys) => ComputerView(
   ramState: sys.known ? sys.ramWord : null,
 );
 
-/// [computerViewsProvider] with live CPU / RAM on every online computer, the
+/// [ComputerViewsCubit] with live CPU / RAM on every online computer, the
 /// last reading on the others
 /// (P6, T5). Reads `sys_sample` of those computers while watched.
-final meteredComputerViewsProvider = Provider.autoDispose<List<ComputerView>>((ref) {
-  final views = ref.watch(computerViewsProvider);
-  if (!ref.watch(metersLiveProvider)) return views;
-  // Offline ones carry their last reading.
-  return [for (final v in views) v.removed ? v : withMeters(v, ref.watch(computerSysProvider(v.id)))];
-});
+class MeteredComputerViewsCubit extends ComputedCubit<List<ComputerView>> {
+  MeteredComputerViewsCubit(Deps deps)
+    : super(deps, (deps) {
+        final views = deps.watch<ComputerViewsCubit>().state;
+        if (!deps.read<MetersLive>().it) return views;
+        // Offline ones carry their last reading.
+        return [for (final v in views) v.removed ? v : withMeters(v, deps.watch<ComputerSysCubit>(v.id).state)];
+      });
+}
+
+void registerMetersDataMeter(Deps deps) {
+  deps.lazy<MetersLive>((deps) => MetersLive(deps.read<ComputersLive>().it));
+  deps.lazy<MeterPort>((deps) => MetersLinkPort(deps.read<ComputerLinks>()));
+  deps.lazy<SyncClock>((deps) => const SyncClock());
+  deps.lazy<MeterVisible>((deps) {
+    final state = WidgetsBinding.instance.lifecycleState;
+    final v = ValueNotifier<bool>(state == null || state == AppLifecycleState.resumed || state == AppLifecycleState.inactive);
+    final life = AppLifecycleListener(
+      onStateChange: (s) => v.value = s == AppLifecycleState.resumed || s == AppLifecycleState.inactive,
+    );
+    deps.onClose(() {
+      life.dispose();
+      v.dispose();
+    });
+    return MeterVisible(v);
+  });
+  // One engine per computer; idle (no timer) while no lease is held.
+  deps.keyed<ComputerMeters, String>((deps, id) {
+    final m = ComputerMeters(
+      computer: id,
+      port: deps.read<MeterPort>(),
+      clock: deps.read<SyncClock>(),
+      visible: deps.read<MeterVisible>().it,
+      kept: deps.read<OfflineStore>(),
+      procsBy: deps.read<PrefsStore>().get(MeterPrefs.procsBy),
+    );
+    deps.onClose(m.dispose);
+    return m;
+  });
+  deps.keyed<MeterLeaseCubit, (String, MeterLeaseKind)>(MeterLeaseCubit.new, temporary: true);
+  deps.keyed<ComputerSysCubit, String>(ComputerSysCubit.new, temporary: true);
+  deps.keyed<ComputerGlanceCubit, String>(ComputerGlanceCubit.new, temporary: true);
+  deps.keyed<ComputerProcessesCubit, String>(ComputerProcessesCubit.new, temporary: true);
+  deps.keyed<ComputerLimitsCubit, String>(ComputerLimitsCubit.new, temporary: true);
+  deps.keyed<SessionMetaCubit, SessionKey>(SessionMetaCubit.new, temporary: true);
+  deps.keyed<SessionMeterViewCubit, SessionKey>(SessionMeterViewCubit.new, temporary: true);
+  deps.lazy<MeteredComputerViewsCubit>(MeteredComputerViewsCubit.new, temporary: true);
+}

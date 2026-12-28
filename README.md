@@ -7,7 +7,7 @@ Current state: `docs/STATUS.md`. File ownership and the golden workflow: `docs/O
 - Android `com.zico.playdown.mobile` (debug: `com.zico.playdown.mobile.dev`, label
   "Playdown dev", installs next to the Tauri app), iOS `com.zico.playdown.mobile`,
   version 2.0.0 (2000001).
-- Dependencies: go_router, flutter_riverpod, markdown (parser only). Platform fonts only.
+- Dependencies: go_router, flutter_bloc, markdown (parser only). Platform fonts only.
 
 ## Run
 

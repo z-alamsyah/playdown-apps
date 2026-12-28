@@ -4,7 +4,7 @@
 // controller and focus, the send / stop rules, the mode and model pills. The
 // composer itself (attachments, @path, slash list, drafts, voice) is the
 // composer unit's (W3-B). Until it is plugged in through
-// [liveComposerBuilderProvider], the chat shows the plain [Composer].
+// [ComposerSlot], the chat shows the plain [Composer].
 //
 // Contract for the builder: build a composer for [LiveComposerInput.chat]
 // that sends through [LiveComposerInput.send] (text + files; returns false
@@ -13,8 +13,8 @@
 // the chat can clear it after a send and keep the keyboard.
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../data/sync/chat_sync.dart' show ChatRef;
 import '../../data/sync/models.dart';
 import 'composer.dart';
@@ -76,4 +76,10 @@ class LiveComposerInput {
 typedef LiveComposerBuilder = Widget Function(BuildContext context, LiveComposerInput input);
 
 /// The live composer; null = the plain [Composer].
-final liveComposerBuilderProvider = Provider<LiveComposerBuilder?>((ref) => null);
+class ComposerSlot extends Held<LiveComposerBuilder?> {
+  const ComposerSlot(super.it);
+}
+
+void registerChatComposerSlot(Deps deps) {
+  deps.lazy<ComposerSlot>((deps) => ComposerSlot(null));
+}

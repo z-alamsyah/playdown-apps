@@ -4,8 +4,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/data/link/link.dart' show LinkError;
+import 'package:playdown_mobile/features/meters/data/meter_cubits.dart';
 import 'package:playdown_mobile/features/meters/data/meter_engine.dart';
-import 'package:playdown_mobile/features/meters/data/meter_providers.dart';
 import 'package:playdown_mobile/features/meters/meter_texts.dart';
 
 import 'fakes.dart';

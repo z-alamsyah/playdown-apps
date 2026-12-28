@@ -2,10 +2,11 @@
 // T3e.png) and keep the behaviour the existing tests check (nav_test P1b,
 // workspace_test toasts). Nothing here writes a golden: run without
 // --update-goldens.
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/features/alerts/ui/p1b_screen.dart';
@@ -117,7 +118,7 @@ void main() {
     );
     addTearDown(router.dispose);
     await t.pumpWidget(
-      ProviderScope(
+      AppScope(
         child: MaterialApp.router(
           theme: buildPdTheme(),
           routerConfig: router,

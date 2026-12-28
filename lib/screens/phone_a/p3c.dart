@@ -15,8 +15,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/router.dart';
 import '../../app/theme/tokens.dart';
@@ -27,7 +27,7 @@ import '../../features/sessions/ui/phone/home_texts.dart';
 import '../../ui/chrome/chrome.dart';
 import 'widgets/common.dart';
 
-class P3cScreen extends ConsumerStatefulWidget {
+class P3cScreen extends StatefulWidget {
   const P3cScreen({super.key, this.folderId = 'web-app', this.computerId, this.clock});
 
   /// The folder root (with [computerId]), or a mock folder id (gallery).
@@ -41,10 +41,10 @@ class P3cScreen extends ConsumerStatefulWidget {
   final DateTime Function()? clock;
 
   @override
-  ConsumerState<P3cScreen> createState() => _P3cScreenState();
+  State<P3cScreen> createState() => _P3cScreenState();
 }
 
-class _P3cScreenState extends ConsumerState<P3cScreen> {
+class _P3cScreenState extends State<P3cScreen> {
   final _search = TextEditingController();
 
   List<HistoryEntry>? _entries;
@@ -86,10 +86,10 @@ class _P3cScreenState extends ConsumerState<P3cScreen> {
 
   /// The folder this page shows (null when it cannot be found).
   HomeFolder? _folder() {
-    final folders = ref.read(phoneHomeFoldersProvider);
+    final folders = context.read<PhoneHomeFoldersCubit>().state;
     final cid = widget.computerId;
     final id = widget.folderId;
-    if (cid != null) return folderFor(folders, FolderRef(cid, id), home: ref.read(phoneSessionsPortProvider).home(cid));
+    if (cid != null) return folderFor(folders, FolderRef(cid, id), home: context.read<PhoneSessionsPort>().home(cid));
     // A mock folder id (gallery, old links).
     for (final f in Mock.folders) {
       if (f.id == id) {
@@ -117,7 +117,7 @@ class _P3cScreenState extends ConsumerState<P3cScreen> {
       _entries = null;
     });
     try {
-      final page = await ref.read(phoneSessionsPortProvider).history(folder);
+      final page = await context.read<PhoneSessionsPort>().history(folder);
       if (!mounted || gen != _gen) return;
       setState(() {
         _entries = page.entries;
@@ -139,7 +139,7 @@ class _P3cScreenState extends ConsumerState<P3cScreen> {
     final before = list.last.modified;
     setState(() => _loadingOlder = true);
     try {
-      final page = await ref.read(phoneSessionsPortProvider).history(folder, before: before);
+      final page = await context.read<PhoneSessionsPort>().history(folder, before: before);
       if (!mounted) return;
       final seen = {for (final e in list) e.id};
       setState(() {
@@ -163,7 +163,7 @@ class _P3cScreenState extends ConsumerState<P3cScreen> {
   void _onSearch() {
     setState(() {});
     final folder = _folder();
-    if (folder == null || !ref.read(phoneSessionsPortProvider).canSearchHistory(folder.computerId)) return;
+    if (folder == null || !context.read<PhoneSessionsPort>().canSearchHistory(folder.computerId)) return;
     _debounce?.cancel();
     final q = _search.text.trim();
     if (q.isEmpty) {
@@ -175,7 +175,7 @@ class _P3cScreenState extends ConsumerState<P3cScreen> {
     }
     _debounce = Timer(const Duration(milliseconds: 300), () async {
       try {
-        final page = await ref.read(phoneSessionsPortProvider).history(folder, find: q);
+        final page = await context.read<PhoneSessionsPort>().history(folder, find: q);
         if (!mounted || _search.text.trim() != q) return;
         setState(() {
           _found = page.entries;
@@ -195,7 +195,7 @@ class _P3cScreenState extends ConsumerState<P3cScreen> {
       phoneAReplace(context, Routes.sessionOf(folder.computerId, open));
       return;
     }
-    final port = ref.read(phoneSessionsPortProvider);
+    final port = context.read<PhoneSessionsPort>();
     setState(() {
       _busy = e.id;
       _actionError = null;
@@ -205,7 +205,7 @@ class _P3cScreenState extends ConsumerState<P3cScreen> {
       final sid = await port.resume(folder.computerId, ws, e.id);
       if (!mounted) return;
       if (sid == null) {
-        final name = ref.read(phoneHomeComputerProvider(folder.computerId))?.name ?? '';
+        final name = context.read<PhoneHomeComputerCubit>(folder.computerId).state?.name ?? '';
         _failed(HomeTexts.notStarted(name));
         return;
       }
@@ -229,9 +229,9 @@ class _P3cScreenState extends ConsumerState<P3cScreen> {
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context);
-    ref.watch(phoneHomeFoldersProvider);
+    context.watch<PhoneHomeFoldersCubit>();
     final folder = _folder();
-    final computer = folder == null ? null : ref.watch(phoneHomeComputerProvider(folder.computerId));
+    final computer = folder == null ? null : context.watch<PhoneHomeComputerCubit>(folder.computerId).state;
     final canWrite = computer != null && computer.canStart;
     final now = _now();
 

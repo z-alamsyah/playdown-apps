@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart';
 import 'package:playdown_mobile/features/search/search.dart';
 
@@ -32,7 +33,7 @@ Future<void> _shot(
   final app = pdTestApp(
     screen,
     mediaQuery: m.mediaQuery(),
-    overrides: [searchSourceProvider.overrideWithValue(src)],
+    overrides: [put<SearchSource>(src)],
   );
   final shadows = debugDisableShadows;
   debugDisableShadows = false;

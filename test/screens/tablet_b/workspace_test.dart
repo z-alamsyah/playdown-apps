@@ -1,10 +1,11 @@
 // Interaction tests for the tablet folder workspace (T3 family): rail
 // toggles, side panels, tabs, files, editor and toasts really work.
 // Owner: tablet_b screen builder.
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/features/meters/meters.dart' show LiveMetersPanel;
@@ -234,7 +235,7 @@ void main() {
         ]),
       ]);
       addTearDown(router.dispose);
-      await t.pumpWidget(ProviderScope(
+      await t.pumpWidget(AppScope(
         child: MaterialApp.router(
           theme: buildPdTheme(),
           routerConfig: router,

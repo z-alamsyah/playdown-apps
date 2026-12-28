@@ -5,10 +5,10 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import 'device_name.dart' show appSupportDirProvider;
+import '../app/di/di.dart';
+import 'device_name.dart';
 import 'platform.dart';
 
 /// Whether this platform posts system notifications at all. False on iOS
@@ -17,28 +17,29 @@ import 'platform.dart';
 /// open (it would promise something the app does not do) and the settings
 /// treat notifications as available (the Needs you / Finished switches drive
 /// the banners). Tests override it.
-final systemNotificationsProvider = Provider<bool>((ref) => defaultTargetPlatform != TargetPlatform.iOS);
+class SystemNotifications extends Held<bool> {
+  const SystemNotifications(super.it);
+}
 
 /// Whether notifications can show now. `refresh()` after coming back from the
 /// settings page (on app resume).
-final notifyPermissionProvider = AsyncNotifierProvider<NotifyPermission, bool>(NotifyPermission.new);
+class NotifyPermissionCubit extends LoadCubit<bool> {
+  NotifyPermissionCubit(this.deps) : super(deps, (deps) => deps.read<PdPlatform>().canNotify());
 
-class NotifyPermission extends AsyncNotifier<bool> {
+  final Deps deps;
+
   /// The last answer of [ask] in this run; null before any ask.
   NotifyAsk? lastAnswer;
 
-  PdPlatform get _platform => ref.read(pdPlatformProvider);
+  PdPlatform get _platform => deps.read<PdPlatform>();
 
   Future<File> _flag() async =>
-      File(p.join((await ref.read(appSupportDirProvider.future)).path, 'notify_first_ask'));
-
-  @override
-  Future<bool> build() => _platform.canNotify();
+      File(p.join((await deps.read<AppSupportDirCubit>().future).path, 'notify_first_ask'));
 
   /// Re-reads the permission (after the settings page, on resume).
   Future<bool> refresh() async {
     final v = await _platform.canNotify();
-    state = AsyncData(v);
+    found(v);
     return v;
   }
 
@@ -66,12 +67,12 @@ class NotifyPermission extends AsyncNotifier<bool> {
   Future<NotifyAsk?>? _firstAsk;
 
   Future<NotifyAsk?> _askOnce() async {
-    if (!ref.read(systemNotificationsProvider)) return null;
+    if (!deps.read<SystemNotifications>().it) return null;
     final f = await _flag();
     if (await f.exists()) return null;
     if (await _platform.canNotify()) {
       await _markAsked();
-      state = const AsyncData(true);
+      found(true);
       return null;
     }
     return ask();
@@ -88,4 +89,9 @@ class NotifyPermission extends AsyncNotifier<bool> {
       // asked again next start; harmless
     }
   }
+}
+
+void registerNotify(Deps deps) {
+  deps.lazy<SystemNotifications>((deps) => SystemNotifications(defaultTargetPlatform != TargetPlatform.iOS));
+  deps.lazy<NotifyPermissionCubit>(NotifyPermissionCubit.new);
 }

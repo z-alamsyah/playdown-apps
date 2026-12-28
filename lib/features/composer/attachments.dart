@@ -21,13 +21,13 @@ import 'dart:convert';
 // ignore: depend_on_referenced_packages
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../platform/pick_files.dart';
 import '../../data/sync/models.dart';
 import '../housekeeping/files.dart';
 import 'composer_texts.dart';
+import '../../app/di/di.dart';
 
 abstract final class AttachLimits {
   static const maxFiles = 6;
@@ -318,5 +318,7 @@ class ImagePickerSource implements AttachmentSource {
   });
 }
 
-/// The photo source of the composer (tests override it with a fake).
-final attachmentSourceProvider = Provider<AttachmentSource>((ref) => ImagePickerSource());
+void registerComposerAttachments(Deps deps) {
+  // The photo source of the composer (tests override it with a fake).
+  deps.lazy<AttachmentSource>((deps) => ImagePickerSource());
+}

@@ -8,7 +8,7 @@ export 'data/muted_projects.dart';
 export 'data/settings_actions.dart';
 export 'data/settings_platform.dart';
 export 'data/settings_prefs.dart';
-export 'data/settings_providers.dart';
+export 'data/settings_cubits.dart';
 export 'theme/appearance.dart';
 export 'theme/palettes.dart';
 export 'theme/refresh.dart';

@@ -2,9 +2,9 @@
 // the Tauri guards and texts) over the fake computer.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/features/files/ui/files_cubits.dart';
 import 'package:playdown_mobile/features/files/ui/files_format.dart';
 import 'package:playdown_mobile/features/files/ui/files_port.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart';
 
 import 'support.dart';
 

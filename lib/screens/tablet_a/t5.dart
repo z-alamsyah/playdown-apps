@@ -7,30 +7,31 @@
 // Forget, keep-connected switch, Projects / Meters / Sessions tabs, 2-column
 // grid of folder cards).
 //
-// Live data (COMP-1, COMP-2): meteredComputerViewsProvider (W5-A: the
+// Live data (COMP-1, COMP-2): MeteredComputerViewsCubit (W5-A: the
 // computer views plus live CPU / RAM) for the list and the
-// detail line, computerProjectsProvider for the folders (workspaces + seen),
+// detail line, ComputerProjectsCubit for the folders (workspaces + seen),
 // "Open another folder…" runs workspace_open, Retry on an offline computer,
 // Edit / Forget / Keep connected on the store. Write controls are hidden
 // on a view-only device.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/router.dart';
 import '../../app/shell/tablet_shell.dart' show RailItem;
 import '../../app/theme/tokens.dart';
 import '../../data/mock/fixtures.dart';
 import '../../data/models.dart';
-import '../../features/background/background_providers.dart' show backgroundSupportedProvider;
+import '../../features/background/background_cubits.dart';
 import '../../features/browser/ui/browser_texts.dart';
 import '../../features/computers/ui/computer_avatar.dart';
 import '../../features/computers/ui/computer_view.dart';
+import '../../features/computers/ui/cubits.dart';
 import '../../features/computers/ui/dialogs.dart';
-import '../../features/computers/ui/providers.dart';
-import '../../features/meters/meters.dart' show MeterOfflineBar, MeterStill, meteredComputerViewsProvider;
+import '../../features/meters/data/meter_cubits.dart';
+import '../../features/meters/meters.dart' show MeterOfflineBar, MeterStill;
 import '../../features/pairing/ui/pair_routes.dart';
 import '../../ui/chrome/chrome.dart';
 import 'mock_extra.dart';
@@ -39,27 +40,27 @@ import 'widgets/css_grid.dart';
 import 'widgets/tablet_scaffold.dart';
 import 'widgets/tap.dart';
 
-class T5Screen extends ConsumerStatefulWidget {
+class T5Screen extends StatefulWidget {
   const T5Screen({super.key, this.computerId = 'macbook'});
 
   final String computerId;
 
   @override
-  ConsumerState<T5Screen> createState() => _T5ScreenState();
+  State<T5Screen> createState() => _T5ScreenState();
 }
 
-class _T5ScreenState extends ConsumerState<T5Screen> {
+class _T5ScreenState extends State<T5Screen> {
   late String _selected = widget.computerId;
   int _tab = 0;
   final Map<String, bool> _keepConnected = {};
 
   @override
   Widget build(BuildContext context) {
-    final computers = ref.watch(meteredComputerViewsProvider);
+    final computers = context.watch<MeteredComputerViewsCubit>().state;
     final ComputerView? computer = computers.isEmpty
         ? null
         : computers.firstWhere((c) => c.id == _selected, orElse: () => computers.first);
-    final actions = ref.read(computerActionsProvider);
+    final actions = context.read<ComputerActions>();
     return TabletScaffold(
       selected: RailItem.computers,
       child: Row(
@@ -222,7 +223,7 @@ class _ComputerCard extends StatelessWidget {
   }
 }
 
-class _Detail extends ConsumerWidget {
+class _Detail extends StatelessWidget {
   const _Detail({
     required this.computer,
     required this.tab,
@@ -238,10 +239,10 @@ class _Detail extends ConsumerWidget {
   final ValueChanged<bool> onKeepConnected;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = computer;
     final line = c.detailLine;
-    final browser = ref.watch(computersLiveProvider) && c.online && !c.viewOnly;
+    final browser = context.read<ComputersLive>().it && c.online && !c.viewOnly;
     // One more button: the name keeps its room.
     final oneLine = browser ? _detailHeaderNarrow + 120 : _detailHeaderNarrow;
     final Widget body = switch (tab) {
@@ -261,7 +262,7 @@ class _Detail extends ConsumerWidget {
               final buttons = <Widget>[
                 if (c.canRetry) ...[
                   TaTap(
-                    onTap: () => ref.read(computerActionsProvider).retry(c.id),
+                    onTap: () => context.read<ComputerActions>().retry(c.id),
                     child: const PdButton.tonal(Mock.retry, size: PdButtonSize.small),
                   ),
                   const SizedBox(width: PdSpace.s12),
@@ -274,12 +275,12 @@ class _Detail extends ConsumerWidget {
                   const SizedBox(width: PdSpace.s12),
                 ],
                 TaTap(
-                  onTap: () => showEditComputer(context, ref, c),
+                  onTap: () => showEditComputer(context, c),
                   child: const PdButton(ComputerTexts.edit, size: PdButtonSize.small),
                 ),
                 const SizedBox(width: PdSpace.s12),
                 TaTap(
-                  onTap: () => confirmForgetComputer(context, ref, c),
+                  onTap: () => confirmForgetComputer(context, c),
                   child: const PdButton(Mock.forget, size: PdButtonSize.small, foreground: PdColors.danger),
                 ),
               ];
@@ -314,7 +315,7 @@ class _Detail extends ConsumerWidget {
           ),
         ),
         // Not on iOS: no background connection there (D-15, REL-2).
-        if (ref.watch(backgroundSupportedProvider))
+        if (context.read<BackgroundSupported>().it)
         PdSettingsRow(
           title: Mock.keepConnectedTitle,
           subtitle: Mock.keepConnectedTabletSub,
@@ -358,7 +359,7 @@ class _Grid extends StatelessWidget {
   Widget build(BuildContext context) => TaCssGrid2(minContent: minContent, children: children);
 }
 
-class _Projects extends ConsumerWidget {
+class _Projects extends StatelessWidget {
   const _Projects({required this.computer});
 
   final ComputerView computer;
@@ -366,11 +367,11 @@ class _Projects extends ConsumerWidget {
   static const _folderAvatarBg = PdColors.highest;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final folders = ref.watch(computerProjectsProvider(computer.id));
+  Widget build(BuildContext context) {
+    final folders = context.watch<ComputerProjectsCubit>(computer.id).state;
     final online = computer.online;
     final write = online && !computer.viewOnly;
-    final live = ref.watch(computersLiveProvider);
+    final live = context.read<ComputersLive>().it;
     final cards = <Widget>[
       for (final f in folders)
         if (f.open)
@@ -467,7 +468,7 @@ class _Projects extends ConsumerWidget {
                   const SizedBox(width: PdSpace.s12),
                   TaTap(
                     onTap: () => online
-                        ? openRecentFolder(context, ref, computer.id, f.root)
+                        ? openRecentFolder(context, computer.id, f.root)
                         : tabletGo(context, Routes.tFolderOf(computer.id, f.root)),
                     child: const PdButton.text(Mock.openAction, size: PdButtonSize.small),
                   ),
@@ -477,7 +478,7 @@ class _Projects extends ConsumerWidget {
           ),
       if (write)
         TaTap(
-          onTap: () => showOpenFolderDialog(context, ref, computer.id),
+          onTap: () => showOpenFolderDialog(context, computer.id),
           child: PdCard(
             margin: EdgeInsets.zero,
             child: Row(
@@ -545,15 +546,15 @@ class _Meters extends StatelessWidget {
   }
 }
 
-class _Sessions extends ConsumerWidget {
+class _Sessions extends StatelessWidget {
   const _Sessions({required this.computer});
 
   final ComputerView computer;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sessions = ref.watch(computerSessionsProvider(computer.id));
-    final projects = ref.watch(computerProjectsProvider(computer.id));
+  Widget build(BuildContext context) {
+    final sessions = context.watch<ComputerSessionsCubit>(computer.id).state;
+    final projects = context.watch<ComputerProjectsCubit>(computer.id).state;
     String folderName(String id) {
       for (final p in projects) {
         if (p.id == id || p.ws == id) return p.name;

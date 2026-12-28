@@ -2,21 +2,21 @@
 // when the page it is opened from does not say (a list, the settings).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/browser/ui/open_browser.dart';
 import '../../features/computers/ui/computer_avatar.dart';
-import '../../features/computers/ui/providers.dart' show computerViewsProvider;
+import '../../features/computers/ui/cubits.dart';
 import '../../features/sessions/ui/phone/home_models.dart' show HomeFolder;
-import '../../features/sessions/ui/phone/home_port.dart' show phoneHomeFoldersProvider;
+import '../../features/sessions/ui/phone/home_port.dart';
 import '../../ui/chrome/chrome.dart';
+import '../di/di.dart';
 import '../icons.dart';
 import '../theme/tokens.dart';
 
 /// The computer to show; asks when there are more than one. Null: none
 /// saved, or the sheet was closed.
-Future<String?> askComputer(BuildContext context, WidgetRef ref, {required String title, bool tabs = false}) async {
-  final all = ref.read(computerViewsProvider);
+Future<String?> askComputer(BuildContext context, {required String title, bool tabs = false}) async {
+  final all = context.read<ComputerViewsCubit>().state;
   if (all.length < 2) return all.firstOrNull?.id;
   final order = [...all.where((c) => c.online), ...all.where((c) => !c.online)];
   return showPdSheet<String>(
@@ -32,7 +32,7 @@ Future<String?> askComputer(BuildContext context, WidgetRef ref, {required Strin
             subtitles: [
               [
                 c.shortStatus,
-                if (tabs) ?switch (browserTabCount(ref, c.id)) {
+                if (tabs) ?switch (browserTabCount(context, c.id)) {
                   0 => null,
                   1 => '1 tab open',
                   final n => '$n tabs open',
@@ -49,17 +49,16 @@ Future<String?> askComputer(BuildContext context, WidgetRef ref, {required Strin
 /// The folder to show, of [computer] or (null) of all. `none`: there is no
 /// folder to pick; a null folder otherwise means the sheet was closed.
 Future<({HomeFolder? folder, bool none})> askFolder(
-  BuildContext context,
-  WidgetRef ref, {
+  BuildContext context, {
   required String title,
   String? computer,
 }) async {
   final folders = [
-    for (final f in ref.read(phoneHomeFoldersProvider))
+    for (final f in context.read<PhoneHomeFoldersCubit>().state)
       if (computer == null || f.computerId == computer) f,
   ];
   if (folders.isEmpty) return (folder: null, none: true);
-  final names = {for (final c in ref.read(computerViewsProvider)) c.id: c.name};
+  final names = {for (final c in context.read<ComputerViewsCubit>().state) c.id: c.name};
   final ids = {for (final f in folders) f.computerId};
   final picked = await showPdSheet<HomeFolder>(
     context,

@@ -2,37 +2,38 @@ import 'dart:async';
 import 'dart:io' show Directory;
 
 import 'package:flutter/material.dart';
-import 'features/settings/data/settings_providers.dart' show mutedProjectsJanitorProvider;
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
-import 'app/di/bridge.dart';
-import 'app/di/scope.dart';
-import 'features/alerts/data/alerts_providers.dart' show alertCenterProvider, alertPosterProvider, alertsLiveProvider;
-import 'features/alerts/data/poster.dart' show NoopAlertPoster;
-import 'features/alerts/platform/alerts_platform_providers.dart'
-    show alertAnswerSendProvider, alertsPlatformProvider, alertsPlatformWiringProvider;
+import 'app/di/app_deps.dart';
+import 'app/di/di.dart';
 import 'app/files_routes.dart';
 import 'app/live.dart';
 import 'app/router.dart';
-import 'features/computers/data/providers.dart';
-import 'features/background/background_providers.dart' show backgroundPolicyProvider, backgroundServiceProvider;
 import 'data/offline/offline_store.dart';
+import 'features/alerts/data/alert_center.dart';
+import 'features/alerts/data/alerts_cubits.dart';
+import 'features/alerts/data/poster.dart';
+import 'features/alerts/platform/alerts_platform_cubits.dart';
+import 'features/background/background_cubits.dart';
 import 'features/composer/drafts.dart';
 import 'features/composer/unsent_files.dart';
+import 'features/computers/data/cubits.dart';
+import 'features/computers/ui/wiring.dart';
+import 'features/housekeeping/cubits.dart';
 import 'features/housekeeping/device.dart';
 import 'features/housekeeping/limits.dart';
-import 'features/housekeeping/providers.dart';
-import 'features/migration/providers.dart';
+import 'features/migration/cubits.dart';
 import 'features/offline_copy/data/copy_store.dart';
-import 'features/offline_copy/data/offline_copies.dart' show offlineCopiesProvider;
-import 'features/computers/ui/wiring.dart';
+import 'features/offline_copy/data/offline_copies.dart';
+import 'features/pairing/data/first_load.dart';
 import 'features/prefs/prefs_store.dart';
-import 'features/pairing/data/first_load.dart' show firstLoadProvider, liveFirstLoad;
+import 'features/sessions/data/cubits.dart';
+import 'features/sessions/data/index.dart';
+import 'features/settings/data/settings_cubits.dart';
 import 'features/usage/data/usage_recorder.dart';
-import 'features/sessions/data/providers.dart' show sessionRootLookupProvider, sessionsIndexProvider;
+import 'features/usage/ui/usage_cubit.dart';
 import 'platform/platform.dart';
 
 Future<void> main() async {
@@ -95,79 +96,68 @@ Future<void> main() async {
   unawaited(unsent.keepOnly({for (final c in store.all) c.id}).catchError((Object _) {}));
   final ram = await ramF, support = await supportF, cache = await cacheF;
 
-  final container = ProviderContainer(
-    overrides: [
-      prefsStoreProvider.overrideWithValue(prefs),
-      draftStoreProvider.overrideWithValue(drafts),
-      unsentFilesProvider.overrideWithValue(unsent),
-      offlineStoreProvider.overrideWithValue(offline),
-      openFilesStoreProvider.overrideWithValue(openFiles),
-      copyStoreProvider.overrideWithValue(copies),
-      memoryLimitsProvider.overrideWithValue(MemoryLimits.forRam(ram)),
-      housekeeperProvider.overrideWith((ref) => appHousekeeper(ref, support: support, cache: cache)),
-      pdPlatformProvider.overrideWithValue(platform),
-      computerStoreProvider.overrideWithValue(store),
-      migrationReportProvider.overrideWithValue(migration),
-      // Live data on P0, P6, P7, T5 and pairing (null = mock fixtures, tests).
-      computerStoreSeamProvider.overrideWith((ref) => ref.watch(computerStoreProvider)),
-      firstLoadProvider.overrideWith(liveFirstLoad),
-      // Files, editor and search (wave 4) over one files repo per computer.
-      ...liveFilesOverrides(),
-      // Wave 6: one `pd/alerts` object (W6-B) posts the system notifications
-      // (W6-A), switches the "Keep connected" service (W6-C) and hands
-      // notification taps / Allow / Deny back to Dart. iOS: NoAlertsPlatform.
-      alertPosterProvider.overrideWith(
-        (ref) => ref.watch(alertsLiveProvider) ? ref.watch(alertsPlatformProvider) : const NoopAlertPoster(),
-      ),
-      backgroundServiceProvider.overrideWith((ref) => ref.watch(alertsPlatformProvider)),
-      // Allow / Deny on a notification goes through the alert center, which
-      // also closes the matching in-app banner.
-      alertAnswerSendProvider.overrideWith(
-        (ref) => (r) => ref
-            .read(alertCenterProvider)
-            .answer(computer: r.computer, session: r.session, req: r.req, act: r.act),
-      ),
-    ],
-  );
+  final deps = appDeps([
+    put<PrefsStore>(prefs),
+    put<DraftStore>(drafts),
+    put<UnsentFiles>(unsent),
+    put<OfflineStore>(offline),
+    put(OpenFilesStore(openFiles)),
+    put(AppCopyStore(copies)),
+    put<MemoryLimits>(MemoryLimits.forRam(ram)),
+    make<AppHousekeeper>((deps) => AppHousekeeper(appHousekeeper(deps, support: support, cache: cache))),
+    put<PdPlatform>(platform),
+    put<ComputerStore>(store),
+    put<MigrationReport>(migration),
+    // Live data on P0, P6, P7, T5 and pairing (null = mock fixtures, tests).
+    make<ComputerStoreSeam>((deps) => ComputerStoreSeam(deps.read<ComputerStore>())),
+    make<FirstLoadStart>((deps) => FirstLoadStart(liveFirstLoad(deps))),
+    // Files, editor and search (wave 4) over one files repo per computer.
+    ...liveFilesOverrides(),
+    // Wave 6: one `pd/alerts` object (W6-B) posts the system notifications
+    // (W6-A), switches the "Keep connected" service (W6-C) and hands
+    // notification taps / Allow / Deny back to Dart. iOS: NoAlertsPlatform.
+    make<AlertPoster>((deps) => deps.read<AlertsLive>().it ? deps.read<AlertsPlatform>() : const NoopAlertPoster()),
+    make<BackgroundService>((deps) => deps.read<AlertsPlatform>()),
+    // Allow / Deny on a notification goes through the alert center, which
+    // also closes the matching in-app banner.
+    make<AlertAnswerSend>((deps) => AlertAnswerSend((r) => deps.read<AlertCenter>()
+          .answer(computer: r.computer, session: r.session, req: r.req, act: r.act))),
+    if (support != null) (deps) => registerUsage(deps, support),
+  ]);
   // Saved computers → links, and what the links learn → the store.
-  container.read(computerLinkFeederProvider);
+  deps.read<ComputerLinkFeeder>();
   // Which computers stay connected in the background, and the foreground
   // service that keeps the app alive for them (W6-C, D-7).
-  container.read(backgroundPolicyProvider);
+  deps.read<AppBackgroundPolicy>();
   // The sessions index listens from the start, so no link's hello (home
   // folder, Playdown running) goes by before a screen asks for sessions.
-  container.read(sessionsIndexProvider);
+  deps.read<SessionsIndex>();
   // Alerts (W6-A): one tracker per computer from the first list on, so the
   // first `sessions` after each connect is the baseline.
-  container.read(alertCenterProvider);
+  deps.read<AlertCenter>();
   // Android notifications (W6-B): `pd/alerts` handlers, a tap that started
   // the app (cold start), and stale "needs you" notifications of an earlier run.
-  container.read(alertsPlatformWiringProvider);
+  deps.read<AlertsPlatformWiring>();
 
-  container.listen(mutedProjectsJanitorProvider, (_, _) {});
+  deps.read<MutedProjectsJanitor>();
   // Keeps disk and memory inside their limits.
-  container.read(housekeeperProvider)?.start();
+  deps.read<AppHousekeeper>().it?.start();
   // What the app uses (Settings, Resource usage).
-  final deps = bridgedDeps(container);
-  if (support != null) {
-    registerUsage(deps, support);
-    deps<UsageRecorder>().start();
-  }
+  if (support != null) deps.read<UsageRecorder>().start();
   // Projects kept for offline are looked at a few seconds from now.
-  container.read(offlineCopiesProvider);
+  deps.read<OfflineCopiesCubit>();
 
-  runApp(UncontrolledProviderScope(
-    container: container,
-    child: DepsScope(
+  runApp(
+    DepsScope(
       deps: deps,
       child: PlaydownApp(
         initialLocation: store.all.isEmpty ? Routes.welcome : Routes.sessions,
         needsWelcome: () => store.all.isEmpty,
         // Phone → tablet: a live session's location opens its folder.
-        sessionRoot: (cid, sid) => container.read(sessionRootLookupProvider)(cid, sid),
+        sessionRoot: (cid, sid) => deps.read<SessionRootOf>().it(cid, sid),
       ),
     ),
-  ));
+  );
 }
 
 Future<PrefsStore> _openPrefs() async {

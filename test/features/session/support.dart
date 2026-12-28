@@ -7,15 +7,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
 import 'package:playdown_mobile/features/computers/data/computer_color.dart';
 import 'package:playdown_mobile/features/computers/ui/wiring.dart';
-import 'package:playdown_mobile/features/session/data/providers.dart' show playdownClosedProvider;
+import 'package:playdown_mobile/features/session/data/cubits.dart';
 import 'package:playdown_mobile/features/session/data/session_actions.dart';
 import 'package:playdown_mobile/features/session/data/session_shell.dart';
 
@@ -145,14 +145,14 @@ class FakeActions implements ShellActions {
   }
 }
 
-/// Overrides that make the computer screens and the session providers live
+/// Overrides that make the computer screens and the session cubits live
 /// on [store] + [links].
 /// [playdownClosed]: computers where Playdown is not running (S-C4; the
 /// sessions index's signal, faked here).
-List<Override> liveSessionOverrides(MemStore store, FakeLinks links, {Set<String> playdownClosed = const {}}) => [
-  computerStoreSeamProvider.overrideWithValue(store),
-  computerLinksProvider.overrideWithValue(links),
-  playdownClosedProvider.overrideWith((ref, id) => playdownClosed.contains(id)),
+List<Setup> liveSessionOverrides(MemStore store, FakeLinks links, {Set<String> playdownClosed = const {}}) => [
+  put(ComputerStoreSeam(store)),
+  put<ComputerLinks>(links),
+  stubWith<PlaydownClosedCubit>((deps, id) => playdownClosed.contains(id)),
 ];
 
 /// An app with a router: `/` (home), `/session/:cid/:sid` built by [session],
@@ -178,8 +178,8 @@ class Harness {
 
   String get location => router.routerDelegate.currentConfiguration.uri.toString();
 
-  Widget app(List<Override> overrides) => ProviderScope(
-    overrides: overrides,
+  Widget app(List<Setup> overrides) => AppScope(
+    setups: overrides,
     child: MaterialApp.router(theme: buildPdTheme(), routerConfig: router, debugShowCheckedModeBanner: false),
   );
 }

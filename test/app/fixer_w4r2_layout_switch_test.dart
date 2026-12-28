@@ -7,14 +7,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/app.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';
+import 'package:playdown_mobile/features/computers/data/cubits.dart';
 import 'package:playdown_mobile/features/editor/editor.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart' show FilesRoutes;
+import 'package:playdown_mobile/features/files/ui/files_cubits.dart' show FilesRoutes;
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:playdown_mobile/features/search/search.dart';
 import 'package:playdown_mobile/screens/tablet_b/t3.dart';
@@ -33,11 +34,14 @@ String _topLocation(WidgetTester t) {
   return topLocationOf(current, current.uri).toString();
 }
 
-Future<void> _pumpPhone(WidgetTester t, String location, List<Override> overrides) async {
+Future<void> _pumpPhone(WidgetTester t, String location, List<Setup> overrides) async {
   t.view.physicalSize = _phone;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  await t.pumpWidget(ProviderScope(overrides: overrides, child: PlaydownApp(initialLocation: location)));
+  await t.pumpWidget(AppScope(
+    setups: [put<ComputerStore>(JsonComputerStore.memory()), ...overrides],
+    child: PlaydownApp(initialLocation: location),
+  ));
   await t.pumpAndSettle();
 }
 
@@ -87,7 +91,7 @@ void main() {
     });
     await _pumpPhone(t, Routes.computer('office'), [
       ...liveOverrides(twoComputers()),
-      searchSourceProvider.overrideWithValue(source),
+      put<SearchSource>(source),
     ]);
     unawaited(_router(t).push(SearchRoutes.page('office', officeRoot)));
     await t.pumpAndSettle();
@@ -119,8 +123,8 @@ void main() {
     final prefs = MemoryPrefsStore();
     await _pumpPhone(t, Routes.computer('office'), [
       ...liveOverrides(twoComputers(), prefs: prefs),
-      editorLinkProvider.overrideWith((ref, c) => pc),
-      editorSendTargetsProvider.overrideWith((ref, f) => const []),
+      makeKeyed<EditorLink, String>((deps, c) => pc),
+      stubWith<EditorSendTargetsCubit>((deps, f) => const []),
     ]);
     // Another file was open before (it must not stay the active tab).
     unawaited(_router(t).push(FilesRoutes.edit('office', officeRoot, 'src/list.ts')));

@@ -10,8 +10,9 @@
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
+import '../../../app/di/scope.dart';
 import '../../../app/icons.dart';
 import '../../../app/router.dart' show Routes;
 import '../../../app/shell/tablet_shell.dart' show RailItem;
@@ -20,16 +21,15 @@ import '../../../data/mock/fixtures.dart';
 import '../../../screens/tablet_a/widgets/tablet_scaffold.dart';
 import '../../../screens/tablet_a/widgets/tap.dart';
 import '../../../ui/chrome/chrome.dart';
-import '../../housekeeping/providers.dart' show housekeeperProvider;
+import '../../housekeeping/cubits.dart';
 import '../../housekeeping/ui/storage_page.dart';
 import '../../prefs/prefs_store.dart';
 import '../../terminal/terminal_prefs.dart' show TerminalLayout;
-import '../../../app/di/scope.dart';
 import '../../usage/data/usage_recorder.dart' show UsageRecorder;
 import '../../usage/ui/usage_page.dart';
 import '../data/settings_actions.dart';
+import '../data/settings_cubits.dart';
 import '../data/settings_prefs.dart';
-import '../data/settings_providers.dart';
 import '../theme/appearance.dart';
 import 'muted_projects_page.dart';
 import 'settings_widgets.dart';
@@ -55,25 +55,25 @@ class T6bLiveScreen extends StatelessWidget {
   Widget build(BuildContext context) => const TabletSettingsLivePage(section: SettingsPane.terminal);
 }
 
-class TabletSettingsLivePage extends ConsumerStatefulWidget {
+class TabletSettingsLivePage extends StatefulWidget {
   const TabletSettingsLivePage({super.key, required this.section});
 
   final SettingsPane section;
 
   @override
-  ConsumerState<TabletSettingsLivePage> createState() => _TabletSettingsLivePageState();
+  State<TabletSettingsLivePage> createState() => _TabletSettingsLivePageState();
 }
 
-class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage> {
+class _TabletSettingsLivePageState extends State<TabletSettingsLivePage> {
   late SettingsPane _section = widget.section;
   late final AppLifecycleListener _life;
   late final TapGestureRecognizer _battery = TapGestureRecognizer()
-    ..onTap = () => ref.read(settingsActionsProvider).openBatterySettings();
+    ..onTap = () => context.read<SettingsActions>().openBatterySettings();
 
   @override
   void initState() {
     super.initState();
-    _life = AppLifecycleListener(onResume: () => ref.read(settingsActionsProvider).recheck());
+    _life = AppLifecycleListener(onResume: () => context.read<SettingsActions>().recheck());
   }
 
   @override
@@ -101,17 +101,17 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
 
   /// The muted value at the right of each category (`.navitem small`).
   String? _navValue(SettingsPane s) => switch (s) {
-    SettingsPane.notifications => ref.watch(notificationsSummaryProvider),
-    SettingsPane.stayingConnected => _orNull(ref.watch(connectedShortProvider)),
+    SettingsPane.notifications => context.watch<NotificationsSummaryCubit>().state,
+    SettingsPane.stayingConnected => _orNull(context.watch<ConnectedShortCubit>().state),
     SettingsPane.appearance => null,
     SettingsPane.terminal => null,
     SettingsPane.muted => _mutedNav(),
-    SettingsPane.about => ref.watch(versionShortProvider),
+    SettingsPane.about => context.watch<VersionShortCubit>().state,
     SettingsPane.storage || SettingsPane.usage => null,
   };
 
   String? _mutedNav() {
-    final n = ref.watch(mutedCountProvider);
+    final n = context.watch<MutedCountCubit>().state;
     return n == 0 ? null : '$n';
   }
 
@@ -137,7 +137,7 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
                   child: Text(Mock.settingsTitle, style: PdText.pageTitle),
                 ),
                 for (var i = 0; i < Mock.settingsNav.length; i++) ...[
-                  if (SettingsPane.values[i] == SettingsPane.about && ref.watch(housekeeperProvider) != null)
+                  if (SettingsPane.values[i] == SettingsPane.about && context.read<AppHousekeeper>().it != null)
                     TaTap(
                       onTap: () => _open(SettingsPane.storage),
                       child: PdNavRow(
@@ -146,7 +146,7 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
                         selected: _section == SettingsPane.storage,
                       ),
                     ),
-                  if (SettingsPane.values[i] == SettingsPane.about && context.maybeDep<UsageRecorder>() != null)
+                  if (SettingsPane.values[i] == SettingsPane.about && context.maybeRead<UsageRecorder>() != null)
                     TaTap(
                       onTap: () => _open(SettingsPane.usage),
                       child: PdNavRow(
@@ -241,8 +241,8 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
   // ------------------------------------------------------------- appearance
 
   Widget _appearance() {
-    final act = ref.read(settingsActionsProvider);
-    final tiles = settingsThemeTiles(ref.watch(themeChoiceProvider), act.setTheme);
+    final act = context.read<SettingsActions>();
+    final tiles = settingsThemeTiles(context.watch<ThemeChoiceCubit>().state, act.setTheme);
     return _page(
       children: [
         const PdSettingsHeader(Mock.themeHeader, padding: _headerPadding),
@@ -272,10 +272,10 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
             child: Text(Mock.themeAutoNote, style: PdText.small),
           ),
         ),
-        if (ref.watch(wallpaperRowVisibleProvider))
+        if (context.watch<WallpaperRowVisibleCubit>().state)
           _switch(
             Mock.wallpaperTitle,
-            ref.watch(wallpaperColoursOnProvider),
+            context.watch<WallpaperColoursOnCubit>().state,
             act.setWallpaperColours,
             subtitle: Mock.wallpaperSubTablet,
             icon: PdIcons.palette,
@@ -301,9 +301,9 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
   // --------------------------------------------------------- other sections
 
   Widget _notifications() {
-    final act = ref.read(settingsActionsProvider);
-    final off = ref.watch(settingsNotifyProvider) == false;
-    final inAppOnly = ref.watch(inAppAlertsOnlyProvider);
+    final act = context.read<SettingsActions>();
+    final off = context.watch<SettingsNotifyCubit>().state == false;
+    final inAppOnly = context.read<InAppAlertsOnly>().it;
     final rows = [
       (Mock.notificationRows[0], SettingsPrefs.notifyNeedsYou),
       (Mock.notificationRows[1], SettingsPrefs.notifyFinished),
@@ -325,7 +325,7 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
         for (final (r, key) in rows)
           _switch(
             r.$1,
-            ref.watchPref(key),
+            context.watchPref(key),
             off ? null : (v) => act.set(key, v),
             subtitle: r.$2,
             icon: PdIcons.byId[r.$3],
@@ -333,7 +333,7 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
           ),
         TaTap(
           onTap: () => _open(SettingsPane.muted),
-          child: _row(muted.$1, subtitle: ref.watch(mutedSummaryProvider), icon: PdIcons.byId[muted.$3], trailing: const PdChevron()),
+          child: _row(muted.$1, subtitle: context.watch<MutedSummaryCubit>().state, icon: PdIcons.byId[muted.$3], trailing: const PdChevron()),
         ),
         Text(
           inAppOnly ? inAppOnlyNotificationsHelp : Mock.notificationsHelp,
@@ -344,11 +344,11 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
   }
 
   Widget _stayingConnected() {
-    final act = ref.read(settingsActionsProvider);
+    final act = context.read<SettingsActions>();
     return _page(
       children: [
         const PdSettingsHeader(Mock.stayingConnectedHeader, padding: _headerPadding),
-        if (ref.watch(inAppAlertsOnlyProvider))
+        if (context.read<InAppAlertsOnly>().it)
           Text(
             inAppOnlyStayingConnected('iPad'),
             key: const ValueKey('t6-in-app-only'),
@@ -357,12 +357,12 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
         else
         _switch(
           Mock.keepConnectedTitle,
-          ref.watchPref(SettingsPrefs.keepConnected),
+          context.watchPref(SettingsPrefs.keepConnected),
           act.setKeepConnected,
-          subtitle: ref.watch(keepConnectedSummaryProvider),
+          subtitle: context.watch<KeepConnectedSummaryCubit>().state,
           icon: PdIcons.link,
         ),
-        if (!ref.watch(inAppAlertsOnlyProvider) && ref.watch(batteryNoteVisibleProvider))
+        if (!context.read<InAppAlertsOnly>().it && context.watch<BatteryNoteVisibleCubit>().state)
           PdNoteCard(
             key: const ValueKey('t6-battery'),
             margin: const EdgeInsets.fromLTRB(0, PdSpace.s4, PdSpace.s16, PdSpace.s6),
@@ -387,7 +387,7 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
   );
 
   Widget _about() {
-    final (title, sub) = ref.watch(aboutLineProvider);
+    final (title, sub) = context.watch<AboutLineCubit>().state;
     return _page(
       children: [
         const PdSettingsHeader(Mock.aboutHeader, padding: _headerPadding),
@@ -396,7 +396,7 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
           onTap: () => showLicensePage(
             context: context,
             applicationName: 'Playdown',
-            applicationVersion: ref.read(versionShortProvider),
+            applicationVersion: context.read<VersionShortCubit>().state,
           ),
           child: _row(Mock.licences, icon: PdIcons.file, trailing: const PdChevron()),
         ),

@@ -9,8 +9,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
@@ -24,7 +24,7 @@ import '../../support/rounding.dart';
 
 const _boundary = ValueKey('w5a-boundary');
 
-Widget _app(Widget home, MediaQueryData mq) => ProviderScope(
+Widget _app(Widget home, MediaQueryData mq) => AppScope(
   child: MaterialApp(
     debugShowCheckedModeBanner: false,
     theme: buildPdTheme(),

@@ -4,12 +4,11 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/features/background/background_grace.dart';
 import 'package:playdown_mobile/features/background/background_policy.dart';
-import 'package:playdown_mobile/features/background/background_providers.dart' show backgroundGraceProvider;
 import 'package:playdown_mobile/features/background/background_service.dart';
 import 'package:playdown_mobile/features/computers/data/store.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
@@ -258,7 +257,7 @@ void main() {
       r = Rig(['a', 'b'], off: {'b'});
       r.start();
       await settle();
-      // Policy first, then the old linkHubProvider listener (same frame).
+      // Policy first, then the old LinkHub listener (same frame).
       r.policy.appPaused();
       r.hub.paused();
       await settle();
@@ -461,13 +460,13 @@ void main() {
     });
 
     test('provider: the channel on iOS, a no-op on Android', () {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
+      final c = appDeps();
+      addTearDown(c.close);
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      expect(c.read(backgroundGraceProvider), isA<ChannelBackgroundGrace>());
-      c.invalidate(backgroundGraceProvider);
+      expect(c.read<BackgroundGrace>(), isA<ChannelBackgroundGrace>());
+      c.forget<BackgroundGrace>();
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      expect(c.read(backgroundGraceProvider), isA<NoBackgroundGrace>());
+      expect(c.read<BackgroundGrace>(), isA<NoBackgroundGrace>());
       debugDefaultTargetPlatformOverride = null;
     });
   });

@@ -25,10 +25,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../data/offline/offline_store.dart';
-import '../../offline_copy/data/copy_store.dart' show KeptFile, copyStoreProvider;
+import '../../offline_copy/data/copy_store.dart';
 import '../../prefs/prefs_store.dart';
 import 'editor_files.dart';
 import 'editor_link.dart';
@@ -825,43 +825,44 @@ class _NoLink implements EditorLink {
 }
 
 /// The documents of every computer whose files were opened in this run.
-final openEditorsProvider = Provider<Set<EditorDocs>>((ref) => {});
-
-/// The open documents of one computer. Kept for the app's life (an open
-/// tab's unsaved edits survive leaving the screen). Autosave follows the
-/// `editor.autosave` pref.
-final editorDocsProvider = Provider.family<EditorDocs, String>((ref, computer) {
-  final docs = EditorDocs(
-    ref.watch(editorLinkProvider(computer)),
-    kept: ref.watch(openFilesStoreProvider),
-    copied: (path) async => ref.read(copyStoreProvider)?.fileAt(computer, path),
-    computer: computer,
-  );
-  final editors = ref.read(openEditorsProvider)..add(docs);
-  final prefs = ref.watch(prefsStoreProvider);
-  final sub = prefs.watch(EditorPrefs.autosave).listen((v) => docs.autosave = v);
-  docs.autosave = prefs.get(EditorPrefs.autosave);
-  ref.onDispose(() {
-    unawaited(sub.cancel());
-    editors.remove(docs);
-    docs.dispose();
-  });
-  return docs;
-});
+class OpenEditors extends Held<Set<EditorDocs>> {
+  const OpenEditors(super.it);
+}
 
 /// Whether the open file has unsaved edits (the ● on its tab).
-final editorDirtyProvider = NotifierProvider.autoDispose.family<EditorDirty, bool, DocKey>(EditorDirty.new);
-
-class EditorDirty extends Notifier<bool> {
-  EditorDirty(this.key);
-  final DocKey key;
-
-  @override
-  bool build() {
-    final docs = ref.watch(editorDocsProvider(key.computer));
-    void on() => state = docs.isDirty(key.path);
+class EditorDirtyCubit extends AppCubit<bool> {
+  EditorDirtyCubit(Deps deps, this.key) : super(deps.read<EditorDocs>(key.computer).isDirty(key.path)) {
+    final docs = deps.read<EditorDocs>(key.computer);
+    void on() => emit(docs.isDirty(key.path));
     docs.addListener(on);
-    ref.onDispose(() => docs.removeListener(on));
-    return docs.isDirty(key.path);
+    onClose(() => docs.removeListener(on));
   }
+
+  final DocKey key;
+}
+
+void registerEditorDataDocStore(Deps deps) {
+  deps.lazy<OpenEditors>((deps) => OpenEditors({}));
+  // The open documents of one computer. Kept for the app's life (an open
+  // tab's unsaved edits survive leaving the screen). Autosave follows the
+  // `editor.autosave` pref.
+  deps.keyed<EditorDocs, String>((deps, computer) {
+    final docs = EditorDocs(
+      deps.read<EditorLink>(computer),
+      kept: deps.read<OpenFilesStore>().it,
+      copied: (path) async => deps.read<AppCopyStore>().it?.fileAt(computer, path),
+      computer: computer,
+    );
+    final editors = deps.read<OpenEditors>().it..add(docs);
+    final prefs = deps.read<PrefsStore>();
+    final sub = prefs.watch(EditorPrefs.autosave).listen((v) => docs.autosave = v);
+    docs.autosave = prefs.get(EditorPrefs.autosave);
+    deps.onClose(() {
+      unawaited(sub.cancel());
+      editors.remove(docs);
+      docs.dispose();
+    });
+    return docs;
+  });
+  deps.keyed<EditorDirtyCubit, DocKey>(EditorDirtyCubit.new, temporary: true);
 }

@@ -1,32 +1,33 @@
-// Feature providers and actions of the computer screens, against fakes of
+// Feature cubits and actions of the computer screens, against fakes of
 // the store (W1-B) and the links (W1-C). Owner: W1-D.
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
 import 'package:playdown_mobile/features/computers/data/computer_color.dart';
 import 'package:playdown_mobile/features/computers/ui/computer_view.dart';
-import 'package:playdown_mobile/features/computers/ui/providers.dart';
+import 'package:playdown_mobile/features/computers/ui/cubits.dart';
 
 import 'support.dart';
 
 void main() {
   test('not wired: the mock fixtures (goldens, gallery)', () {
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
-    expect(c.read(computersLiveProvider), isFalse);
-    expect(c.read(computerViewsProvider).map((v) => v.name), ['MacBook Kerja', 'Mac mini', 'Linux box']);
-    expect(c.read(computerProjectsProvider('macbook')).map((p) => p.name), ['web-app', 'playdown', 'api-gateway']);
-    expect(c.read(computerSessionsProvider('macmini')).length, Mock.sessions.where((s) => s.computerId == 'macmini').length);
-    expect(c.read(computerViewOnlyProvider('linux')), isTrue);
+    final c = appDeps();
+    addTearDown(c.close);
+    expect(c.read<ComputersLive>().it, isFalse);
+    expect(c.read<ComputerViewsCubit>().state.map((v) => v.name), ['MacBook Kerja', 'Mac mini', 'Linux box']);
+    expect(c.read<ComputerProjectsCubit>('macbook').state.map((p) => p.name), ['web-app', 'playdown', 'api-gateway']);
+    expect(c.read<ComputerSessionsCubit>('macmini').state.length, Mock.sessions.where((s) => s.computerId == 'macmini').length);
+    expect(c.read<ComputerViewOnlyCubit>('linux').state, isTrue);
   });
 
   group('live', () {
     late FakeStore store;
     late FakeLinks links;
-    late ProviderContainer c;
+    late Deps c;
     final unpaired = <(String, String)>[];
     var unpairAnswer = true;
 
@@ -40,48 +41,46 @@ void main() {
       links = FakeLinks()
         ..set('mb', up(workspaces: [ws('win-1', '/Users/me/work/web-app', sessions: 4, blocked: 1)]))
         ..set('mini', const LinkStatus(state: LinkState.down, error: 'refused'));
-      c = ProviderContainer(
-        overrides: liveOverrides(
+      c = appDeps(liveOverrides(
           store,
           links,
           unpair: (sc, token) async {
             unpaired.add((sc.id, token));
             return unpairAnswer;
           },
-        ),
-      );
-      addTearDown(c.dispose);
+        ));
+      addTearDown(c.close);
     });
 
     test('cards follow the store and the links', () async {
-      final sub = c.listen(computerViewsProvider, (_, _) {}, fireImmediately: true);
+      final sub = c.listen((ComputerViewsCubit c) => c.state, (_, _) {}, now: true);
       addTearDown(sub.close);
-      var views = c.read(computerViewsProvider);
+      var views = c.read<ComputerViewsCubit>().state;
       expect(views.map((v) => v.statusLine), ['Connected · Tailscale · Full access', 'Offline · Full access']);
       expect(views.first.summary, '0 sessions · 1 project');
 
       links.set('mini', up(addr: '10.0.2.2:7499', kind: 'lan', viewOnly: true));
       await pumpEventQueue();
-      views = c.read(computerViewsProvider);
+      views = c.read<ComputerViewsCubit>().state;
       expect(views[1].statusLine, 'Connected · Wi-Fi · View only');
-      expect(c.read(computerViewOnlyProvider('mini')), isTrue);
+      expect(c.read<ComputerViewOnlyCubit>('mini').state, isTrue);
 
       await store.update('mb', alias: 'Work');
       await pumpEventQueue();
-      expect(c.read(computerViewsProvider).first.name, 'Work');
+      expect(c.read<ComputerViewsCubit>().state.first.name, 'Work');
 
       links.set('mb', const LinkStatus(state: LinkState.refused, error: 'revoked'));
       await pumpEventQueue();
-      expect(c.read(removedComputersProvider), {'mb'});
+      expect(c.read<RemovedComputersCubit>().state, {'mb'});
     });
 
     test('projects: open windows, then folders seen before (closed now)', () async {
-      final sub = c.listen(computerProjectsProvider('mb'), (_, _) {}, fireImmediately: true);
+      final sub = c.listen((ComputerProjectsCubit c) => c.state, (_, _) {}, key: 'mb', now: true);
       addTearDown(sub.close);
-      expect(c.read(computerProjectsProvider('mb')).map((p) => (p.name, p.open)), [('web-app', true)]);
+      expect(c.read<ComputerProjectsCubit>('mb').state.map((p) => (p.name, p.open)), [('web-app', true)]);
       links.set('mb', up(workspaces: [ws('win-2', '/Users/me/oss/playdown')]));
       await pumpEventQueue();
-      final list = c.read(computerProjectsProvider('mb'));
+      final list = c.read<ComputerProjectsCubit>('mb').state;
       expect(list.map((p) => (p.name, p.open, p.recent)), [('playdown', true, false), ('web-app', false, true)]);
       expect(list.last.root, '/Users/me/work/web-app');
       expect(list.last.path, '~/work/web-app');
@@ -89,11 +88,11 @@ void main() {
 
     test('sessions tab rows', () {
       links.set('mb', up(sessions: [{'id': 's1', 'label': 'zsh', 'status': 'working', 'ws': 'win-1'}]));
-      expect(c.read(computerSessionsProvider('mb')).single.title, 'zsh');
+      expect(c.read<ComputerSessionsCubit>('mb').state.single.title, 'zsh');
     });
 
     test('rename, keep connected, retry', () async {
-      final a = c.read(computerActionsProvider);
+      final a = c.read<ComputerActions>();
       await a.edit('mb', alias: '  Work  ', color: ComputerColor.teal);
       await a.setKeepConnected('mb', false);
       a.retry('mini');
@@ -103,7 +102,7 @@ void main() {
     });
 
     test('forget: self-unpair with the token (D-6), then local forget + link dropped', () async {
-      final remote = await c.read(computerActionsProvider).forget('mb');
+      final remote = await c.read<ComputerActions>().forget('mb');
       expect(remote, isTrue);
       expect(unpaired, [('mb', 'tok-mb')]);
       expect(store.forgotten, ['mb']);
@@ -112,13 +111,13 @@ void main() {
 
     test('forget on an older companion: local only', () async {
       unpairAnswer = false;
-      final remote = await c.read(computerActionsProvider).forget('mini');
+      final remote = await c.read<ComputerActions>().forget('mini');
       expect(remote, isFalse);
       expect(store.forgotten, ['mini']);
     });
 
     test('open folder: workspace_open, then waits for the window', () async {
-      final a = c.read(computerActionsProvider);
+      final a = c.read<ComputerActions>();
       final f = a.openFolder('mb', '/Users/me/work/api');
       await pumpEventQueue();
       final (id, cmd, args) = links.rpcs.single;
@@ -129,7 +128,7 @@ void main() {
     });
 
     test('open folder errors: "no such folder" in words, others as sent, timeout', () async {
-      final a = c.read(computerActionsProvider);
+      final a = c.read<ComputerActions>();
       links.onRpc = (_, _, _) => Future.error(const LinkError('no such folder'));
       await expectLater(
         a.openFolder('mb', '/nope'),
@@ -148,7 +147,7 @@ void main() {
     });
 
     test('removed dialog shown once per computer', () {
-      final n = c.read(removedShownProvider.notifier);
+      final n = c.read<RemovedShownCubit>();
       expect(n.claim('mb'), isTrue);
       expect(n.claim('mb'), isFalse);
     });

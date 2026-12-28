@@ -6,8 +6,8 @@
 // Owner: W1-D (pairing + computers UI).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
@@ -18,14 +18,14 @@ import 'pair_routes.dart';
 import 'pair_widgets.dart';
 import 'qr_camera.dart';
 
-class PairScanScreen extends ConsumerStatefulWidget {
+class PairScanScreen extends StatefulWidget {
   const PairScanScreen({super.key});
 
   @override
-  ConsumerState<PairScanScreen> createState() => _PairScanScreenState();
+  State<PairScanScreen> createState() => _PairScanScreenState();
 }
 
-class _PairScanScreenState extends ConsumerState<PairScanScreen> {
+class _PairScanScreenState extends State<PairScanScreen> {
   bool _done = false;
 
   void _onCode(String raw) {
@@ -33,13 +33,12 @@ class _PairScanScreenState extends ConsumerState<PairScanScreen> {
     final link = parsePairLink(raw);
     _done = true;
     if (link == null) {
-      ref.read(pairScanNoteProvider.notifier).set(PairTexts.notPairingQr);
+      context.read<PairScanNoteCubit>().set(PairTexts.notPairingQr);
       pairBack(context);
       return;
     }
-    final typed = ref.read(pairDeviceNameProvider).trim();
-    ref
-        .read(pairFlowProvider.notifier)
+    final typed = context.read<PairDeviceNameCubit>().state.trim();
+    context.read<PairFlowCubit>()
         .start(addrs: link.addrs, code: link.code, deviceName: typed.isEmpty ? fallbackDeviceName() : typed);
     replaceWithPairWait(context);
   }
@@ -47,14 +46,14 @@ class _PairScanScreenState extends ConsumerState<PairScanScreen> {
   void _onError(QrCameraError e) {
     if (_done || !mounted) return;
     _done = true;
-    ref.read(pairScanNoteProvider.notifier).set(e.permissionDenied ? PairTexts.noCamera : PairTexts.cameraFailed(e.message));
+    context.read<PairScanNoteCubit>().set(e.permissionDenied ? PairTexts.noCamera : PairTexts.cameraFailed(e.message));
     pairBack(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context);
-    final camera = ref.watch(qrCameraBuilderProvider);
+    final camera = context.read<QrCameraView>().it;
     return Material(
       color: Colors.black,
       child: Stack(

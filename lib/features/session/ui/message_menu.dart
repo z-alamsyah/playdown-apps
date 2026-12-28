@@ -11,21 +11,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/router.dart';
 import '../../../app/shell/adaptive.dart';
-import '../../../data/providers.dart';
+import '../../../data/cubits.dart';
 import '../../../ui/chat/chat_scope.dart';
 import '../../../ui/chat/link_target.dart';
 import '../../../ui/chat/turns.dart' show copyMessage;
 import '../../../ui/chrome/chrome.dart';
 import '../../browser/data/file_site.dart' show opensInBrowser;
 import '../../composer/drafts.dart';
-import '../../sessions/data/actions.dart' show SessionActionError;
-import '../../sessions/data/providers.dart' show sessionActionsProvider, sessionsSnapshotProvider;
+import '../../sessions/data/actions.dart';
+import '../../sessions/data/cubits.dart';
 import '../../sessions/data/models.dart' show SessionKey;
 
 abstract final class MessageMenuTexts {
@@ -48,7 +48,6 @@ abstract final class MessageMenuTexts {
 /// Opens the menu for [press] in [chat].
 void showMessageMenu(
   BuildContext context,
-  WidgetRef ref,
   ChatRef chat,
   ChatPress press, {
   required ChatUiState ui,
@@ -72,7 +71,7 @@ void showMessageMenu(
         FileTarget(:final path) => [
           item(PdIcons.file, MessageMenuTexts.openPath, () => onOpenLink(link)),
           if (opensInBrowser(path)) item(PdIcons.globe, MessageMenuTexts.openBrowser, () => onOpenFile(path)),
-          item(PdIcons.copy, MessageMenuTexts.copyPath, () => copy(_fullPath(ref, chat, path))),
+          item(PdIcons.copy, MessageMenuTexts.copyPath, () => copy(_fullPath(context, chat, path))),
         ],
         null => [
           item(PdIcons.link, MessageMenuTexts.openLink, () => onOpenLink(link)),
@@ -82,11 +81,11 @@ void showMessageMenu(
     if (send != null && send.state == SendState.failed)
       item(PdIcons.reload, MessageMenuTexts.retry, () => onRetry(send.cid)),
     if (press.mine && press.turnKey.isNotEmpty && !viewOnly)
-      item(PdIcons.branch, MessageMenuTexts.fork, () => unawaited(forkFrom(context, ref, chat, press, flash: ui.showFlash))),
+      item(PdIcons.branch, MessageMenuTexts.fork, () => unawaited(forkFrom(context, chat, press, flash: ui.showFlash))),
     if (press.text.isNotEmpty)
       item(PdIcons.copy, MessageMenuTexts.copy, () => unawaited(copyMessage(ui, press.text, press.copyKey))),
     if (send != null && send.state == SendState.failed)
-      item(PdIcons.close, MessageMenuTexts.delete, () => ref.read(chatSyncProvider(chat)).discard(send.cid), danger: true),
+      item(PdIcons.close, MessageMenuTexts.delete, () => context.read<ChatSync>(chat).discard(send.cid), danger: true),
   ];
   if (entries.isEmpty) return;
   unawaited(HapticFeedback.selectionClick());
@@ -94,8 +93,8 @@ void showMessageMenu(
 }
 
 /// [path] in full when it is under the chat's folder ("src/a.ts").
-String _fullPath(WidgetRef ref, ChatRef chat, String path) {
-  final cwd = ref.read(chatViewProvider(chat)).meta?['cwd'];
+String _fullPath(BuildContext context, ChatRef chat, String path) {
+  final cwd = context.read<ChatViewCubit>(chat).state.meta?['cwd'];
   if (cwd is! String || !path.contains('/') || RegExp(r'^(~|/|[A-Za-z]:)').hasMatch(path)) return path;
   return '$cwd/${path.startsWith('./') ? path.substring(2) : path}';
 }
@@ -104,23 +103,21 @@ String _fullPath(WidgetRef ref, ChatRef chat, String path) {
 /// goes in its composer, to edit and send again.
 Future<void> forkFrom(
   BuildContext context,
-  WidgetRef ref,
   ChatRef chat,
   ChatPress press, {
   required void Function(String message) flash,
 }) async {
-  final view = ref.read(chatViewProvider(chat));
+  final view = context.read<ChatViewCubit>(chat).state;
   if (!view.connected) return flash(MessageMenuTexts.notConnected);
   if (view.meta?['fork'] != true) return flash(MessageMenuTexts.update);
-  final from = ref.read(sessionsSnapshotProvider).session(SessionKey(chat.computer, chat.rowId));
-  final drafts = ref.read(draftStoreProvider);
+  final from = context.read<SessionsSnapshotCubit>().state.session(SessionKey(chat.computer, chat.rowId));
+  final drafts = context.read<DraftStore>();
   final router = GoRouter.maybeOf(context);
   final tablet = isTabletLayout(context);
   flash(MessageMenuTexts.forking);
   final SessionKey? key;
   try {
-    key = await ref
-        .read(sessionActionsProvider)
+    key = await context.read<SessionActions>()
         .fork(chat.computer, ws: from?.ws, row: chat.rowId, turnKey: press.turnKey);
   } on SessionActionError catch (e) {
     if (context.mounted) flash(e.text);

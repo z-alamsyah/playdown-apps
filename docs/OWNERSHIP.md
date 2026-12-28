@@ -34,7 +34,7 @@ Screen rules:
 - Phone screens draw from the top of the screen; respect `MediaQuery.paddingOf(context)`
   (top 30 = status bar, bottom 18 = gesture bar in goldens; the real system insets on a
   device). Tablet screens build inside `TabletShell(...)`; P1/P6 inside `PhoneShell(...)`.
-- No new packages. Allowed: go_router, flutter_riverpod, markdown (parser only).
+- No new packages. Allowed: go_router, flutter_bloc, markdown (parser only).
 
 ## Golden + compare workflow
 

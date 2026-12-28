@@ -10,34 +10,34 @@
 // ("Connected · Tailscale · Full access", "Offline since 13:10 · View only",
 // "Connecting…", "Removed"), "N sessions · N needs you · N projects" while
 // online, CPU / RAM when the meters are known (wave 5). Offline cards dim to
-// .75 with Retry; removed ones offer Forget. Data: meteredComputerViewsProvider (computerViewsProvider + live CPU / RAM, W5-A).
+// .75 with Retry; removed ones offer Forget. Data: MeteredComputerViewsCubit (ComputerViewsCubit + live CPU / RAM, W5-A).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/shell/phone_shell.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/mock/fixtures.dart';
 import '../../features/computers/ui/computer_avatar.dart';
 import '../../features/computers/ui/computer_view.dart';
+import '../../features/computers/ui/cubits.dart';
 import '../../features/computers/ui/dialogs.dart';
-import '../../features/computers/ui/providers.dart';
-import '../../features/meters/meters.dart' show meteredComputerViewsProvider;
+import '../../features/meters/data/meter_cubits.dart';
 import '../../features/pairing/ui/pair_routes.dart';
-import '../../features/sessions/ui/phone/home_port.dart' show phoneNeedsYouCountProvider;
+import '../../features/sessions/ui/phone/home_port.dart';
 import '../../ui/chrome/chrome.dart';
 import 'widgets/common.dart';
 
-class P6Screen extends ConsumerWidget {
+class P6Screen extends StatelessWidget {
   const P6Screen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final computers = ref.watch(meteredComputerViewsProvider);
-    final actions = ref.read(computerActionsProvider);
+  Widget build(BuildContext context) {
+    final computers = context.watch<MeteredComputerViewsCubit>().state;
+    final actions = context.read<ComputerActions>();
     // The Sessions badge is the same needs-you count as on P1.
-    final needsYou = ref.watch(phoneNeedsYouCountProvider);
+    final needsYou = context.watch<PhoneNeedsYouCountCubit>().state;
     return RemovedComputerListener(
       child: PhoneShell(
         tab: PhoneTab.computers,
@@ -61,7 +61,7 @@ class P6Screen extends ConsumerWidget {
                               computer: c,
                               onTap: () => pcPush(context, PcRoutes.computer(c.id)),
                               onRetry: () => actions.retry(c.id),
-                              onForget: () => confirmForgetComputer(context, ref, c),
+                              onForget: () => confirmForgetComputer(context, c),
                             ),
                         ],
                       ),

@@ -3,15 +3,13 @@
 // as a page; the tablet shows [UsageSection] as one of its sections.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../app/di/scope.dart';
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../screens/phone_c/widgets/common.dart' show PcPage;
 import '../../../ui/chrome/chrome.dart';
 import '../../housekeeping/ui/storage_page.dart' show storageSize;
 import '../../settings/ui/settings_widgets.dart' show settingsBack;
-import '../data/usage_recorder.dart';
 import '../data/usage_view.dart';
 import 'usage_chart.dart';
 import 'usage_cubit.dart';
@@ -47,28 +45,16 @@ String usagePercent(double p) => p > 0 && p < 0.1 ? '< 0.1%' : '${p.toStringAsFi
 
 String _size(double n) => storageSize(n.round());
 
-class UsageSection extends StatelessWidget {
+class UsageSection extends StatefulWidget {
   const UsageSection({super.key, this.tablet = false});
 
   final bool tablet;
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (context) => UsageCubit(context.deps<UsageRecorder>()),
-    child: _UsageBody(tablet: tablet),
-  );
+  State<UsageSection> createState() => _UsageSectionState();
 }
 
-class _UsageBody extends StatefulWidget {
-  const _UsageBody({required this.tablet});
-
-  final bool tablet;
-
-  @override
-  State<_UsageBody> createState() => _UsageBodyState();
-}
-
-class _UsageBodyState extends State<_UsageBody> {
+class _UsageSectionState extends State<UsageSection> {
   DateTime? _picked; // the start of a step, the same in every chart
 
   static String _two(int n) => '$n'.padLeft(2, '0');

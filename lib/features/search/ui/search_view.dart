@@ -13,13 +13,13 @@
 //   "mencari nama file dan isinya").
 //
 // Enter opens the first result. The file list is re-read 150 ms after an
-// `fs_change` under the folder ([searchIndexProvider]).
+// `fs_change` under the folder ([SearchIndexCubit]).
 //
 // Owner: W4-D (search).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
 import '../data/content_search.dart';
@@ -44,7 +44,7 @@ enum SearchMode {
   };
 }
 
-class SearchView extends ConsumerStatefulWidget {
+class SearchView extends StatefulWidget {
   const SearchView({
     super.key,
     required this.computerId,
@@ -92,10 +92,10 @@ class SearchView extends ConsumerStatefulWidget {
   final double bottomPadding;
 
   @override
-  ConsumerState<SearchView> createState() => _SearchViewState();
+  State<SearchView> createState() => _SearchViewState();
 }
 
-class _SearchViewState extends ConsumerState<SearchView> {
+class _SearchViewState extends State<SearchView> {
   late TextEditingController _text;
   bool _ownText = false;
   final _focus = FocusNode();
@@ -140,7 +140,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
   }
 
   ContentSearchController _newContent() => ContentSearchController(
-    source: ref.read(searchSourceProvider),
+    source: context.read<SearchSource>(),
     computer: widget.computerId,
     root: widget.root,
     debounce: widget.debounce,
@@ -227,7 +227,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
     var namesShown = false;
     var namesPending = false;
     if (mode.hasNames && (mode == SearchMode.names || q.isNotEmpty)) {
-      final index = ref.watch(searchIndexProvider(_scope));
+      final index = context.watch<SearchIndexCubit>(_scope).state;
       final value = index.value;
       if (value != null) names = _rank(value, q);
       if (index.hasError && value == null) {
@@ -236,7 +236,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
           danger: true,
           compact: compact,
           action: SearchTexts.tryAgain,
-          onAction: () => ref.invalidate(searchIndexProvider(_scope)),
+          onAction: () => context.read<SearchIndexCubit>(_scope).reload(),
         ));
       } else if (value == null) {
         namesPending = true;

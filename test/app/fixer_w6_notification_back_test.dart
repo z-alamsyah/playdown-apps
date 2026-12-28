@@ -1,13 +1,15 @@
 // W6D-2: on the phone, a session opened from a notification sits on top of
 // Sessions (P1), so Android Back returns to Sessions instead of closing the
 // app. The tablet still replaces the stack.
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/app.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';
-import 'package:playdown_mobile/features/alerts/platform/alerts_platform_providers.dart';
+import 'package:playdown_mobile/features/alerts/platform/alerts_platform_cubits.dart';
 import 'package:playdown_mobile/features/alerts/platform/open_from_notification.dart';
 import 'package:playdown_mobile/screens/phone_a/p1.dart';
 import 'package:playdown_mobile/screens/phone_b/p4.dart';
@@ -31,8 +33,8 @@ void main() {
       clock: TestClock(),
     );
     addTearDown(holder.dispose);
-    await tester.pumpWidget(ProviderScope(
-      overrides: [alertOpenHolderProvider.overrideWithValue(holder)],
+    await tester.pumpWidget(AppScope(
+      setups: [put<AlertOpenHolder>(holder)],
       child: PlaydownApp(initialLocation: location),
     ));
     await tester.pumpAndSettle();

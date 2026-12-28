@@ -12,13 +12,13 @@
 // Owner (wave 2): W2-D.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
+import '../../app/icons.dart';
 import '../../app/shell/tablet_shell.dart' show RailItem;
 import '../../app/theme/tokens.dart';
 import '../../data/mock/fixtures.dart';
-import '../../app/icons.dart';
-import '../../features/computers/ui/providers.dart' show arrivingComputerProvider, computerActionsProvider, offlineComputerProvider;
+import '../../features/computers/ui/cubits.dart';
 import '../../features/sessions/data/sessions.dart';
 import '../../features/sessions/ui/phone/home_filter.dart' show HomeFilter;
 import '../../features/sessions/ui/tablet/new_session_dialog.dart';
@@ -44,14 +44,14 @@ List<LiveSession> searchSessions(List<LiveSession> sessions, String query) {
   ];
 }
 
-class T1Screen extends ConsumerStatefulWidget {
+class T1Screen extends StatefulWidget {
   const T1Screen({super.key});
 
   @override
-  ConsumerState<T1Screen> createState() => _T1ScreenState();
+  State<T1Screen> createState() => _T1ScreenState();
 }
 
-class _T1ScreenState extends ConsumerState<T1Screen> {
+class _T1ScreenState extends State<T1Screen> {
   bool _showIdle = false;
   TextEditingController? _search;
   final _focus = FocusNode();
@@ -66,7 +66,7 @@ class _T1ScreenState extends ConsumerState<T1Screen> {
   }
 
   void _open(LiveSession s) {
-    final local = ref.read(sessionsLocalProvider);
+    final local = context.read<SessionsLocal>();
     if (local.isHidden(s.key)) local.setHidden(s.key, false);
     tabletGo(context, s.location);
   }
@@ -116,21 +116,21 @@ class _T1ScreenState extends ConsumerState<T1Screen> {
   }
 
   /// Every session T1 lists, before the filter and the search.
-  List<LiveSession> _sessions(WidgetRef ref) => [
-    ...ref.watch(liveSessionsProvider),
+  List<LiveSession> _sessions(BuildContext context) => [
+    ...context.watch<LiveSessionsCubit>().state,
     // T1 says "Idle 2"; the shared fixtures have one idle session.
-    if (!ref.watch(sessionsLiveProvider))
+    if (!context.read<SessionsLive>().it)
       for (final s in TabletAMock.extraIdleSessions) mockLiveSession(s),
   ];
 
   /// The P2 filter as a tablet dialog; "Show N sessions" applies it.
   Future<void> _openFilter() async {
-    final current = ref.read(tabletFilterProvider);
+    final current = context.read<TabletFilterCubit>().state;
     final result = await showPdDialog<HomeFilter>(
       context,
-      (_) => Consumer(
-        builder: (context, ref, _) {
-          final all = _sessions(ref);
+      (_) => Builder(
+        builder: (context) {
+          final all = _sessions(context);
           return FilterSheet(
             initial: current,
             tablet: true,
@@ -140,7 +140,7 @@ class _T1ScreenState extends ConsumerState<T1Screen> {
       ),
     );
     if (result == null || !mounted) return;
-    ref.read(tabletFilterProvider.notifier).set(result);
+    context.read<TabletFilterCubit>().set(result);
     setState(() => _showIdle = result.statuses.contains(SessionStatus.idle));
   }
 
@@ -155,11 +155,11 @@ class _T1ScreenState extends ConsumerState<T1Screen> {
 
   @override
   Widget build(BuildContext context) {
-    final live = ref.watch(sessionsLiveProvider);
+    final live = context.read<SessionsLive>().it;
     final now = live ? DateTime.now() : mockNow;
-    final all = _sessions(ref);
-    final filter = ref.watch(tabletFilterProvider);
-    final computers = ref.watch(sessionsSnapshotProvider).computers;
+    final all = _sessions(context);
+    final filter = context.watch<TabletFilterCubit>().state;
+    final computers = context.watch<SessionsSnapshotCubit>().state.computers;
     bool picked(ComputerSessions c) => !filter.picksAny || filter.computers.contains(c.id);
     final closed = [
       for (final c in computers)
@@ -197,7 +197,7 @@ class _T1ScreenState extends ConsumerState<T1Screen> {
             byId[id]!.name,
             selected: true,
             icon: PdIcons.pc,
-            onRemove: () => ref.read(tabletFilterProvider.notifier).set(filter.toggleComputer(id)),
+            onRemove: () => context.read<TabletFilterCubit>().set(filter.toggleComputer(id)),
           ),
       for (final f in filter.folders)
         if (byId[f.computerId] != null)
@@ -205,7 +205,7 @@ class _T1ScreenState extends ConsumerState<T1Screen> {
             folderNameOf(f.root),
             selected: true,
             icon: PdIcons.folder,
-            onRemove: () => ref.read(tabletFilterProvider.notifier).set(filter.toggleFolder(f)),
+            onRemove: () => context.read<TabletFilterCubit>().set(filter.toggleFolder(f)),
           ),
     ];
     final idle = [
@@ -286,11 +286,11 @@ class _T1ScreenState extends ConsumerState<T1Screen> {
             for (final c in away) ...[
               PdOfflineBar(
                 c.offline
-                    ? ref.watch(offlineComputerProvider(c.id))?.line() ?? TabletTexts.offlineLine(c.name)
+                    ? context.watch<OfflineComputerCubit>(c.id).state?.line() ?? TabletTexts.offlineLine(c.name)
                     : '${c.name} · ${TabletTexts.connecting}',
                 margin: const EdgeInsets.fromLTRB(PdSpace.s16, PdSpace.s14, PdSpace.s16, PdSpace.s8),
-                onReconnect: c.offline ? () => ref.read(computerActionsProvider).retry(c.id) : null,
-                busy: !c.offline || ref.watch(arrivingComputerProvider(c.id)),
+                onReconnect: c.offline ? () => context.read<ComputerActions>().retry(c.id) : null,
+                busy: !c.offline || context.watch<ArrivingComputerCubit>(c.id).state,
               ),
               Opacity(opacity: .7, child: _grid(keptOf(c), now)),
             ],

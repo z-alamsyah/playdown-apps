@@ -8,15 +8,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
-import '../../downloads/data/downloads.dart' show downloadsProvider;
+import '../../downloads/data/downloads.dart';
 import '../../downloads/ui/download_texts.dart';
+import 'files_cubits.dart';
 import 'files_format.dart';
-import 'files_providers.dart';
 import 'files_texts.dart';
 
 // ------------------------------------------------------------------ flash
@@ -229,17 +229,17 @@ Future<String?> showFilesMovePicker(BuildContext context, {required FilesRoot pr
   return showPdSheet<String>(context, (ctx) => FilesMovePicker(project: project, paths: paths));
 }
 
-class FilesMovePicker extends ConsumerStatefulWidget {
+class FilesMovePicker extends StatefulWidget {
   const FilesMovePicker({super.key, required this.project, required this.paths});
 
   final FilesRoot project;
   final List<String> paths;
 
   @override
-  ConsumerState<FilesMovePicker> createState() => _FilesMovePickerState();
+  State<FilesMovePicker> createState() => _FilesMovePickerState();
 }
 
-class _FilesMovePickerState extends ConsumerState<FilesMovePicker> {
+class _FilesMovePickerState extends State<FilesMovePicker> {
   late String _dir = _start();
 
   String _start() {
@@ -257,7 +257,7 @@ class _FilesMovePickerState extends ConsumerState<FilesMovePicker> {
   @override
   Widget build(BuildContext context) {
     final at = FilesDir(widget.project.computer, widget.project.root, _dir);
-    final view = ref.watch(filesFolderProvider(at));
+    final view = context.watch<FilesFolderCubit>(at).state;
     final moving = widget.paths.map(trimSep).toSet();
     final folders = [
       for (final e in view.entries)
@@ -353,19 +353,19 @@ class PcSheetSurface extends StatelessWidget {
 // ------------------------------------------------------------- the flows
 
 /// The shared action flows: each asks what it needs, runs the op and
-/// flashes the result. [project] + [ref] give the ops; [flash] shows text.
+/// flashes the result. [project] + [deps] give the ops; [flash] shows text.
 class FilesFlows {
-  FilesFlows(this.ref, this.project, this.flash);
+  FilesFlows(this.deps, this.project, this.flash);
 
-  final WidgetRef ref;
+  final Deps deps;
   final FilesRoot project;
   final FilesFlash flash;
 
-  FilesOps get _ops => ref.read(filesOpsProvider(project));
+  FilesOps get _ops => deps.read<FilesOps>(project);
 
   /// Copies files to this device; the downloads show how far they are.
   void download(List<String> paths) {
-    final all = ref.read(downloadsProvider.notifier);
+    final all = deps.read<DownloadsCubit>();
     for (final p in paths) {
       all.start(project.computer, p);
     }
@@ -432,7 +432,7 @@ class FilesFlows {
   /// Copies [paths] (one per line) and says so.
   Future<void> copyPaths(List<String> paths, {bool relative = false}) async {
     final shown = relative ? paths.map((p) => relativeTo(project.root, p)).toList() : paths;
-    await ref.read(filesClipboardProvider)(shown.join('\n'));
+    await deps.read<CopyText>().it(shown.join('\n'));
     flash.show(
       paths.length > 1
           ? BrowserTexts.pathsCopied(paths.length)
@@ -445,7 +445,7 @@ class FilesFlows {
   Future<void> upload(String dir) async {
     final List<PickedFile> files;
     try {
-      files = await ref.read(filesPickerProvider)();
+      files = await deps.read<PickFiles>().it();
     } catch (e) {
       flash.show('$e');
       return;

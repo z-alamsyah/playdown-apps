@@ -18,8 +18,9 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart';
+
+import '../../../app/di/di.dart';
 
 /// A version of a file: when it was written (ns) and its size, as the
 /// computer's own stamps have it.
@@ -501,4 +502,10 @@ class CopyStore {
 
 /// main.dart opens it; null = this build keeps no copies (mock mode, tests),
 /// and nothing of them shows.
-final copyStoreProvider = Provider<CopyStore?>((ref) => null);
+class AppCopyStore extends Held<CopyStore?> {
+  const AppCopyStore(super.it);
+}
+
+void registerOfflineCopyDataCopyStore(Deps deps) {
+  deps.lazy<AppCopyStore>((deps) => AppCopyStore(null));
+}

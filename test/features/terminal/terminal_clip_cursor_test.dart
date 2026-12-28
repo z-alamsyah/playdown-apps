@@ -7,8 +7,9 @@
 // Owner: W3-C (terminal).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
@@ -71,11 +72,11 @@ class _Phone {
     await prefs.set(TerminalPrefs.textSize, 20);
     await prefs.set(TerminalPrefs.cursor, cursor);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          terminalLinkProvider.overrideWith((ref, c) => link),
-          prefsStoreProvider.overrideWithValue(prefs),
-          terminalVibrateProvider.overrideWithValue(() {}),
+      AppScope(
+        setups: [
+          makeKeyed<TermLink, String>((deps, c) => link),
+          put<PrefsStore>(prefs),
+          put(TerminalVibrate(() {})),
         ],
         child: MaterialApp(
           theme: buildPdTheme(),

@@ -4,7 +4,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:playdown_mobile/data/providers.dart';
+import 'package:playdown_mobile/app/di/di.dart';
+import 'package:playdown_mobile/data/cubits.dart';
+import 'package:playdown_mobile/data/sync/chat_sync.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
 import 'package:playdown_mobile/screens/tablet_b/mock_extra.dart';
 import 'package:playdown_mobile/screens/tablet_b/t3.dart';
@@ -25,7 +27,7 @@ void main() {
     final link = FakeLink();
     final hub = ChatSyncHub(store: _noStore(), linkOf: (_) => link, clock: FakeClock());
     addTearDown(hub.dispose);
-    await t.pumpWidget(pdTestApp(screen, overrides: [chatSyncHubProvider.overrideWithValue(hub)]));
+    await t.pumpWidget(pdTestApp(screen, overrides: [put<ChatSyncHub>(hub)]));
     await t.pump();
     final desk = FakeDesktop('r1', 20, sid: 'sess-1');
     link.deliver(desk.attachReply(link.last('ui_attach')!));

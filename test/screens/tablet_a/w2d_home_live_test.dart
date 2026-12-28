@@ -2,12 +2,12 @@
 // one TabletShell's defaults. Owner: W2-D.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/app/shell/tablet_shell.dart';
+import 'package:playdown_mobile/data/mock/cubits.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
-import 'package:playdown_mobile/data/mock/providers.dart' show tabletLayoutProvider;
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:playdown_mobile/features/sessions/data/sessions.dart';
 import 'package:playdown_mobile/features/sessions/ui/tablet/new_session_dialog.dart';
@@ -157,7 +157,7 @@ void main() {
       expect(link.last('ui_open'), {'op': 'ui_open', 'ws': 'win-2'});
       final s = twoComputers();
       final office = s.computers.first;
-      containerOf(t).read(sessionsSnapshotProvider.notifier).set(SessionsSnapshot(computers: [
+      containerOf(t).read<SessionsSnapshotCubit>().set(SessionsSnapshot(computers: [
         ComputerSessions(
           id: 'office',
           name: 'Office Mac',
@@ -268,13 +268,13 @@ void main() {
   });
 
   group('TabletShell', () {
-    Future<ProviderContainer> pumpShell(WidgetTester t, Widget shell, {List<dynamic> overrides = const []}) async {
+    Future<Deps> pumpShell(WidgetTester t, Widget shell, {List<dynamic> overrides = const []}) async {
       t.view.physicalSize = tabletSize;
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       await t.pumpWidget(pdTestApp(shell, overrides: [...overrides.cast()]));
       await t.pumpAndSettle();
-      return ProviderScope.containerOf(t.element(find.byType(TabletShell)));
+      return t.element(find.byType(TabletShell)).deps;
     }
 
     testWidgets('mock mode: the design\'s folder tabs and badge 2', (t) async {
@@ -297,7 +297,7 @@ void main() {
       final c = await pumpShell(t, const TabletShell(space: true, child: SizedBox.expand()));
       await t.tap(find.widgetWithText(PdRailItem, 'Hide bar'));
       await t.pumpAndSettle();
-      expect(c.read(tabletLayoutProvider).hideFolderBar, isTrue);
+      expect(c.read<TabletLayoutCubit>().state.hideFolderBar, isTrue);
       expect(find.byType(PdFolderBar), findsNothing);
       expect(find.widgetWithText(PdRailItem, 'Show bar'), findsOneWidget);
 

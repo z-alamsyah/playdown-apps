@@ -10,8 +10,8 @@
 // Owner: W4-C (editor).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../data/mock/fixtures.dart';
@@ -30,12 +30,26 @@ class OutlineData {
   final int selected;
 }
 
-/// The outline of [key] now. Goldens override it with the fixture's
-/// symbols: `editorOutlineProvider.overrideWithBuild((ref, n) => data)`.
-final editorOutlineProvider = NotifierProvider.autoDispose.family<EditorOutline, OutlineData, DocKey>(EditorOutline.new);
+/// The outline of [key] now. Goldens put in one with the
+/// fixture's symbols.
+class EditorOutlineCubit extends AppCubit<OutlineData> {
+  EditorOutlineCubit(Deps deps, this.key) : super(const OutlineData([], -1)) {
+    final docs = deps.read<EditorDocs>(key.computer);
+    final session = deps.read<EditorSession>(key);
+    void update() {
+      final next = _compute(docs, session);
+      if (!identical(next.entries, state.entries) || next.selected != state.selected) emit(next);
+    }
 
-class EditorOutline extends Notifier<OutlineData> {
-  EditorOutline(this.key);
+    docs.addListener(update);
+    session.addListener(update);
+    onClose(() {
+      docs.removeListener(update);
+      session.removeListener(update);
+    });
+    update();
+  }
+
   final DocKey key;
   final _cache = OutlineCache();
 
@@ -47,34 +61,13 @@ class EditorOutline extends Notifier<OutlineData> {
     final line = hl != null && hl >= session.topLine ? hl : session.topLine;
     return OutlineData(list, currentSymbol(list, line));
   }
-
-  @override
-  OutlineData build() {
-    final docs = ref.watch(editorDocsProvider(key.computer));
-    final session = ref.watch(editorSessionProvider(key));
-    void update() {
-      final next = _compute(docs, session);
-      if (!identical(next.entries, state.entries) || next.selected != state.selected) state = next;
-    }
-
-    docs.addListener(update);
-    session.addListener(update);
-    ref.onDispose(() {
-      docs.removeListener(update);
-      session.removeListener(update);
-    });
-    return _compute(docs, session);
-  }
 }
 
 /// Asks the file on screen (P8) to show its Outline: the phone's quick bar.
-final outlineAskProvider = NotifierProvider<OutlineAsk, int>(OutlineAsk.new);
+class OutlineAskCubit extends AppCubit<int> {
+  OutlineAskCubit(Deps deps) : super(0);
 
-class OutlineAsk extends Notifier<int> {
-  @override
-  int build() => 0;
-
-  void ask() => state++;
+  void ask() => emit(state + 1);
 }
 
 /// P8: the Outline sheet (440 px, 18 px title, symbol tree with line numbers).
@@ -137,13 +130,13 @@ class _Tap extends StatelessWidget {
 
 /// Tablet: the Outline side panel of the active file tab ([docKey] null =
 /// no file tab active: "Open a file to see its outline.").
-class LiveOutlinePanel extends ConsumerWidget {
+class LiveOutlinePanel extends StatelessWidget {
   const LiveOutlinePanel({super.key, required this.docKey});
 
   final DocKey? docKey;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final key = docKey;
     if (key == null) {
       return Column(
@@ -157,7 +150,7 @@ class LiveOutlinePanel extends ConsumerWidget {
         ],
       );
     }
-    final data = ref.watch(editorOutlineProvider(key));
+    final data = context.watch<EditorOutlineCubit>(key).state;
     final name = fileBaseName(key.path);
     final header = '${WsMock.outlineHeader} · ${name.toUpperCase()}';
     return Column(
@@ -180,7 +173,7 @@ class LiveOutlinePanel extends ConsumerWidget {
                     // The mockup's outline glyph is a bulleted list.
                     icon: Icons.format_list_bulleted,
                     selected: i == data.selected,
-                    onTap: () => ref.read(editorSessionProvider(key)).reveal(data.entries[i].line),
+                    onTap: () => context.read<EditorSession>(key).reveal(data.entries[i].line),
                   ),
               ]),
             ),
@@ -188,4 +181,9 @@ class LiveOutlinePanel extends ConsumerWidget {
       ],
     );
   }
+}
+
+void registerEditorOutlineViews(Deps deps) {
+  deps.keyed<EditorOutlineCubit, DocKey>(EditorOutlineCubit.new, temporary: true);
+  deps.lazy<OutlineAskCubit>(OutlineAskCubit.new);
 }

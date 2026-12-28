@@ -16,16 +16,16 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../data/offline/offline_store.dart';
-import '../../../data/providers.dart' show ChatRef, chatSyncHubProvider;
+import '../../../data/sync/chat_sync.dart';
 import '../../composer/project_files.dart';
+import '../../files/ui/files_cubits.dart';
 import '../../files/ui/files_port.dart';
-import '../../files/ui/files_providers.dart';
-import '../../meters/data/meter_providers.dart' show computerMetersProvider;
-import '../../sessions/data/providers.dart' show sessionsSnapshotProvider;
-import '../../sessions/data/sessions.dart' show ComputerSessions, SessionsSnapshot;
+import '../../meters/data/meter_engine.dart';
+import '../../sessions/data/cubits.dart';
+import '../../sessions/data/sessions.dart' show ComputerSessions;
 
 @immutable
 class FirstLoadState {
@@ -243,34 +243,28 @@ class FirstLoad {
 
 /// Starts the first load of a computer. Null: nothing to load from (mock
 /// data, tests).
-final firstLoadProvider = Provider<FirstLoad Function(String computer)?>((ref) => null);
+class FirstLoadStart extends Held<FirstLoad Function(String computer)?> {
+  const FirstLoadStart(super.it);
+}
 
 /// The first load over the app's own links and stores (main.dart).
-FirstLoad Function(String computer) liveFirstLoad(Ref ref) =>
-    (computer) => FirstLoad(_LiveSource(ref.container, computer));
+FirstLoad Function(String computer) liveFirstLoad(Deps deps) =>
+    (computer) => FirstLoad(_LiveSource(deps, computer));
 
 class _LiveSource implements FirstLoadSource {
-  _LiveSource(this.c, this.computer);
+  _LiveSource(this.deps, this.computer);
 
-  final ProviderContainer c;
+  final Deps deps;
   final String computer;
 
-  OfflineStore get _store => c.read(offlineStoreProvider);
-  FilesPort get _files => c.read(filesPortProvider(computer));
+  OfflineStore get _store => deps.read<OfflineStore>();
+  FilesPort get _files => deps.read<FilesPort>(computer);
 
   @override
-  ComputerSessions? get now => c.read(sessionsSnapshotProvider).computer(computer);
+  ComputerSessions? get now => deps.read<SessionsSnapshotCubit>().state.computer(computer);
 
   @override
-  Stream<void> get changes {
-    late final StreamController<void> out;
-    ProviderSubscription<SessionsSnapshot>? sub;
-    out = StreamController<void>(
-      onListen: () => sub = c.listen(sessionsSnapshotProvider, (_, _) => out.add(null)),
-      onCancel: () => sub?.close(),
-    );
-    return out.stream;
-  }
+  Stream<void> get changes => deps.read<SessionsSnapshotCubit>().stream;
 
   @override
   Future<BrowserListing> list(String dir) => _files.list(dir);
@@ -279,14 +273,14 @@ class _LiveSource implements FirstLoadSource {
   Future<GitSnapshot?> git(String root) => _files.gitStatus(root);
 
   @override
-  Future<ProjectTree> names(String root) => c.read(projectTreeLoaderProvider)(computer, root);
+  Future<ProjectTree> names(String root) => deps.read<ProjectTreeSource>().it(computer, root);
 
   @override
-  Future<bool> chat(String id) => c.read(chatSyncHubProvider).preload(ChatRef(computer, id));
+  Future<bool> chat(String id) => deps.read<ChatSyncHub>().preload(ChatRef(computer, id));
 
   @override
   Future<bool> meters() async {
-    final m = c.read(computerMetersProvider(computer));
+    final m = deps.read<ComputerMeters>(computer);
     final leases = [m.acquireSys(), m.acquireProcs(), m.acquireAgents()];
     final done = Completer<void>();
     void look() {
@@ -312,4 +306,8 @@ class _LiveSource implements FirstLoadSource {
 
   @override
   Future<void> keepNames(String root, ProjectTree tree) => keepIndex(_store, FilesRoot(computer, root), tree);
+}
+
+void registerPairingDataFirstLoad(Deps deps) {
+  deps.lazy<FirstLoadStart>((deps) => FirstLoadStart(null));
 }

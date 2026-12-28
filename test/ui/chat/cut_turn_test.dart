@@ -3,10 +3,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
-import 'package:playdown_mobile/data/providers.dart';
+import 'package:playdown_mobile/data/cubits.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
 import 'package:playdown_mobile/features/composer/drafts.dart';
 import 'package:playdown_mobile/ui/chat/chat.dart';
@@ -59,8 +60,8 @@ Future<_Rig> _pump(WidgetTester t) async {
   );
   addTearDown(hub.dispose);
   await t.pumpWidget(
-    ProviderScope(
-      overrides: [chatSyncHubProvider.overrideWithValue(hub), draftStoreProvider.overrideWithValue(MemoryDraftStore())],
+    AppScope(
+      setups: [put<ChatSyncHub>(hub), put<DraftStore>(MemoryDraftStore())],
       child: MaterialApp(
         theme: buildPdTheme(),
         home: const Scaffold(body: LiveChatBody(chat: ChatRef('pc', 'r1'))),

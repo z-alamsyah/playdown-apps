@@ -2,16 +2,16 @@
 // units: the computer store and platform channel (W1-B), the links (W1-C),
 // the pairing client (W1-A) and the companion's self-unpair (S-C1).
 //
-// [computerStoreSeamProvider] defaults to null: the screens then draw the
+// [ComputerStoreSeam] defaults to null: the screens then draw the
 // mock fixtures (goldens, the debug gallery, widget tests of other groups)
 // and P0 draws the design's permission dialog. The app turns the live data
-// on with one override in its ProviderScope (next to W1-B's own overrides):
+// on with one setup in main.dart (next to W1-B's own):
 //
-//   computerStoreSeamProvider.overrideWith((ref) => ref.watch(computerStoreProvider)),
+//   make<ComputerStoreSeam>((deps) => ComputerStoreSeam(deps.read<ComputerStore>())),
 //
-// In live mode the screens also use W1-B's pdPlatformProvider,
-// deviceNameSettingProvider and notifyPermissionProvider, W1-A's
-// pairStarterProvider and the app's linkHubProvider.
+// In live mode the screens also use W1-B's PdPlatform,
+// DeviceNameSettingCubit and NotifyPermissionCubit, W1-A's
+// PairStart and the app's LinkHub.
 //
 // Owner: W1-D (pairing + computers UI).
 
@@ -20,14 +20,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../data/link/link.dart';
-import '../../../data/providers.dart' show linkHubProvider;
 import '../data/computer.dart';
 
 /// The saved computers (W1-B). Null = not wired: screens show the mock data.
-final computerStoreSeamProvider = Provider<ComputerStore?>((ref) => null);
+class ComputerStoreSeam extends Held<ComputerStore?> {
+  const ComputerStoreSeam(super.it);
+}
 
 // ------------------------------------------------------------------ links
 
@@ -71,8 +72,6 @@ class HubComputerLinks implements ComputerLinks {
   void remove(String id) => hub.remove(id);
 }
 
-final computerLinksProvider = Provider<ComputerLinks>((ref) => HubComputerLinks(ref.watch(linkHubProvider)));
-
 // ----------------------------------------------------------------- unpair
 
 /// D-6: ask the computer to remove this device (S-C1). True when it did;
@@ -80,7 +79,9 @@ final computerLinksProvider = Provider<ComputerLinks>((ref) => HubComputerLinks(
 /// which case the computer is forgotten on the phone only.
 typedef Unpairer = Future<bool> Function(SavedComputer c, String token);
 
-final unpairProvider = Provider<Unpairer>((ref) => httpUnpair);
+class Unpair extends Held<Unpairer> {
+  const Unpair(super.it);
+}
 
 /// `POST http(s)://<addr>/unpair` with `{"dt":"<token>"}` → 204 (S-C1), the
 /// last good address first, 4 s per address. The token goes in the body, not
@@ -142,3 +143,9 @@ String fallbackPlatformName() => switch (defaultTargetPlatform) {
   TargetPlatform.iOS => 'iOS',
   _ => 'Android',
 };
+
+void registerComputersWiring(Deps deps) {
+  deps.lazy<ComputerStoreSeam>((deps) => ComputerStoreSeam(null));
+  deps.lazy<ComputerLinks>((deps) => HubComputerLinks(deps.read<LinkHub>()));
+  deps.lazy<Unpair>((deps) => Unpair(httpUnpair));
+}

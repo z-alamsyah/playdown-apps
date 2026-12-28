@@ -1,12 +1,13 @@
-// Riverpod surface of W1-B: saved computers, device name, notification
+// What W1-B gives the app: saved computers, device name, notification
 // permission (PAIR-1 first-open ask), and saving a finished pairing.
 
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
+import 'package:playdown_mobile/features/computers/data/cubits.dart';
 import 'package:playdown_mobile/features/computers/data/from_pair.dart';
-import 'package:playdown_mobile/features/computers/data/providers.dart';
 import 'package:playdown_mobile/features/pairing/data/pairing.dart' show PairResult;
 import 'package:playdown_mobile/platform/device_name.dart';
 import 'package:playdown_mobile/platform/fake_platform.dart';
@@ -33,39 +34,37 @@ void main() {
     if (await dir.exists()) await dir.delete(recursive: true);
   });
 
-  ProviderContainer container({JsonComputerStore? store}) {
-    final c = ProviderContainer(
-      overrides: [
-        pdPlatformProvider.overrideWithValue(platform),
-        appSupportDirProvider.overrideWith((ref) async => dir),
-        if (store != null) computerStoreProvider.overrideWithValue(store),
-      ],
-    );
-    addTearDown(c.dispose);
+  Deps container({JsonComputerStore? store}) {
+    final c = appDeps([
+        put<PdPlatform>(platform),
+        stubWith<AppSupportDirCubit>((deps, _) async => dir),
+        if (store != null) put<ComputerStore>(store),
+      ]);
+    addTearDown(c.close);
     return c;
   }
 
   group('saved computers', () {
     test('without an override the store fails loudly', () {
       final c = container();
-      expect(() => c.read(computerStoreProvider), throwsA(anything));
+      expect(() => c.read<ComputerStore>(), throwsA(anything));
     });
 
-    test('savedComputersProvider follows the store', () async {
+    test('the saved computers follow the store', () async {
       final store = JsonComputerStore.memory(computers: [mac('1')], tokens: {'1': 't'});
       final c = container(store: store);
-      final sub = c.listen(savedComputersProvider, (_, _) {});
-      expect((await c.read(savedComputersProvider.future)).map((x) => x.id), ['1']);
+      final sub = c.listen((SavedComputersCubit c) => c.state, (_, _) {});
+      expect(c.read<SavedComputersCubit>().state.map((x) => x.id), ['1']);
       await store.add(mac('2'), 't2');
       await pumpEventQueue();
-      expect(c.read(savedComputersProvider).value!.map((x) => x.id), ['1', '2']);
-      expect(c.read(savedComputerProvider('2'))!.name, 'Mac 2');
+      expect(c.read<SavedComputersCubit>().state.map((x) => x.id), ['1', '2']);
+      expect(c.read<SavedComputerCubit>('2').state!.name, 'Mac 2');
       await store.update('2', alias: 'Studio');
       await pumpEventQueue();
-      expect(c.read(savedComputerProvider('2'))!.displayName, 'Studio');
+      expect(c.read<SavedComputerCubit>('2').state!.displayName, 'Studio');
       await store.forget('2');
       await pumpEventQueue();
-      expect(c.read(savedComputerProvider('2')), isNull);
+      expect(c.read<SavedComputerCubit>('2').state, isNull);
       sub.close();
     });
   });
@@ -73,17 +72,17 @@ void main() {
   group('device name', () {
     test('defaults to the platform name, remembers what was typed', () async {
       final c = container();
-      expect(await c.read(deviceNameSettingProvider.future), 'Pixel 8');
-      await c.read(deviceNameSettingProvider.notifier).set('  Zico\'s tablet\n');
-      expect(c.read(deviceNameSettingProvider).value, 'Zico\'s tablet');
+      expect(await c.read<DeviceNameSettingCubit>().future, 'Pixel 8');
+      await c.read<DeviceNameSettingCubit>().set('  Zico\'s tablet\n');
+      expect(c.read<DeviceNameSettingCubit>().state.value, 'Zico\'s tablet');
 
       // Next start.
       final c2 = container();
-      expect(await c2.read(deviceNameSettingProvider.future), 'Zico\'s tablet');
-      await c2.read(deviceNameSettingProvider.notifier).set('   ');
-      expect(c2.read(deviceNameSettingProvider).value, 'Pixel 8', reason: 'blank goes back to the default');
+      expect(await c2.read<DeviceNameSettingCubit>().future, 'Zico\'s tablet');
+      await c2.read<DeviceNameSettingCubit>().set('   ');
+      expect(c2.read<DeviceNameSettingCubit>().state.value, 'Pixel 8', reason: 'blank goes back to the default');
       final c3 = container();
-      expect(await c3.read(deviceNameSettingProvider.future), 'Pixel 8');
+      expect(await c3.read<DeviceNameSettingCubit>().future, 'Pixel 8');
     });
 
     test('cleanDeviceName: one line, at most 200 characters', () {
@@ -96,59 +95,57 @@ void main() {
     test('first open asks once; a refusal does not block; later starts do not ask', () async {
       platform.askAnswer = NotifyAsk.denied;
       final c = container();
-      final n = c.read(notifyPermissionProvider.notifier);
-      expect(await c.read(notifyPermissionProvider.future), isFalse);
+      final n = c.read<NotifyPermissionCubit>();
+      expect(await c.read<NotifyPermissionCubit>().future, isFalse);
       final results = await Future.wait([n.askOnceAtFirstOpen(), n.askOnceAtFirstOpen()]);
       expect(results, [NotifyAsk.denied, null], reason: 'one dialog even when called twice');
       expect(platform.askCount, 1);
       expect(await n.askOnceAtFirstOpen(), isNull);
 
       final c2 = container();
-      expect(await c2.read(notifyPermissionProvider.notifier).askOnceAtFirstOpen(), isNull);
+      expect(await c2.read<NotifyPermissionCubit>().askOnceAtFirstOpen(), isNull);
       expect(platform.askCount, 1, reason: 'asked once per install');
     });
 
     test('iOS (no system notifications, D-15): the first open never asks', () async {
-      final c = ProviderContainer(
-        overrides: [
-          pdPlatformProvider.overrideWithValue(platform),
-          appSupportDirProvider.overrideWith((ref) async => dir),
-          systemNotificationsProvider.overrideWithValue(false),
-        ],
-      );
-      addTearDown(c.dispose);
-      await c.read(notifyPermissionProvider.future);
-      expect(await c.read(notifyPermissionProvider.notifier).askOnceAtFirstOpen(), isNull);
+      final c = appDeps([
+          put<PdPlatform>(platform),
+          stubWith<AppSupportDirCubit>((deps, _) async => dir),
+          put(SystemNotifications(false)),
+        ]);
+      addTearDown(c.close);
+      await c.read<NotifyPermissionCubit>().future;
+      expect(await c.read<NotifyPermissionCubit>().askOnceAtFirstOpen(), isNull);
       expect(platform.askCount, 0);
     });
 
     test('granted at first open updates the state', () async {
       final c = container();
-      await c.read(notifyPermissionProvider.future);
-      expect(await c.read(notifyPermissionProvider.notifier).askOnceAtFirstOpen(), NotifyAsk.granted);
-      expect(c.read(notifyPermissionProvider).value, isTrue);
+      await c.read<NotifyPermissionCubit>().future;
+      expect(await c.read<NotifyPermissionCubit>().askOnceAtFirstOpen(), NotifyAsk.granted);
+      expect(c.read<NotifyPermissionCubit>().state.value, isTrue);
     });
 
     test('already on: no dialog', () async {
       platform.notify = true;
       final c = container();
-      await c.read(notifyPermissionProvider.future);
-      expect(await c.read(notifyPermissionProvider.notifier).askOnceAtFirstOpen(), isNull);
+      await c.read<NotifyPermissionCubit>().future;
+      expect(await c.read<NotifyPermissionCubit>().askOnceAtFirstOpen(), isNull);
       expect(platform.askCount, 0);
     });
 
     test('P9 asks again; permanently denied leads to the settings page', () async {
       platform.askAnswer = NotifyAsk.permanentlyDenied;
       final c = container();
-      await c.read(notifyPermissionProvider.future);
-      final n = c.read(notifyPermissionProvider.notifier);
+      await c.read<NotifyPermissionCubit>().future;
+      final n = c.read<NotifyPermissionCubit>();
       expect(await n.ask(), NotifyAsk.permanentlyDenied);
       expect(n.lastAnswer, NotifyAsk.permanentlyDenied);
       await n.openSettings();
       expect(platform.settingsOpened, 1);
       platform.notify = true; // turned on in the settings page
       expect(await n.refresh(), isTrue);
-      expect(c.read(notifyPermissionProvider).value, isTrue);
+      expect(c.read<NotifyPermissionCubit>().state.value, isTrue);
     });
   });
 

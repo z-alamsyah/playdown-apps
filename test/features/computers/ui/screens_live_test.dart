@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart' show Routes;
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/features/computers/data/computer_color.dart';
@@ -52,7 +53,7 @@ void main() {
       ..set('mini', const LinkStatus(state: LinkState.down, error: 'refused'));
   });
 
-  List<dynamic> overrides() => liveOverrides(
+  List<Setup> overrides() => liveOverrides(
     store,
     links,
     unpair: (c, t) async {

@@ -7,13 +7,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/models.dart' show GitMark;
+import 'package:playdown_mobile/features/files/ui/files_cubits.dart';
 import 'package:playdown_mobile/features/files/ui/files_port.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart';
 import 'package:playdown_mobile/features/files/ui/memory_files_port.dart';
 
 import '../../../support/frames.dart';
@@ -89,23 +89,23 @@ class RecordingNav extends FilesNav {
 /// Copies recorded by the fake clipboard.
 final clipboardLog = <String>[];
 
-List<Override> filesOverrides(
+List<Setup> filesOverrides(
   FakeFilesPort port, {
   FilesNav? nav,
   FilesPicker? picker,
   String computerName = 'MacBook Kerja',
 }) => [
-  filesPortProvider.overrideWith((ref, _) => port),
-  filesComputerNameProvider.overrideWith((ref, _) => computerName),
-  browserNowProvider.overrideWithValue(() => kNow),
-  filesClipboardProvider.overrideWithValue((text) async => clipboardLog.add(text)),
-  if (nav != null) filesNavProvider.overrideWithValue(nav),
-  if (picker != null) filesPickerProvider.overrideWithValue(picker),
+  makeKeyed<FilesPort, String>((deps, _) => port),
+  stubWith<FilesComputerNameCubit>((deps, _) => computerName),
+  put(BrowserNow(() => kNow)),
+  put(CopyText((text) async => clipboardLog.add(text))),
+  if (nav != null) put<FilesNav>(nav),
+  if (picker != null) put(PickFiles(picker)),
 ];
 
 /// The phone app area (344x744, insets top 30 / bottom 18) without a frame.
-Widget phoneApp(Widget home, List<Override> overrides, {Size size = const Size(344, 744)}) => ProviderScope(
-  overrides: overrides,
+Widget phoneApp(Widget home, List<Setup> overrides, {Size size = const Size(344, 744)}) => AppScope(
+  setups: overrides,
   child: MaterialApp(
     debugShowCheckedModeBanner: false,
     theme: buildPdTheme(),
@@ -151,7 +151,7 @@ Future<void> expectPhoneGolden(
   WidgetTester tester,
   String golden,
   Widget widget,
-  List<Override> overrides, {
+  List<Setup> overrides, {
   Future<void> Function(WidgetTester tester)? before,
 }) async {
   const metrics = FrameMetrics.phone;
@@ -164,8 +164,8 @@ Future<void> expectPhoneGolden(
   final framed = PhoneFrame(
     time: '14:05',
     statusScrim: .35,
-    child: ProviderScope(
-      overrides: overrides,
+    child: AppScope(
+      setups: overrides,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildPdTheme(),
@@ -192,4 +192,4 @@ PickedFile picked(String name, int size) =>
     PickedFile(name: name, length: () async => size, read: () async => Uint8List(size));
 
 /// Only the recording nav (for screens fed by [filesDesignOverrides]).
-List<Override> filesOverridesNavOnly() => [filesNavProvider.overrideWithValue(RecordingNav())];
+List<Setup> filesOverridesNavOnly() => [put<FilesNav>(RecordingNav())];

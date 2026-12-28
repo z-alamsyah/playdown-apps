@@ -4,36 +4,35 @@
 // Browser on the bottom bar.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/app/shell/open_pages.dart';
 import 'package:playdown_mobile/app/shell/quick_bar.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart' show FilesRoutes;
+import 'package:playdown_mobile/data/cubits.dart';
 import 'package:playdown_mobile/data/models.dart' show WorkspaceTabKind;
+import 'package:playdown_mobile/data/sync/store.dart' show ChatStore;
 import 'package:playdown_mobile/features/browser/data/browser_controller.dart';
 import 'package:playdown_mobile/features/browser/data/browser_platform.dart';
 import 'package:playdown_mobile/features/browser/data/page.dart';
 import 'package:playdown_mobile/features/browser/data/tunnel.dart';
 import 'package:playdown_mobile/features/browser/ui/browser_screen.dart';
+import 'package:playdown_mobile/features/computers/ui/computer_view.dart';
+import 'package:playdown_mobile/features/computers/ui/cubits.dart';
+import 'package:playdown_mobile/features/files/ui/files_cubits.dart' show FilesRoutes;
+import 'package:playdown_mobile/features/meters/meters.dart' show LiveMetersPanel;
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:playdown_mobile/features/search/search.dart' show SearchMode, SearchRoutes;
+import 'package:playdown_mobile/features/session/data/cubits.dart';
+import 'package:playdown_mobile/features/settings/data/settings_prefs.dart';
+import 'package:playdown_mobile/features/settings/theme/appearance.dart';
+import 'package:playdown_mobile/features/settings/theme/schedule.dart' show ThemeChoice;
 import 'package:playdown_mobile/screens/phone_b/live_session.dart';
 import 'package:playdown_mobile/screens/tablet_b/workspace.dart' show FolderWorkspace;
-import 'package:playdown_mobile/data/providers.dart' show chatStoreProvider;
-import 'package:playdown_mobile/data/sync/store.dart' show ChatStore;
-import 'package:playdown_mobile/features/computers/ui/computer_view.dart';
-import 'package:playdown_mobile/features/computers/ui/providers.dart' show computerViewsProvider;
-import 'package:playdown_mobile/features/meters/meters.dart' show LiveMetersPanel;
-import 'package:playdown_mobile/features/settings/data/settings_prefs.dart';
-import 'package:playdown_mobile/features/settings/theme/appearance.dart' show themeFollowsSettingsProvider;
-import 'package:playdown_mobile/features/settings/theme/schedule.dart' show ThemeChoice;
-import 'package:playdown_mobile/features/session/data/providers.dart' show sessionLiveProvider;
 import 'package:playdown_mobile/ui/chrome/chrome.dart';
 
-import '../../support/riverpod_resume.dart';
 import 'w2d_support.dart';
 
 class _Platform implements BrowserPlatform {
@@ -111,22 +110,19 @@ void main() {
   final web = Routes.tFolderOf('office', officeRoot);
   late List<_Page> pages;
 
-  List<Override> overrides() {
+  List<Setup> overrides() {
     pages = [];
     return [
       ...liveOverrides(twoComputers(), prefs: MemoryPrefsStore()),
-      browserPlatformProvider.overrideWithValue(_Platform()),
-      browserPageFactoryProvider.overrideWithValue((h) {
+      put<BrowserPlatform>(_Platform()),
+      put(BrowserPageFactory((h) {
         pages.add(_Page(h));
         return pages.last;
-      }),
-      computerViewsProvider.overrideWithValue([_computer('office', 'Office Mac'), _computer('studio', 'Studio')]),
-      sessionLiveProvider.overrideWith((ref, _) => true),
-      chatStoreProvider.overrideWith((ref) => Future<ChatStore>.error(StateError('no store in this test'))..ignore()),
-      tunnelOpenerProvider.overrideWith(
-        (ref, _) =>
-            (h, p, {plain = false}) async => throw const TunnelException(TunnelFailure.refused),
-      ),
+      })),
+      stub<ComputerViewsCubit>([_computer('office', 'Office Mac'), _computer('studio', 'Studio')]),
+      stubWith<SessionLiveCubit>((deps, _) => true),
+      make<AppChatStore>((deps) => AppChatStore(Future<ChatStore>.error(StateError('no store in this test'))..ignore())),
+      makeKeyed<ComputerTunnels, String>((deps, _) => ComputerTunnels((h, p, {plain = false}) async => throw const TunnelException(TunnelFailure.refused))),
     ];
   }
 
@@ -138,7 +134,7 @@ void main() {
 
   Future<void> end(WidgetTester t) async {
     await t.pumpWidget(const SizedBox());
-    await t.pump(BrowserController.idleAfter + const Duration(seconds: 1));
+    await t.pump(BrowserCubit.idleAfter + const Duration(seconds: 1));
   }
 
   testWidgets('hold and drag: onto the right half splits; into the other panel moves; back closes it', (t) async {
@@ -210,7 +206,7 @@ void main() {
     await proxy(t);
     expect(t.widget<BrowserScreen>(find.byType(BrowserScreen)).computerId, 'office');
     expect(find.byType(PdRail), findsOneWidget);
-    containerOf(t).read(browserProvider.notifier).go('localhost:3000');
+    containerOf(t).read<BrowserCubit>().go('localhost:3000');
     await t.pump();
     expect(find.text('the page'), findsOneWidget);
 
@@ -223,7 +219,7 @@ void main() {
     ]);
 
     // Long after, from a folder of another computer: the same pages.
-    await t.pump(BrowserController.idleAfter * 3);
+    await t.pump(BrowserCubit.idleAfter * 3);
     await t.tap(find.descendant(of: find.byType(PdFolderBar), matching: find.text('tool')));
     await t.pumpAndSettle();
     await t.tap(_rail('Browser'));
@@ -254,7 +250,7 @@ void main() {
     await end(t);
   });
 
-  Future<void> pumpPhone(WidgetTester t, String at, [List<Override> more = const []]) async {
+  Future<void> pumpPhone(WidgetTester t, String at, [List<Setup> more = const []]) async {
     await pumpTabletApp(t, web, [...overrides(), ...more], size: const Size(360, 760));
     GoRouter.of(t.element(find.byType(Navigator).first)).go(at);
     await t.pumpAndSettle();
@@ -356,7 +352,6 @@ void main() {
   });
 
   testWidgets('phone: from a session the bar comes back to it, also over the settings', (t) async {
-    allowRiverpodResume();
     await pumpPhone(t, Routes.sessions);
     final router = GoRouter.of(t.element(find.byType(Navigator).first));
     router.push(Routes.sessionOf('office', 'c1')).ignore();
@@ -380,7 +375,7 @@ void main() {
   testWidgets('phone: pages open on another computer: the bar asks once', (t) async {
     await pumpPhone(t, Routes.browser('studio'));
     await proxy(t);
-    containerOf(t).read(browserProvider.notifier).go('localhost:3000');
+    containerOf(t).read<BrowserCubit>().go('localhost:3000');
     await t.pump();
     GoRouter.of(t.element(find.byType(Navigator).first)).go(Routes.sessionOf('office', 'c1'));
     await t.pumpAndSettle();
@@ -447,7 +442,7 @@ void main() {
   });
 
   testWidgets('phone: the quick button and its bar have the colours of the theme, and no shadow', (t) async {
-    await pumpPhone(t, Routes.sessionOf('office', 'c1'), [themeFollowsSettingsProvider.overrideWithValue(true)]);
+    await pumpPhone(t, Routes.sessionOf('office', 'c1'), [put(ThemeFollowsSettings(true))]);
     List<BoxDecoration> of(Finder f) => [
       for (final b in t.widgetList<DecoratedBox>(find.descendant(of: f, matching: find.byType(DecoratedBox))))
         b.decoration as BoxDecoration,
@@ -457,7 +452,7 @@ void main() {
       (ThemeChoice.light, QuickLook.light),
       (ThemeChoice.dark, QuickLook.dark),
     ]) {
-      await containerOf(t).read(prefsStoreProvider).set(SettingsPrefs.theme, theme);
+      await containerOf(t).read<PrefsStore>().set(SettingsPrefs.theme, theme);
       await t.pumpAndSettle();
       expect(of(button).single.gradient!.colors, look.fill);
       await t.tap(button);
@@ -477,7 +472,7 @@ void main() {
     await t.longPress(button);
     await t.pumpAndSettle();
     await proxy(t);
-    containerOf(t).read(browserProvider.notifier).go('localhost:3000');
+    containerOf(t).read<BrowserCubit>().go('localhost:3000');
     await t.pump();
     await t.tap(find.byTooltip('Page back'));
     await t.pump();

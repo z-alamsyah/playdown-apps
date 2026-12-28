@@ -19,12 +19,12 @@ import 'dart:async';
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xterm/xterm.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
-import '../../housekeeping/limits.dart' show memoryLimitsProvider;
+import '../../housekeeping/limits.dart';
 import '../../prefs/prefs_store.dart';
 import '../links.dart';
 import '../pd_terminal.dart';
@@ -36,7 +36,9 @@ import 'terminal_sheets.dart';
 import 'terminal_texts.dart';
 
 /// Vibrates for a bell. Tests override it.
-final terminalVibrateProvider = Provider<void Function()>((ref) => HapticFeedback.vibrate);
+class TerminalVibrate extends Held<void Function()> {
+  const TerminalVibrate(super.it);
+}
 
 /// The terminal colours: the T4 panel (`#010409` / `#c9d1d9`), the app's
 /// primary for the cursor, GitHub dark ANSI colours.
@@ -81,7 +83,7 @@ TerminalCursorType cursorTypeOf(TerminalCursor c) => switch (c) {
   TerminalCursor.line => TerminalCursorType.underline,
 };
 
-class LiveTerminal extends ConsumerStatefulWidget {
+class LiveTerminal extends StatefulWidget {
   const LiveTerminal({
     super.key,
     required this.computerId,
@@ -100,10 +102,10 @@ class LiveTerminal extends ConsumerStatefulWidget {
   final bool autofocus;
 
   @override
-  ConsumerState<LiveTerminal> createState() => LiveTerminalState();
+  State<LiveTerminal> createState() => LiveTerminalState();
 }
 
-class LiveTerminalState extends ConsumerState<LiveTerminal> {
+class LiveTerminalState extends State<LiveTerminal> {
   late PdTerminal _term;
   final _view = TerminalController();
   final _viewKey = GlobalKey<TerminalViewState>();
@@ -139,10 +141,10 @@ class LiveTerminalState extends ConsumerState<LiveTerminal> {
 
   PdTerminal _open() {
     final t = PdTerminal(
-      link: ref.read(terminalLinkProvider(widget.computerId)),
+      link: context.read<TermLink>(widget.computerId),
       id: widget.sessionId,
-      maxLines: ref.read(memoryLimitsProvider).terminalLines,
-      vibrate: ref.read(terminalVibrateProvider),
+      maxLines: context.read<MemoryLimits>().terminalLines,
+      vibrate: context.read<TerminalVibrate>().it,
     );
     t.addListener(_changed);
     return t;
@@ -190,7 +192,7 @@ class LiveTerminalState extends ConsumerState<LiveTerminal> {
   void _onSelection() {
     final has = _view.selection != null;
     if (has != _selection) setState(() => _selection = has);
-    if (has && ref.read(prefsStoreProvider).get(TerminalPrefs.copyOnSelect)) {
+    if (has && context.read<PrefsStore>().get(TerminalPrefs.copyOnSelect)) {
       _copyTimer?.cancel();
       _copyTimer = Timer(const Duration(milliseconds: 400), () => _copy(clear: false));
     }
@@ -273,7 +275,7 @@ class LiveTerminalState extends ConsumerState<LiveTerminal> {
 
   // ------------------------------------------------------------ text size
   void _size(int delta) {
-    final prefs = ref.read(prefsStoreProvider);
+    final prefs = context.read<PrefsStore>();
     final now = TerminalPrefs.clampSize(prefs.get(TerminalPrefs.textSize));
     final next = TerminalPrefs.clampSize(now + delta);
     if (next != now) prefs.set(TerminalPrefs.textSize, next);
@@ -282,7 +284,7 @@ class LiveTerminalState extends ConsumerState<LiveTerminal> {
   // ---------------------------------------------------------------- build
   @override
   Widget build(BuildContext context) {
-    final s = ref.watchTerminalSettings();
+    final s = context.watchTerminalSettings();
     _term.vibrateOnBell = s.vibrateOnBell;
     final canType = _term.canType;
     final phone = widget.layout == TerminalLayout.phone;
@@ -440,4 +442,8 @@ class _SelectionBar extends StatelessWidget {
       ),
     );
   }
+}
+
+void registerTerminalLiveTerminal(Deps deps) {
+  deps.lazy<TerminalVibrate>((deps) => TerminalVibrate(HapticFeedback.vibrate));
 }

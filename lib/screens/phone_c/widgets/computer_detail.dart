@@ -5,7 +5,7 @@
 // (.appbar.back .tt, .ptabs, .scroll padding-top 6, .card, .mcard, .rings,
 // .legend, .bar, .proc, .minibar).
 //
-// Live data (COMP-2): header from computerViewProvider, Projects from the
+// Live data (COMP-2): header from ComputerViewCubit, Projects from the
 // computer's `workspaces` (+ folders seen open before) with Files / Search /
 // New (Files / Search open the live browser and search, wave 4),
 // "Open another folder…" (workspace_open), the ⋮ menu (Edit, Access
@@ -17,26 +17,26 @@
 // Owner: W1-D (was phone_c).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/router.dart' show Routes;
 import '../../../app/theme/tokens.dart';
+import '../../../data/mock/cubits.dart';
 import '../../../data/mock/fixtures.dart';
-import '../../../data/mock/providers.dart';
-import '../../../features/background/background_providers.dart' show backgroundSupportedProvider;
+import '../../../features/background/background_cubits.dart';
 import '../../../features/browser/ui/browser_texts.dart';
 import '../../../features/computers/ui/computer_view.dart';
+import '../../../features/computers/ui/cubits.dart';
 import '../../../features/computers/ui/dialogs.dart';
-import '../../../features/computers/ui/providers.dart';
-import '../../../features/files/ui/files_providers.dart' show FilesRoutes;
+import '../../../features/files/ui/files_cubits.dart' show FilesRoutes;
 import '../../../features/meters/meters.dart' show ComputerMetersTab;
 import '../../../features/search/search.dart' show SearchRoutes;
 import '../../../ui/chrome/chrome.dart';
 import '../mock_extra.dart';
 import 'common.dart';
 
-class ComputerDetail extends ConsumerStatefulWidget {
+class ComputerDetail extends StatefulWidget {
   const ComputerDetail({
     super.key,
     required this.computerId,
@@ -49,18 +49,18 @@ class ComputerDetail extends ConsumerStatefulWidget {
   final int initialTab;
 
   @override
-  ConsumerState<ComputerDetail> createState() => _ComputerDetailState();
+  State<ComputerDetail> createState() => _ComputerDetailState();
 }
 
-class _ComputerDetailState extends ConsumerState<ComputerDetail> {
+class _ComputerDetailState extends State<ComputerDetail> {
   late int _tab = widget.initialTab;
 
-  /// Optimistic Keep connected (the store answers through the provider).
+  /// Optimistic Keep connected (the store answers through the cubit).
   bool? _keepConnected;
 
   ComputerView? _view() {
-    final v = ref.read(computerViewProvider(widget.computerId));
-    if (v != null || ref.read(computersLiveProvider)) return v;
+    final v = context.read<ComputerViewCubit>(widget.computerId).state;
+    if (v != null || context.read<ComputersLive>().it) return v;
     return ComputerView.fromMock(Mock.macbook);
   }
 
@@ -83,17 +83,17 @@ class _ComputerDetailState extends ConsumerState<ComputerDetail> {
       entries: computerMenuEntries(
         computer: c,
         keepConnected: keep,
-        showKeepConnected: ref.read(backgroundSupportedProvider),
-        onEdit: () => showEditComputer(context, ref, c),
+        showKeepConnected: this.context.read<BackgroundSupported>().it,
+        onEdit: () => showEditComputer(context, c),
         onAccess: () => showAccessInfo(context, c),
         onKeepConnected: () {
           setState(() => _keepConnected = !keep);
-          ref.read(computerActionsProvider).setKeepConnected(c.id, !keep);
+          this.context.read<ComputerActions>().setKeepConnected(c.id, !keep);
         },
         onForget: () async {
           // The menu's context goes away when the computer does: leave with
           // the page's own context.
-          if (await confirmForgetComputer(context, ref, c) && mounted) _leave();
+          if (await confirmForgetComputer(context, c) && mounted) _leave();
         },
       ),
     );
@@ -101,8 +101,8 @@ class _ComputerDetailState extends ConsumerState<ComputerDetail> {
 
   @override
   Widget build(BuildContext context) {
-    final live = ref.watch(computersLiveProvider);
-    final c = ref.watch(computerViewProvider(widget.computerId)) ?? (live ? null : ComputerView.fromMock(Mock.macbook));
+    final live = context.read<ComputersLive>().it;
+    final c = context.watch<ComputerViewCubit>(widget.computerId).state ?? (live ? null : ComputerView.fromMock(Mock.macbook));
     if (c == null) {
       // Forgotten (or never paired): nothing to show; back to the list.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -155,16 +155,16 @@ class _ComputerDetailState extends ConsumerState<ComputerDetail> {
 
 // ------------------------------------------------------------------ Projects
 
-class _ProjectsTab extends ConsumerWidget {
+class _ProjectsTab extends StatelessWidget {
   const _ProjectsTab({required this.computer});
 
   final ComputerView computer;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = computer;
-    final projects = ref.watch(computerProjectsProvider(c.id));
-    final live = ref.watch(computersLiveProvider);
+    final projects = context.watch<ComputerProjectsCubit>(c.id).state;
+    final live = context.read<ComputersLive>().it;
     final write = c.online && !c.viewOnly;
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
@@ -192,7 +192,7 @@ class _ProjectsTab extends ConsumerWidget {
             RecentFolderCard(
               project: f,
               onOpen: write
-                  ? () => openRecentFolder(context, ref, c.id, f.root)
+                  ? () => openRecentFolder(context, c.id, f.root)
                   // Offline: its last state is on this device.
                   : live && !c.online && !c.removed
                   ? () => pcPush(context, FilesRoutes.browse(c.id, f.root))
@@ -200,7 +200,7 @@ class _ProjectsTab extends ConsumerWidget {
             ),
         if (!c.viewOnly)
           PcTap(
-            onTap: c.online ? () => showOpenFolderDialog(context, ref, c.id) : null,
+            onTap: c.online ? () => showOpenFolderDialog(context, c.id) : null,
             child: Opacity(
               opacity: c.online ? 1 : .5,
               child: Padding(
@@ -391,20 +391,20 @@ class RecentFolderCard extends StatelessWidget {
 
 // ------------------------------------------------------------------ Sessions
 
-class _SessionsTab extends ConsumerWidget {
+class _SessionsTab extends StatelessWidget {
   const _SessionsTab({required this.computer});
 
   final ComputerView computer;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sessions = ref.watch(computerSessionsProvider(computer.id));
-    final projects = ref.watch(computerProjectsProvider(computer.id));
+  Widget build(BuildContext context) {
+    final sessions = context.watch<ComputerSessionsCubit>(computer.id).state;
+    final projects = context.watch<ComputerProjectsCubit>(computer.id).state;
     String folderName(String id) {
       for (final p in projects) {
         if (p.id == id || p.ws == id) return p.name;
       }
-      return ref.watch(folderProvider(id))?.name ?? id;
+      return context.read<MockFolder>(id).it?.name ?? id;
     }
     if (sessions.isEmpty) {
       return Padding(
@@ -425,7 +425,7 @@ class _SessionsTab extends ConsumerWidget {
             // old `/session/:sid` has no computer and shows the mock screen.
             onTap: () => pcPush(
               context,
-              ref.read(computersLiveProvider) ? Routes.sessionOf(computer.id, s.id) : PcRoutes.session(s.id),
+              context.read<ComputersLive>().it ? Routes.sessionOf(computer.id, s.id) : PcRoutes.session(s.id),
             ),
             radius: PdRadius.r16,
             child: PdSessionCard(

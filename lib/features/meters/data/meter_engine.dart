@@ -44,7 +44,7 @@ import '../../../data/sync/clock.dart';
 import 'meter_wire.dart';
 
 /// What the meters need from a computer's link (a port, so tests drive it
-/// without sockets). [MetersLinkPort] (meter_providers.dart) adapts the
+/// without sockets). [MetersLinkPort] (meter_cubits.dart) adapts the
 /// app's links.
 abstract class MeterPort {
   bool online(String computer);

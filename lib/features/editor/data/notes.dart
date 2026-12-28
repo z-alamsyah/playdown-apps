@@ -14,8 +14,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../data/sync/chat_sync.dart' show ChatSync;
 import '../../../data/sync/models.dart' show SendState;
 import '../../prefs/prefs_store.dart';
@@ -211,12 +211,6 @@ class NotesStore extends ChangeNotifier {
   }
 }
 
-final notesStoreProvider = Provider<NotesStore>((ref) {
-  final s = NotesStore(ref.watch(prefsStoreProvider));
-  ref.onDispose(s.dispose);
-  return s;
-});
-
 // ---------------------------------------------------------------- sending
 
 /// The chat the notes go to: send a text, then learn what became of it.
@@ -294,4 +288,12 @@ Future<NotesSendResult> sendNotes({
   if (why != null) return NotesNotSent(why);
   await store.clearIds(computer, ids);
   return NotesSent(ids.length);
+}
+
+void registerEditorDataNotes(Deps deps) {
+  deps.lazy<NotesStore>((deps) {
+    final s = NotesStore(deps.read<PrefsStore>());
+    deps.onClose(s.dispose);
+    return s;
+  });
 }

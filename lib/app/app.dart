@@ -1,16 +1,15 @@
 // Root widget. Owner: foundation.
 
-import '../features/settings/theme/theme_host.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/computers/ui/dialogs.dart' show RemovedComputerListener;
-import '../features/alerts/platform/alerts_platform_providers.dart' show AlertOpenHolder, alertOpenHolderProvider;
-import '../features/alerts/platform/open_from_notification.dart' show openAlertTarget;
+import '../features/alerts/platform/open_from_notification.dart';
 import '../features/alerts/ui/alerts_overlay.dart' show AlertsOverlay;
+import '../features/computers/ui/dialogs.dart' show RemovedComputerListener;
 import '../features/downloads/ui/downloads_overlay.dart' show DownloadsOverlay, OpenPopups;
-import '../features/sessions/ui/tablet/desk.dart' show WorkMode, workModeProvider;
+import '../features/sessions/ui/tablet/desk.dart';
+import '../features/settings/theme/theme_host.dart';
+import 'di/di.dart';
 import 'router.dart';
 import 'shell/adaptive.dart';
 import 'shell/quick_bar.dart';
@@ -36,7 +35,7 @@ class _PlaydownAppState extends State<PlaydownApp> {
     initialLocation: widget.initialLocation,
     needsWelcome: widget.needsWelcome,
     sessionRoot: widget.sessionRoot,
-    onDesk: () => ProviderScope.containerOf(context, listen: false).read(workModeProvider) == WorkMode.desk,
+    onDesk: () => context.deps.read<WorkModeCubit>().state == WorkMode.desk,
     observers: [_popups],
   );
 
@@ -52,7 +51,7 @@ class _PlaydownAppState extends State<PlaydownApp> {
     // with that tab on the tablet. Cold-start taps wait for this consumer.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final holder = ProviderScope.containerOf(context, listen: false).read(alertOpenHolderProvider);
+      final holder = context.deps.read<AlertOpenHolder>();
       _openHolder = holder;
       holder.consumer = (t) => openAlertTarget(_router, t, tablet: layoutClass.isTablet);
     });

@@ -3,15 +3,15 @@
 // review (no design reference: test/goldens/pair_*.png). Owner: W1-D.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:playdown_mobile/features/computers/ui/wiring.dart';
-import 'package:playdown_mobile/features/computers/data/store.dart';
-import 'package:playdown_mobile/features/computers/data/computer_color.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
+import 'package:playdown_mobile/features/computers/data/computer_color.dart';
+import 'package:playdown_mobile/features/computers/data/store.dart';
+import 'package:playdown_mobile/features/computers/ui/wiring.dart';
+import 'package:playdown_mobile/features/pairing/data/cubits.dart';
 import 'package:playdown_mobile/features/pairing/data/first_load.dart';
 import 'package:playdown_mobile/features/pairing/data/pairing.dart';
-import 'package:playdown_mobile/features/pairing/data/providers.dart';
 import 'package:playdown_mobile/features/pairing/ui/pair_add_screen.dart';
 import 'package:playdown_mobile/features/pairing/ui/pair_flow.dart';
 import 'package:playdown_mobile/features/pairing/ui/pair_progress_screen.dart';
@@ -54,8 +54,8 @@ void main() {
       '/t/pair/wait': (_) => const PairProgressScreen(),
     }),
     overrides: [
-      pairStarterProvider.overrideWithValue(starter.call),
-      qrCameraBuilderProvider.overrideWithValue(camera.build),
+      put(PairStart(starter.call)),
+      put(QrCameraView(camera.build)),
       // Mock mode (no store): no platform channel, no files.
     ],
     size: size,
@@ -156,8 +156,8 @@ void main() {
   group('Progress', () {
     Future<void> start(WidgetTester tester) async {
       await pump(tester, '/pair');
-      final container = ProviderScope.containerOf(tester.element(find.byType(PairAddScreen)));
-      container.read(pairFlowProvider.notifier).start(addrs: ['10.0.2.2:7499'], code: 'K7Q2-9XMF', deviceName: 'P');
+      final container = tester.element(find.byType(PairAddScreen)).deps;
+      container.read<PairFlowCubit>().start(addrs: ['10.0.2.2:7499'], code: 'K7Q2-9XMF', deviceName: 'P');
       pushPairWait(tester.element(find.byType(PairAddScreen)));
       await tester.pumpAndSettle();
     }
@@ -225,11 +225,9 @@ void main() {
         tester,
         testRouter('/pair/wait', {'/pair/wait': (_) => const PairProgressScreen()}),
         overrides: [
-          computerStoreSeamProvider.overrideWithValue(store),
-          computerLinksProvider.overrideWithValue(FakeLinks()),
-          pairFlowProvider.overrideWith(
-            () => _FixedFlow(const PairDone(computerId: '2', computerName: 'Mac mini', access: 'full')),
-          ),
+          put(ComputerStoreSeam(store)),
+          put<ComputerLinks>(FakeLinks()),
+          make<PairFlowCubit>((deps) => _FixedFlow(deps, const PairDone(computerId: '2', computerName: 'Mac mini', access: 'full'))),
         ],
       );
       expect(find.text('Teal'), findsOneWidget);
@@ -275,7 +273,7 @@ void main() {
           name,
           screen,
           time: '14:04',
-          overrides: [pairFlowProvider.overrideWith(() => _FixedFlow(stage))],
+          overrides: [make<PairFlowCubit>((deps) => _FixedFlow(deps, stage))],
         );
 
     testWidgets('pair_add', (tester) => goldenScreen(tester, 'pair_add', const PairAddScreen(), time: '14:04'));
@@ -313,11 +311,8 @@ void main() {
 
 }
 
-class _FixedFlow extends PairFlow {
-  _FixedFlow(this.stage);
-
-  final PairStage stage;
-
-  @override
-  PairStage build() => stage;
+class _FixedFlow extends PairFlowCubit {
+  _FixedFlow(super.deps, PairStage stage) {
+    emit(stage);
+  }
 }

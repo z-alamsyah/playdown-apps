@@ -3,15 +3,16 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/features/downloads/data/download_source.dart';
 import 'package:playdown_mobile/features/downloads/data/downloads.dart';
 import 'package:playdown_mobile/features/downloads/data/file_saver.dart';
 import 'package:playdown_mobile/features/downloads/ui/download_texts.dart';
 import 'package:playdown_mobile/features/downloads/ui/downloads_overlay.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart';
+import 'package:playdown_mobile/features/files/ui/files_cubits.dart';
 
 class MemorySaver implements FileSaver {
   final files = <int, List<int>>{};
@@ -83,18 +84,18 @@ void main() {
   late List<(int, String?)> asked;
   late List<FakeSource> sources;
 
-  ProviderContainer container() {
-    final c = ProviderContainer(overrides: [
-      fileSaverProvider.overrideWithValue(saver),
-      downloadPauseProvider.overrideWithValue(Duration.zero),
-      filesComputerNameProvider.overrideWith((ref, _) => 'Mac'),
-      downloadSourceProvider.overrideWith((ref, _) => () {
+  Deps container() {
+    final c = appDeps([
+      put<FileSaver>(saver),
+      put(DownloadPause(Duration.zero)),
+      stubWith<FilesComputerNameCubit>((deps, _) => 'Mac'),
+      makeKeyed<DownloadSources, String>((deps, _) => DownloadSources(() {
         final s = FakeSource(answers, asked);
         sources.add(s);
         return s;
-      }),
+      })),
     ]);
-    addTearDown(c.dispose);
+    addTearDown(c.close);
     return c;
   }
 
@@ -113,8 +114,8 @@ void main() {
   Answer whole(List<int> b, {String tag = 'v1'}) =>
       (from, _) => DownloadPart(from: from, total: b.length, tag: tag, bytes: Stream.value(b.sublist(from)));
 
-  Future<void> over(ProviderContainer c) async {
-    for (var i = 0; i < 200 && c.read(downloadsProvider).any((d) => !d.over); i++) {
+  Future<void> over(Deps c) async {
+    for (var i = 0; i < 200 && c.read<DownloadsCubit>().state.any((d) => !d.over); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 1));
     }
   }
@@ -122,11 +123,11 @@ void main() {
   test('goes on where it stopped, and is there only when whole', () async {
     final c = container();
     answers = [(_, _) => DownloadPart(from: 0, total: 6, tag: 'v1', bytes: broken([1, 2])), whole([1, 2, 3, 4, 5, 6])];
-    c.read(downloadsProvider.notifier).start('m', '/p/app.apk');
+    c.read<DownloadsCubit>().start('m', '/p/app.apk');
     await over(c);
     expect(asked, [(0, null), (2, 'v1')]);
     expect(saver.kept, {'app.apk': [1, 2, 3, 4, 5, 6]});
-    expect(c.read(downloadsProvider).single.phase, DownloadPhase.done);
+    expect(c.read<DownloadsCubit>().state.single.phase, DownloadPhase.done);
     expect(sources.single.closed, isTrue);
   });
 
@@ -136,32 +137,32 @@ void main() {
       (_, _) => DownloadPart(from: 0, total: 6, tag: 'v1', bytes: broken([1, 2])),
       (_, _) => DownloadPart(from: 0, total: 1, tag: 'v2', bytes: Stream.value([9])),
     ];
-    c.read(downloadsProvider.notifier).start('m', '/p/a.txt');
+    c.read<DownloadsCubit>().start('m', '/p/a.txt');
     await over(c);
     expect(saver.kept['a.txt'], [9]);
     expect(saver.discarded, 1);
     answers = [whole([])];
-    c.read(downloadsProvider.notifier).start('m', '/p/empty');
+    c.read<DownloadsCubit>().start('m', '/p/empty');
     await over(c);
     expect(saver.kept['empty'], isEmpty);
-    expect(c.read(downloadsProvider).single.path, '/p/empty', reason: 'the finished one made room');
+    expect(c.read<DownloadsCubit>().state.single.path, '/p/empty', reason: 'the finished one made room');
   });
 
   test('gives up after a while, and leaves nothing behind', () async {
     final c = container();
-    c.read(downloadsProvider.notifier).start('m', '/p/a');
+    c.read<DownloadsCubit>().start('m', '/p/a');
     await over(c);
-    expect(asked.length, Downloads.tries);
-    expect(c.read(downloadsProvider).single.phase, DownloadPhase.failed);
+    expect(asked.length, DownloadsCubit.tries);
+    expect(c.read<DownloadsCubit>().state.single.phase, DownloadPhase.failed);
     answers = [(_, _) => throw const DownloadRefused(DownloadRefusal.gone)];
-    c.read(downloadsProvider.notifier).retry(1);
+    c.read<DownloadsCubit>().retry(1);
     await over(c);
-    expect(c.read(downloadsProvider).single.error, DownloadRefusal.gone);
+    expect(c.read<DownloadsCubit>().state.single.error, DownloadRefusal.gone);
     saver.broken = const SaveError('full');
     answers = [whole([1])];
-    c.read(downloadsProvider.notifier).start('m', '/p/a');
+    c.read<DownloadsCubit>().start('m', '/p/a');
     await over(c);
-    expect((c.read(downloadsProvider).single.error! as SaveError).code, 'full');
+    expect((c.read<DownloadsCubit>().state.single.error! as SaveError).code, 'full');
     expect(saver.files, isEmpty);
     expect(saver.kept, isEmpty);
   });
@@ -170,7 +171,7 @@ void main() {
     final c = container();
     final more = StreamController<List<int>>();
     answers = [(_, _) => DownloadPart(from: 0, total: 9, bytes: more.stream)];
-    final all = c.read(downloadsProvider.notifier)..start('m', '/p/a');
+    final all = c.read<DownloadsCubit>()..start('m', '/p/a');
     more.add([1]);
     await pumpEventQueue();
     all.remove(1);
@@ -178,7 +179,7 @@ void main() {
     more.addError(const HttpException('closed')); // as a closed client does
     await pumpEventQueue();
     expect(saver.discarded, 1);
-    expect(c.read(downloadsProvider), isEmpty);
+    expect(c.read<DownloadsCubit>().state, isEmpty);
     expect(asked.length, 1);
   });
 
@@ -186,11 +187,11 @@ void main() {
     final c = container();
     final hold = Completer<DownloadPart>();
     answers = [for (var i = 0; i < 5; i++) (_, _) => hold.future];
-    final all = c.read(downloadsProvider.notifier);
+    final all = c.read<DownloadsCubit>();
     for (final p in ['/a', '/b', '/c', '/d', '/a']) {
       all.start('m', p);
     }
-    expect(c.read(downloadsProvider).length, 4);
+    expect(c.read<DownloadsCubit>().state.length, 4);
     expect(sources.length, 3);
   });
 
@@ -205,8 +206,8 @@ void main() {
     final more = StreamController<List<int>>();
     answers = [(_, _) => DownloadPart(from: 0, total: 4096, bytes: more.stream)];
     final popups = OpenPopups();
-    await t.pumpWidget(UncontrolledProviderScope(
-      container: c,
+    await t.pumpWidget(DepsScope(
+      deps: c,
       // Above the navigator, as in app.dart: no Overlay there.
       child: MaterialApp(
         home: const SizedBox.expand(),
@@ -215,7 +216,7 @@ void main() {
       ),
     ));
     expect(find.byType(DownloadCard), findsNothing, reason: 'nothing by itself');
-    c.read(downloadsProvider.notifier).start('m', '/p/film.mp4');
+    c.read<DownloadsCubit>().start('m', '/p/film.mp4');
     await t.pump();
     await t.pump();
     expect(find.text('film.mp4'), findsOneWidget);

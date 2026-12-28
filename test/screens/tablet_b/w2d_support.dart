@@ -7,14 +7,16 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/app.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
+import 'package:playdown_mobile/data/cubits.dart' show ChatSyncHub;
 import 'package:playdown_mobile/data/link/link.dart';
-import 'package:playdown_mobile/data/providers.dart' show ChatSyncHub, chatSyncHubProvider;
+import 'package:playdown_mobile/data/sync/chat_sync.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
+import 'package:playdown_mobile/features/computers/data/cubits.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:playdown_mobile/features/sessions/data/sessions.dart';
 
@@ -164,7 +166,7 @@ SessionsSnapshot twoComputers({bool officeViewOnly = false, bool studioOnline = 
 Future<ChatStore> _noStore() => Future<ChatStore>.error(StateError('no store in this test'))..ignore();
 
 /// Overrides that put the sessions data in live mode on [snapshot].
-List<Override> liveOverrides(
+List<Setup> liveOverrides(
   SessionsSnapshot snapshot, {
   Map<String, FakeSessionLink> links = const {},
   PrefsStore? prefs,
@@ -172,14 +174,15 @@ List<Override> liveOverrides(
 }) {
   final fallback = FakeSessionLink();
   return [
-    sessionsLiveProvider.overrideWithValue(true),
-    sessionsSnapshotProvider.overrideWith(() => SessionsSnapshotNotifier(snapshot)),
-    sessionLinkOfProvider.overrideWithValue((cid) => links[cid] ?? fallback),
-    if (prefs != null) prefsStoreProvider.overrideWithValue(prefs),
-    if (history != null) sessionHistoryProvider.overrideWith((ref, q) => history(q)),
-    chatSyncHubProvider.overrideWith((ref) {
+    put(SessionsLive(true)),
+    put<ComputerStore>(JsonComputerStore.memory()),
+    make<SessionsSnapshotCubit>((deps) => SessionsSnapshotCubit(deps, snapshot)),
+    put(SessionLinkOf((cid) => links[cid] ?? fallback)),
+    if (prefs != null) put<PrefsStore>(prefs),
+    if (history != null) stubWith<SessionHistoryCubit>((deps, q) => history(q! as HistoryQuery)),
+    make<ChatSyncHub>((deps) {
       final hub = ChatSyncHub(store: _noStore(), linkOf: (_) => FakeLink(), clock: FakeClock());
-      ref.onDispose(hub.dispose);
+      deps.onClose(hub.dispose);
       return hub;
     }),
   ];
@@ -188,11 +191,11 @@ List<Override> liveOverrides(
 const tabletSize = Size(1180, 720);
 
 /// Pumps the whole app (real router) at [location] on a tablet.
-Future<void> pumpTabletApp(WidgetTester t, String location, List<Override> overrides, {Size size = tabletSize}) async {
+Future<void> pumpTabletApp(WidgetTester t, String location, List<Setup> overrides, {Size size = tabletSize}) async {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  await t.pumpWidget(ProviderScope(overrides: overrides, child: PlaydownApp(initialLocation: location)));
+  await t.pumpWidget(AppScope(setups: overrides, child: PlaydownApp(initialLocation: location)));
   await t.pumpAndSettle();
 }
 
@@ -205,11 +208,11 @@ String locationOf(WidgetTester t) {
 /// The router of the pumped app.
 GoRouter routerOf(WidgetTester t) => GoRouter.of(t.element(find.byType(Navigator).first));
 
-/// The provider container of the pumped app.
-ProviderContainer containerOf(WidgetTester t) => ProviderScope.containerOf(t.element(find.byType(PlaydownApp)));
+/// The container of the pumped app.
+Deps containerOf(WidgetTester t) => t.element(find.byType(PlaydownApp)).deps;
 
 /// Replaces the live snapshot.
 Future<void> setSnapshot(WidgetTester t, SessionsSnapshot s) async {
-  containerOf(t).read(sessionsSnapshotProvider.notifier).set(s);
+  containerOf(t).read<SessionsSnapshotCubit>().set(s);
   await t.pumpAndSettle();
 }

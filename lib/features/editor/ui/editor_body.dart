@@ -18,13 +18,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../data/models.dart' show CodeToken;
 import '../../../ui/chat/chat.dart' show MarkdownView, MdStyle;
 import '../../../ui/chrome/chrome.dart';
-import '../../computers/ui/providers.dart' show arrivingComputerProvider, computerActionsProvider, offlineComputerProvider;
+import '../../computers/ui/cubits.dart';
 import '../data/doc_store.dart';
 import '../data/editor_link.dart';
 import '../data/editor_prefs.dart';
@@ -37,8 +37,8 @@ import '../data/line_diff.dart';
 import '../data/notes.dart';
 import '../data/open_files.dart';
 import 'code_view.dart';
-import 'diff_view.dart';
 import 'dialogs.dart';
+import 'diff_view.dart';
 import 'edit_field.dart';
 import 'editor_actions.dart';
 import 'find_bar.dart';
@@ -47,7 +47,7 @@ import 'send_bar.dart';
 
 enum EditorLayout { phone, tablet }
 
-class EditorBody extends ConsumerStatefulWidget {
+class EditorBody extends StatefulWidget {
   const EditorBody({
     super.key,
     required this.computer,
@@ -70,10 +70,10 @@ class EditorBody extends ConsumerStatefulWidget {
   final int? initialLine;
 
   @override
-  ConsumerState<EditorBody> createState() => _EditorBodyState();
+  State<EditorBody> createState() => _EditorBodyState();
 }
 
-class _EditorBodyState extends ConsumerState<EditorBody> {
+class _EditorBodyState extends State<EditorBody> {
   final _codeKey = GlobalKey<EditorCodeViewState>();
   final _fieldKey = GlobalKey<EditorTextFieldState>();
   late EditorDocs _docs;
@@ -114,7 +114,7 @@ class _EditorBodyState extends ConsumerState<EditorBody> {
   }
 
   void _attach() {
-    _docs = ref.read(editorDocsProvider(widget.computer));
+    _docs = context.read<EditorDocs>(widget.computer);
     if (!_image) {
       _docs.open(widget.path, root: widget.root);
       _docs.retain(widget.path);
@@ -122,11 +122,11 @@ class _EditorBodyState extends ConsumerState<EditorBody> {
     _msgs = _docs.messages.listen((m) {
       if (m.$1 == null || m.$1 == widget.path) _flash(m.$2);
     });
-    final session = ref.read(editorSessionProvider(_key));
+    final session = context.read<EditorSession>(_key);
     _reveals = session.reveals.listen(_reveal);
     final line = widget.initialLine;
     if (line != null && line > 0) {
-      // Providers may not change while the tree builds.
+      // Cubits may not change while the tree builds.
       scheduleMicrotask(() {
         if (mounted) session.reveal(line);
       });
@@ -147,16 +147,16 @@ class _EditorBodyState extends ConsumerState<EditorBody> {
   }
 
   void _flash(String m) {
-    if (mounted) ref.read(editorFlashProvider(_key).notifier).show(m);
+    if (mounted) context.read<EditorFlashCubit>(_key).show(m);
   }
 
-  EditorActions get _actions => EditorActions(ref, _key, root: widget.root);
+  EditorActions get _actions => EditorActions(context.deps, _key, root: widget.root);
 
   // -------------------------------------------------------------- reveal
 
   void _reveal(int line) {
-    final session = ref.read(editorSessionProvider(_key));
-    final settings = ref.read(editorSettingsProvider);
+    final session = context.read<EditorSession>(_key);
+    final settings = context.read<EditorSettingsCubit>().state;
     if (session.preview(byDefault: settings.markdownPreview)) {
       // The rendered Markdown has no lines: show the source there.
       session.setPreview(false);
@@ -228,15 +228,16 @@ class _EditorBodyState extends ConsumerState<EditorBody> {
   Future<void> _addNote(EditorDocument d, int index) async {
     final lines = d.content.split('\n');
     final quote = index < lines.length ? lines[index] : '';
+    final store = context.read<NotesStore>();
     final r = await showNoteDialog(context, label: EditorTexts.noteLabel(index + 1), quote: quote);
     if (r is NoteText) {
-      await ref.read(notesStoreProvider).add(widget.computer, widget.path, line: index, quote: quote, text: r.text);
+      await store.add(widget.computer, widget.path, line: index, quote: quote, text: r.text);
     }
   }
 
   Future<void> _editNote(EditorNote n) async {
+    final store = context.read<NotesStore>();
     final r = await showNoteDialog(context, label: n.label, quote: n.quote, initial: n.text);
-    final store = ref.read(notesStoreProvider);
     switch (r) {
       case NoteText(:final text):
         await store.update(widget.computer, widget.path, n.id, text);
@@ -273,15 +274,15 @@ class _EditorBodyState extends ConsumerState<EditorBody> {
 
   @override
   Widget build(BuildContext context) {
-    final docs = ref.watch(editorDocsProvider(widget.computer));
-    final session = ref.watch(editorSessionProvider(_key));
-    final settings = ref.watch(editorSettingsProvider);
-    final notes = ref.watch(notesStoreProvider);
+    final docs = context.read<EditorDocs>(widget.computer);
+    final session = context.read<EditorSession>(_key);
+    final settings = context.watch<EditorSettingsCubit>().state;
+    final notes = context.read<NotesStore>();
     // Offline: to look at (edits not saved yet stay, and go on once it is back).
-    final viewOnly = ref.watch(editorReadOnlyProvider(widget.computer));
-    final offline = ref.watch(offlineComputerProvider(widget.computer));
-    final arriving = ref.watch(arrivingComputerProvider(widget.computer));
-    final flash = ref.watch(editorFlashProvider(_key));
+    final viewOnly = context.watch<EditorReadOnlyCubit>(widget.computer).state;
+    final offline = context.watch<OfflineComputerCubit>(widget.computer).state;
+    final arriving = context.watch<ArrivingComputerCubit>(widget.computer).state;
+    final flash = context.watch<EditorFlashCubit>(_key).state;
     return ListenableBuilder(
       listenable: Listenable.merge([docs, session, notes]),
       builder: (context, _) => Stack(
@@ -293,7 +294,7 @@ class _EditorBodyState extends ConsumerState<EditorBody> {
                 if (offline != null)
                   PdOfflineBar(
                     offline.line(shown: 'Last updated', at: docs[widget.path]?.keptAt),
-                    onReconnect: () => ref.read(computerActionsProvider).retry(widget.computer),
+                    onReconnect: () => this.context.read<ComputerActions>().retry(widget.computer),
                     busy: arriving,
                   ),
                 Expanded(

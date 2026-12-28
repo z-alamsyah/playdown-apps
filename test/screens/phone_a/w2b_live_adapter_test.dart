@@ -3,14 +3,15 @@
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
+import 'package:playdown_mobile/features/sessions/data/cubits.dart';
 import 'package:playdown_mobile/features/sessions/data/link_port.dart';
+import 'package:playdown_mobile/features/sessions/data/local_store.dart';
 import 'package:playdown_mobile/features/sessions/data/models.dart';
-import 'package:playdown_mobile/features/sessions/data/providers.dart';
-import 'package:playdown_mobile/features/sessions/ui/phone/home_live.dart';
 import 'package:playdown_mobile/features/sessions/ui/phone/home_models.dart' as home;
 import 'package:playdown_mobile/features/sessions/ui/phone/home_port.dart';
 
@@ -113,38 +114,35 @@ SessionsSnapshot snapshot() => SessionsSnapshot(
   ],
 );
 
-ProviderContainer container({required Map<String, FakeLink> links, bool live = true}) {
-  final c = ProviderContainer(
-    overrides: [
-      ...phoneHomeLiveOverrides,
-      sessionsLiveProvider.overrideWithValue(live),
-      sessionsSnapshotProvider.overrideWith(() => SessionsSnapshotNotifier(snapshot())),
-      sessionLinkOfProvider.overrideWithValue((cid) => links[cid] ?? FakeLink(online: false)),
-      pendingPeekProvider.overrideWith((ref, key) async => null),
-    ],
-  );
-  addTearDown(c.dispose);
+Deps container({required Map<String, FakeLink> links, bool live = true}) {
+  final c = appDeps([
+      put(SessionsLive(live)),
+      make<SessionsSnapshotCubit>((deps) => SessionsSnapshotCubit(deps, snapshot())),
+      put(SessionLinkOf((cid) => links[cid] ?? FakeLink(online: false))),
+      stubWith<PendingPeekCubit>((deps, key) async => null),
+    ]);
+  addTearDown(c.close);
   return c;
 }
 
 void main() {
   test('computers: online, view only, link label; a revoked one is left out', () {
     final c = container(links: {});
-    final list = c.read(phoneHomeComputersProvider);
+    final list = c.read<PhoneHomeComputersCubit>().state;
     expect([for (final x in list) x.id], ['office', 'view']);
     expect(list[0].linkLabel, 'Tailscale');
     expect(list[0].canStart, isTrue);
     expect(list[1].linkLabel, 'Wi-Fi');
     expect(list[1].viewOnly, isTrue);
     expect(list[1].canStart, isFalse);
-    expect(c.read(phoneCanWriteProvider), isTrue);
+    expect(c.read<PhoneCanWriteCubit>().state, isTrue);
   });
 
   test('folders: open windows, then folders used from this phone', () async {
     final c = container(links: {});
-    expect(c.read(phoneHomeFoldersProvider).single.open, isTrue);
-    await c.read(sessionsLocalProvider).rememberFolder('office', '/Users/me/work/old');
-    final list = c.read(phoneHomeFoldersProvider);
+    expect(c.read<PhoneHomeFoldersCubit>().state.single.open, isTrue);
+    await c.read<SessionsLocal>().rememberFolder('office', '/Users/me/work/old');
+    final list = c.read<PhoneHomeFoldersCubit>().state;
     expect([for (final f in list) f.root], [officeRoot, '/Users/me/work/old']);
     expect(list[0].ws, 'main');
     expect(list[0].path, '~/work/main');
@@ -156,7 +154,7 @@ void main() {
 
   test('sessions: pending request and workflow carried over', () {
     final c = container(links: {});
-    final list = c.read(phoneHomeSessionsProvider);
+    final list = c.read<PhoneHomeSessionsCubit>().state;
     final chat = list.firstWhere((s) => s.id == 'c1');
     expect(chat.status, SessionStatus.needsYou);
     expect(chat.chat, isTrue);
@@ -168,20 +166,20 @@ void main() {
     expect(term.kind, SessionKind.terminal);
     expect(term.workflow!.total, 4);
     expect(term.workflow!.fraction, 0.5);
-    expect(c.read(phoneNeedsYouCountProvider), 1);
+    expect(c.read<PhoneNeedsYouCountCubit>().state, 1);
   });
 
   test('not live: the design fixtures and the mock port', () {
     final c = container(links: {}, live: false);
-    expect(c.read(phoneSessionsPortProvider).live, isFalse);
-    expect(c.read(phoneHomeComputersProvider), isNotEmpty);
-    expect(c.read(phoneHomeComputersProvider).any((x) => x.id == 'office'), isFalse);
+    expect(c.read<PhoneSessionsPort>().live, isFalse);
+    expect(c.read<PhoneHomeComputersCubit>().state, isNotEmpty);
+    expect(c.read<PhoneHomeComputersCubit>().state.any((x) => x.id == 'office'), isFalse);
   });
 
   test('allow / deny send ui_allow / ui_deny; view only is refused', () async {
     final office = FakeLink();
     final c = container(links: {'office': office, 'view': FakeLink(viewOnly: true)});
-    final port = c.read(phoneSessionsPortProvider);
+    final port = c.read<PhoneSessionsPort>();
     expect(port.live, isTrue);
     await port.allow('office', 'c1', 'p1');
     await port.deny('office', 'c1', 'p1');
@@ -202,8 +200,8 @@ void main() {
         ],
       };
     final c = container(links: {'office': office});
-    final port = c.read(phoneSessionsPortProvider);
-    final folder = c.read(phoneHomeFoldersProvider).single;
+    final port = c.read<PhoneSessionsPort>();
+    final folder = c.read<PhoneHomeFoldersCubit>().state.single;
     final page = await port.history(folder);
     expect(office.sent.single['ws'], 'main');
     expect(office.sent.single.containsKey('cwd'), isFalse);
@@ -227,7 +225,7 @@ void main() {
         ],
       };
     final c = container(links: {'office': office});
-    final port = c.read(phoneSessionsPortProvider);
+    final port = c.read<PhoneSessionsPort>();
     const closed = home.HomeFolder(computerId: 'office', root: '/Users/me/work/old', name: 'old', recent: true);
     final page = await port.history(closed, find: 'payments', before: DateTime.fromMillisecondsSinceEpoch(1766000000000));
     final op = office.sent.single;
@@ -239,12 +237,12 @@ void main() {
 
   test('history errors: view only by path and offline map to an action error', () async {
     final c = container(links: {'office': FakeLink(viewOnly: true)});
-    final port = c.read(phoneSessionsPortProvider);
+    final port = c.read<PhoneSessionsPort>();
     const closed = home.HomeFolder(computerId: 'office', root: '/x', name: 'x');
     await expectLater(port.history(closed), throwsA(isA<home.SessionsActionError>()));
     final c2 = container(links: {'office': FakeLink(online: false)});
     await expectLater(
-      c2.read(phoneSessionsPortProvider).history(c2.read(phoneHomeFoldersProvider).first),
+      c2.read<PhoneSessionsPort>().history(c2.read<PhoneHomeFoldersCubit>().state.first),
       throwsA(isA<home.SessionsActionError>()),
     );
   });
@@ -253,7 +251,7 @@ void main() {
     final office = FakeLink()
       ..onRpc = (cmd, args) => cmd == 'workspace_open' ? const LinkError('no such folder') : null;
     final c = container(links: {'office': office});
-    final port = c.read(phoneSessionsPortProvider);
+    final port = c.read<PhoneSessionsPort>();
     expect(await port.openFolder('office', officeRoot), 'main');
     await expectLater(
       port.openFolder('office', '/nope'),
@@ -269,7 +267,7 @@ void main() {
         {'name': 'a', 'path': '/Users/me/a', 'is_dir': true},
       ];
     final c = container(links: {'office': office, 'view': FakeLink()..onRpc = (_, _) => const LinkError('unknown command')});
-    final port = c.read(phoneSessionsPortProvider);
+    final port = c.read<PhoneSessionsPort>();
     final rows = await port.listDir('office', '/Users/me');
     expect(rows!.map((e) => e.name), ['a', 'b']);
     expect(await port.listDir('view', '/'), isNull);
@@ -277,11 +275,11 @@ void main() {
 
   test('home folder and remember folder', () async {
     final c = container(links: {});
-    final port = c.read(phoneSessionsPortProvider);
+    final port = c.read<PhoneSessionsPort>();
     expect(port.home('office'), '/Users/me');
     expect(port.home('view'), isNull);
     port.rememberFolder('office', '/Users/me/typed');
     await Future<void>.delayed(Duration.zero);
-    expect(c.read(recentFoldersProvider('office')), ['/Users/me/typed']);
+    expect(c.read<RecentFoldersCubit>('office').state, ['/Users/me/typed']);
   });
 }

@@ -10,8 +10,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart';
 
@@ -30,7 +30,7 @@ const pcFrame = <String, (String, double)>{
   'P9': ('14:06', 0),
 };
 
-Widget pcTestApp(Widget home, MediaQueryData mq) => ProviderScope(
+Widget pcTestApp(Widget home, MediaQueryData mq) => AppScope(
   child: MaterialApp(
     debugShowCheckedModeBanner: false,
     theme: buildPdTheme(),

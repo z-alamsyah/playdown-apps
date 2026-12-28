@@ -8,10 +8,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/models.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
@@ -120,7 +120,7 @@ class FakePort implements PhoneSessionsPort {
   void rememberFolder(String computerId, String root) => calls.add('remember $computerId $root');
 }
 
-/// The home data the fake providers serve; tests change it while running.
+/// The home data the fake cubits serve; tests change it while running.
 class HomeData {
   HomeData({required this.computers, required this.folders, required this.sessions});
 
@@ -129,14 +129,11 @@ class HomeData {
   List<HomeSession> sessions;
 }
 
-final homeDataProvider = NotifierProvider<HomeDataNotifier, int>(HomeDataNotifier.new);
+/// Revision counter: bump to make the data cubits re-read [HomeData].
+class HomeDataCubit extends AppCubit<int> {
+  HomeDataCubit() : super(0);
 
-/// Revision counter: bump to make the data providers re-read [HomeData].
-class HomeDataNotifier extends Notifier<int> {
-  @override
-  int build() => 0;
-
-  void bump() => state++;
+  void bump() => emit(state + 1);
 }
 
 const officeId = 'office';
@@ -220,21 +217,22 @@ HomeData twoComputers() => HomeData(
 );
 
 /// Overrides serving [data] (live-like) and [port].
-List<Override> homeOverrides(HomeData data, FakePort port, {PrefsStore? prefs}) => [
-  phoneSessionsPortProvider.overrideWithValue(port),
-  phoneHomeComputersProvider.overrideWith((ref) {
-    ref.watch(homeDataProvider);
+List<Setup> homeOverrides(HomeData data, FakePort port, {PrefsStore? prefs}) => [
+  put<PhoneSessionsPort>(port),
+  make<HomeDataCubit>((_) => HomeDataCubit()),
+  stubWith<PhoneHomeComputersCubit>((deps, _) {
+    deps.watch<HomeDataCubit>();
     return List.of(data.computers);
   }),
-  phoneHomeFoldersProvider.overrideWith((ref) {
-    ref.watch(homeDataProvider);
+  stubWith<PhoneHomeFoldersCubit>((deps, _) {
+    deps.watch<HomeDataCubit>();
     return List.of(data.folders);
   }),
-  phoneHomeSessionsProvider.overrideWith((ref) {
-    ref.watch(homeDataProvider);
+  stubWith<PhoneHomeSessionsCubit>((deps, _) {
+    deps.watch<HomeDataCubit>();
     return List.of(data.sessions);
   }),
-  if (prefs != null) prefsStoreProvider.overrideWithValue(prefs),
+  if (prefs != null) put<PrefsStore>(prefs),
 ];
 
 /// The locations the screens went to (push / replace / go), newest last.
@@ -279,8 +277,8 @@ Future<NavLog> pumpHome(
   );
   addTearDown(router.dispose);
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: homeOverrides(data, port, prefs: prefs),
+    AppScope(
+      setups: homeOverrides(data, port, prefs: prefs),
       child: MaterialApp.router(theme: buildPdTheme(), routerConfig: router),
     ),
   );
@@ -288,10 +286,10 @@ Future<NavLog> pumpHome(
   return log;
 }
 
-/// Bumps the fake data so the providers re-read it.
+/// Bumps the fake data so the cubits re-read it.
 void bumpData(WidgetTester tester) {
-  final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
-  container.read(homeDataProvider.notifier).bump();
+  final container = tester.element(find.byType(MaterialApp)).deps;
+  container.read<HomeDataCubit>().bump();
 }
 
 HistoryEntry hist(String id, String title, {DateTime? m, String? rid, int? c, String? br, String? f, String p = ''}) =>

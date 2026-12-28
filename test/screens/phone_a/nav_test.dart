@@ -3,10 +3,11 @@
 // Resume, All → P3c → Back / resume, P0 dialog, P1b banners, P1 card actions,
 // chip ✕, Idle Show/Hide, Start agent / Resume → session.
 // Owner: phone_a screen builder.
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/app.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/screens/phone_a/p1.dart';
@@ -21,7 +22,7 @@ Future<void> _app(WidgetTester tester, String location) async {
   tester.view.physicalSize = const Size(360, 760);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(ProviderScope(child: PlaydownApp(initialLocation: location)));
+  await tester.pumpWidget(AppScope(child: PlaydownApp(initialLocation: location)));
   await tester.pumpAndSettle();
 }
 

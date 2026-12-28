@@ -12,12 +12,12 @@
 // Owner: W3-B (composer).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/theme/tokens.dart';
+import '../../data/mock/cubits.dart';
 import '../../data/mock/fixtures.dart';
-import '../../data/mock/providers.dart';
 import '../../features/composer/live_meta.dart';
 import '../../features/composer/sheets.dart';
 import '../../ui/chrome/chrome.dart';
@@ -65,10 +65,11 @@ class AddSheet extends StatelessWidget {
 /// P4c Mode sheet (mock data). Tap = active at once, sheet closes. The red
 /// "Bypass permissions" row asks to confirm first. The live sheet is
 /// features/composer/mode_sheet.dart; both draw [ModeSheetView].
-class ModeSheet extends ConsumerWidget {
+class ModeSheet extends StatelessWidget {
   const ModeSheet({super.key});
 
-  Future<void> _pick(BuildContext context, WidgetRef ref, ModeChoice m) async {
+  Future<void> _pick(BuildContext context, ModeChoice m) async {
+    final composer = context.read<ComposerCubit>();
     if (m.danger) {
       final ok = await showPdConfirm<bool>(
         context,
@@ -81,13 +82,13 @@ class ModeSheet extends ConsumerWidget {
       );
       if (ok != true) return;
     }
-    ref.read(composerProvider.notifier).setMode(m.id);
+    composer.setMode(m.id);
     if (context.mounted) Navigator.of(context).pop();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final selected = ref.watch(composerProvider.select((s) => s.modeId));
+  Widget build(BuildContext context) {
+    final selected = context.select((ComposerCubit c) => c.state.modeId);
     return ModeSheetView(
       title: Mock.modeTitle,
       subtitle: Mock.modeSub,
@@ -96,7 +97,7 @@ class ModeSheet extends ConsumerWidget {
         for (final m in Mock.modes)
           ModeChoice(m.id, m.label, m.description, danger: m.danger, icon: _icon(m.iconId)),
       ],
-      onPick: (m) => _pick(context, ref, m),
+      onPick: (m) => _pick(context, m),
     );
   }
 }
@@ -105,12 +106,12 @@ class ModeSheet extends ConsumerWidget {
 /// ones folded under "Earlier versions", then the Effort slider with "Auto".
 /// The live sheet is features/composer/model_sheet.dart; both draw
 /// [ModelSheetView].
-class ModelSheet extends ConsumerWidget {
+class ModelSheet extends StatelessWidget {
   const ModelSheet({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(composerProvider);
+  Widget build(BuildContext context) {
+    final state = context.watch<ComposerCubit>().state;
     final levels = Mock.effortLevels;
     final effort = state.effort.clamp(0, levels.length - 1);
     return ModelSheetView(
@@ -121,7 +122,7 @@ class ModelSheet extends ConsumerWidget {
       ],
       isSelected: (m) => m.value == state.model,
       onPick: (m) {
-        ref.read(composerProvider.notifier).setModel(m.value);
+        context.read<ComposerCubit>().setModel(m.value);
         Navigator.of(context).pop();
       },
       earlierLabel: Mock.earlierVersions,
@@ -130,8 +131,8 @@ class ModelSheet extends ConsumerWidget {
       effortLabels: levels,
       effort: effort,
       autoLabel: Mock.effortAuto,
-      onEffort: (i) => ref.read(composerProvider.notifier).setEffort(i),
-      onAuto: () => ref.read(composerProvider.notifier).setEffort(Mock.effortSelected),
+      onEffort: (i) => context.read<ComposerCubit>().setEffort(i),
+      onAuto: () => context.read<ComposerCubit>().setEffort(Mock.effortSelected),
     );
   }
 }

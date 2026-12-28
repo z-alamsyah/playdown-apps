@@ -3,7 +3,7 @@
 // git marks, meter readings. (Chats have their own store,
 // data/sync/store.dart; session rows and folders are preferences.)
 //
-// A second file of the same kind ([openFilesStoreProvider]) has the text of
+// A second file of the same kind ([OpenFilesStore]) has the text of
 // the files open in the editor, and edits in them that are not saved.
 //
 //   items(computer, key, json, at, used, size, pinned)  PK (computer, key)
@@ -17,10 +17,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../app/di/di.dart';
 import '../../features/housekeeping/limits.dart' show DiskLimits;
 import '../db_space.dart';
 
@@ -293,8 +293,13 @@ class SqfliteOfflineStore implements OfflineStore {
   }
 }
 
-/// main.dart opens the file; without it, kept while the app runs.
-final offlineStoreProvider = Provider<OfflineStore>((ref) => MemoryOfflineStore());
-
 /// The text of files open in the editor, and unsaved edits in them.
-final openFilesStoreProvider = Provider<OfflineStore>((ref) => MemoryOfflineStore(maxItem: OfflineStore.maxOpenItem));
+class OpenFilesStore extends Held<OfflineStore> {
+  const OpenFilesStore(super.it);
+}
+
+void registerDataOfflineStore(Deps deps) {
+  // main.dart opens the file; without it, kept while the app runs.
+  deps.lazy<OfflineStore>((deps) => MemoryOfflineStore());
+  deps.lazy<OpenFilesStore>((deps) => OpenFilesStore(MemoryOfflineStore(maxItem: OfflineStore.maxOpenItem)));
+}

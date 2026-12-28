@@ -3,11 +3,12 @@
 
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
+import 'package:playdown_mobile/features/pairing/data/cubits.dart';
 import 'package:playdown_mobile/features/pairing/data/first_load.dart';
 import 'package:playdown_mobile/features/pairing/data/pairing.dart';
-import 'package:playdown_mobile/features/pairing/data/providers.dart';
 import 'package:playdown_mobile/features/pairing/ui/pair_flow.dart';
 import 'package:playdown_mobile/platform/device_name.dart';
 import 'package:playdown_mobile/platform/platform.dart';
@@ -27,25 +28,23 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
   });
 
-  ProviderContainer container({bool live = true, FirstLoadSource? load}) {
-    final c = ProviderContainer(
-      overrides: [
-        pairStarterProvider.overrideWithValue(starter.call),
+  Deps container({bool live = true, FirstLoadSource? load}) {
+    final c = appDeps([
+        put(PairStart(starter.call)),
         if (live) ...liveOverrides(store, FakeLinks()),
-        pdPlatformProvider.overrideWithValue(_Platform()),
-        appSupportDirProvider.overrideWith((ref) async => dir),
-        if (load != null) firstLoadProvider.overrideWithValue((_) => FirstLoad(load)),
-      ],
-    );
-    addTearDown(c.dispose);
+        put<PdPlatform>(_Platform()),
+        stubWith<AppSupportDirCubit>((deps, _) async => dir),
+        if (load != null) put(FirstLoadStart((_) => FirstLoad(load))),
+      ]);
+    addTearDown(c.close);
     return c;
   }
 
   test('connecting → approve → done; the computer is saved with its token', () async {
     final c = container();
     final seen = <String>[];
-    c.listen(pairFlowProvider, (_, s) => seen.add(describeStage(s)), fireImmediately: true);
-    final run = c.read(pairFlowProvider.notifier).start(addrs: ['10.0.2.2:7499'], code: 'k7q2-9xmf', deviceName: ' Pixel ');
+    c.listen((PairFlowCubit c) => c.state, (_, s) => seen.add(describeStage(s)), now: true);
+    final run = c.read<PairFlowCubit>().start(addrs: ['10.0.2.2:7499'], code: 'k7q2-9xmf', deviceName: ' Pixel ');
     await pumpEventQueue();
     expect(starter.starts.single.addrs, ['10.0.2.2:7499']);
     expect(starter.starts.single.code, 'k7q2-9xmf');
@@ -55,9 +54,10 @@ void main() {
     await pumpEventQueue();
     starter.last.waiting(confirm: '129724');
     await pumpEventQueue();
-    expect(c.read(pairFlowProvider), isA<PairApprove>());
+    expect(c.read<PairFlowCubit>().state, isA<PairApprove>());
     starter.last.succeed(pairResult());
     await run;
+    await pumpEventQueue();
     expect(seen, ['idle', 'connecting 10.0.2.2:7499', 'approve 129724', 'done Mac mini']);
     expect(store.all.single.id, 'dev-1');
     expect(store.all.single.lastAddr, '10.0.2.2:7499');
@@ -73,21 +73,21 @@ void main() {
 
   test('a computer answer becomes its text; Try again repeats the attempt', () async {
     final c = container();
-    final run = c.read(pairFlowProvider.notifier).start(addrs: ['a:1'], code: 'CODE', deviceName: 'P');
+    final run = c.read<PairFlowCubit>().start(addrs: ['a:1'], code: 'CODE', deviceName: 'P');
     await pumpEventQueue();
     starter.last.fail(PairError.declined);
     await run;
-    final s = c.read(pairFlowProvider);
+    final s = c.read<PairFlowCubit>().state;
     expect(s, isA<PairFailed>());
     expect((s as PairFailed).text, const PairError(PairError.declined).text);
-    expect(c.read(pairFlowProvider.notifier).canRetry, isTrue);
-    final again = c.read(pairFlowProvider.notifier).retry();
+    expect(c.read<PairFlowCubit>().canRetry, isTrue);
+    final again = c.read<PairFlowCubit>().retry();
     await pumpEventQueue();
     expect(starter.starts.length, 2);
     expect(starter.starts.last.code, 'CODE');
     starter.last.succeed(pairResult(access: 'view'));
     await again;
-    expect((c.read(pairFlowProvider) as PairDone).access, 'view');
+    expect((c.read<PairFlowCubit>().state as PairDone).access, 'view');
   });
 
   test('paired: the first load is part of it, then done with what is missing', () async {
@@ -96,14 +96,15 @@ void main() {
       ..fail['chat s1'] = 9;
     final c = container(load: source);
     final seen = <String>[];
-    c.listen(pairFlowProvider, (_, s) => seen.add(describeStage(s)));
-    final run = c.read(pairFlowProvider.notifier).start(addrs: ['a:1'], code: 'C', deviceName: 'P');
+    c.listen((PairFlowCubit c) => c.state, (_, s) => seen.add(describeStage(s)));
+    final run = c.read<PairFlowCubit>().start(addrs: ['a:1'], code: 'C', deviceName: 'P');
     await pumpEventQueue(times: 1);
     starter.last.succeed(pairResult());
     await run;
+    await pumpEventQueue();
     expect(store.all.single.id, 'dev-1', reason: 'saved first: the load goes over its link');
     expect(seen, containsAllInOrder(['preparing 0/0 0/0', 'preparing 2/2 4/4', 'done Mac mini']));
-    expect((c.read(pairFlowProvider) as PairDone).missing, 1);
+    expect((c.read<PairFlowCubit>().state as PairDone).missing, 1);
   });
 
   test("Don't wait: done at once; leaving the screen: it does not come back", () async {
@@ -112,15 +113,15 @@ void main() {
         ..set(computer())
         ..silent.add('chat s0');
       final c = container(load: source);
-      final flow = c.read(pairFlowProvider.notifier);
+      final flow = c.read<PairFlowCubit>();
       final run = flow.start(addrs: ['a:1'], code: 'C', deviceName: 'P');
       await pumpEventQueue(times: 1);
       starter.last.succeed(pairResult());
       await pumpEventQueue();
-      expect(c.read(pairFlowProvider), isA<PairPreparing>());
+      expect(c.read<PairFlowCubit>().state, isA<PairPreparing>());
       leave ? flow.reset() : flow.skipPreparing();
       await run;
-      expect(c.read(pairFlowProvider), leave ? isA<PairIdle>() : isA<PairDone>());
+      expect(c.read<PairFlowCubit>().state, leave ? isA<PairIdle>() : isA<PairDone>());
       expect(source.asked, contains('chat s3'), reason: 'the rest goes on');
     }
   });
@@ -139,47 +140,47 @@ void main() {
       PairError.cancelledOrLost,
     ]) {
       final c = container();
-      final run = c.read(pairFlowProvider.notifier).start(addrs: ['a:1'], code: 'X', deviceName: 'P');
+      final run = c.read<PairFlowCubit>().start(addrs: ['a:1'], code: 'X', deviceName: 'P');
       await pumpEventQueue();
       starter.last.fail(code);
       await run;
-      final s = c.read(pairFlowProvider) as PairFailed;
+      final s = c.read<PairFlowCubit>().state as PairFailed;
       expect(s.text, isNot(contains('Pairing failed')), reason: code);
     }
   });
 
   test('Cancel closes the session and goes back to idle (no error shown)', () async {
     final c = container();
-    final run = c.read(pairFlowProvider.notifier).start(addrs: ['a:1'], code: 'X', deviceName: 'P');
+    final run = c.read<PairFlowCubit>().start(addrs: ['a:1'], code: 'X', deviceName: 'P');
     await pumpEventQueue();
     starter.last.waiting();
     await pumpEventQueue();
-    c.read(pairFlowProvider.notifier).cancel();
+    c.read<PairFlowCubit>().cancel();
     await run;
     expect(starter.last.cancels, 1);
-    expect(c.read(pairFlowProvider), isA<PairIdle>());
+    expect(c.read<PairFlowCubit>().state, isA<PairIdle>());
     expect(store.all, isEmpty);
   });
 
   test('a new start cancels the run in progress', () async {
     final c = container();
-    final first = c.read(pairFlowProvider.notifier).start(addrs: ['a:1'], code: 'X', deviceName: 'P');
+    final first = c.read<PairFlowCubit>().start(addrs: ['a:1'], code: 'X', deviceName: 'P');
     await pumpEventQueue();
-    final second = c.read(pairFlowProvider.notifier).start(addrs: ['b:2'], code: 'Y', deviceName: 'P');
+    final second = c.read<PairFlowCubit>().start(addrs: ['b:2'], code: 'Y', deviceName: 'P');
     await pumpEventQueue();
     expect(starter.sessions.first.cancels, 1);
     starter.last.succeed(pairResult());
     await Future.wait([first, second]);
-    expect(c.read(pairFlowProvider), isA<PairDone>());
+    expect(c.read<PairFlowCubit>().state, isA<PairDone>());
   });
 
   test('mock mode (no store): pairs without saving', () async {
     final c = container(live: false);
-    final run = c.read(pairFlowProvider.notifier).start(addrs: ['a:1'], code: 'X', deviceName: 'P');
+    final run = c.read<PairFlowCubit>().start(addrs: ['a:1'], code: 'X', deviceName: 'P');
     await pumpEventQueue();
     starter.last.succeed(pairResult());
     await run;
-    expect(c.read(pairFlowProvider), isA<PairDone>());
+    expect(c.read<PairFlowCubit>().state, isA<PairDone>());
     expect(store.all, isEmpty);
   });
 

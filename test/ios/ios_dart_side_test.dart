@@ -10,13 +10,15 @@
 // parses PdIosPolicy), so this follows the Swift file.
 //
 // Owner: W7-B.
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/features/alerts/alerts.dart' show AlertKind, AlertPost;
-import 'package:playdown_mobile/features/alerts/platform/alerts_platform_providers.dart';
-import 'package:playdown_mobile/features/background/background_providers.dart';
+import 'package:playdown_mobile/features/alerts/platform/alerts_platform_cubits.dart';
+import 'package:playdown_mobile/features/background/background_cubits.dart';
 import 'package:playdown_mobile/features/migration/tauri_source.dart';
 import 'package:playdown_mobile/features/settings/settings.dart';
 import 'package:playdown_mobile/platform/fake_platform.dart';
@@ -95,17 +97,15 @@ void main() {
     });
 
     test('battery note and wallpaper row are hidden; the battery note shows on Android', () {
-      ProviderContainer make(SettingsPlatform p) => ProviderContainer(
-        overrides: [settingsLiveProvider.overrideWithValue(true), settingsPlatformProvider.overrideWithValue(p)],
-      );
+      Deps make(SettingsPlatform p) => appDeps([put(SettingsLive(true)), put<SettingsPlatform>(p)]);
       final ios = make(ChannelSettingsPlatform(android: false));
-      addTearDown(ios.dispose);
-      expect(ios.read(batteryNoteVisibleProvider), isFalse);
-      expect(ios.read(wallpaperRowVisibleProvider), isFalse);
+      addTearDown(ios.close);
+      expect(ios.read<BatteryNoteVisibleCubit>().state, isFalse);
+      expect(ios.read<WallpaperRowVisibleCubit>().state, isFalse);
 
       final android = make(FakeSettingsPlatform(unrestricted: false));
-      addTearDown(android.dispose);
-      expect(android.read(batteryNoteVisibleProvider), isTrue, reason: 'control: Android with Keep connected on');
+      addTearDown(android.close);
+      expect(android.read<BatteryNoteVisibleCubit>().state, isTrue, reason: 'control: Android with Keep connected on');
     });
   });
 
@@ -114,12 +114,12 @@ void main() {
     tearDown(() => debugDefaultTargetPlatformOverride = null);
 
     test('providers pick the stand-ins', () {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      expect(c.read(alertsPlatformSupportedProvider), isFalse);
-      expect(c.read(alertsPlatformProvider), isA<NoAlertsPlatform>());
-      expect(c.read(backgroundSupportedProvider), isFalse);
-      expect(c.read(backgroundServiceProvider), isA<NoBackgroundService>());
+      final c = appDeps();
+      addTearDown(c.close);
+      expect(c.read<AlertsPlatformSupported>().it, isFalse);
+      expect(c.read<AlertsPlatform>(), isA<NoAlertsPlatform>());
+      expect(c.read<BackgroundSupported>().it, isFalse);
+      expect(c.read<BackgroundService>(), isA<NoBackgroundService>());
     });
 
     test('Swift pd/alerts answers through ChannelAlertsPlatform = NoAlertsPlatform', () async {

@@ -7,16 +7,16 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../platform/device_name.dart' show deviceNameSettingProvider;
-import '../../../platform/platform.dart' show pdPlatformProvider;
+import '../../../app/di/di.dart';
+import '../../../platform/device_name.dart';
+import '../../../platform/platform.dart';
 import '../../computers/data/from_pair.dart';
-import '../../computers/ui/providers.dart' show computersLiveProvider;
+import '../../computers/ui/cubits.dart';
 import '../../computers/ui/wiring.dart';
+import '../data/cubits.dart';
 import '../data/first_load.dart';
 import '../data/pairing.dart';
-import '../data/providers.dart';
 
 /// Where a pairing run stands.
 sealed class PairStage {
@@ -75,9 +75,13 @@ class PairFailed extends PairStage {
 }
 
 /// The pairing run. Kept alive across the pairing routes.
-final pairFlowProvider = NotifierProvider<PairFlow, PairStage>(PairFlow.new);
+class PairFlowCubit extends AppCubit<PairStage> {
+  PairFlowCubit(this.deps) : super(const PairIdle()) {
+    onClose(_stop);
+  }
 
-class PairFlow extends Notifier<PairStage> {
+  final Deps deps;
+
   PairSession? _session;
   StreamSubscription<PairProgress>? _sub;
   ({List<String> addrs, String code, String deviceName})? _last;
@@ -86,27 +90,21 @@ class PairFlow extends Notifier<PairStage> {
   /// The last attempt can be repeated ("Try again").
   bool get canRetry => _last != null;
 
-  @override
-  PairStage build() {
-    ref.onDispose(_stop);
-    return const PairIdle();
-  }
-
   /// Starts pairing with [addrs] and [code] under [deviceName]. Any run in
   /// progress is cancelled first.
   Future<void> start({required List<String> addrs, required String code, required String deviceName}) async {
     _stop();
     final name = deviceName.trim();
     _last = (addrs: List.unmodifiable(addrs), code: code.trim(), deviceName: name);
-    state = PairConnecting(addrs);
-    final live = ref.read(computersLiveProvider);
+    emit(PairConnecting(addrs));
+    final live = deps.read<ComputersLive>().it;
     if (live) {
       // Remember the typed name for next time (Tauri: pd-device-name).
-      unawaited(ref.read(deviceNameSettingProvider.notifier).set(name).catchError((_) {}));
+      unawaited(deps.read<DeviceNameSettingCubit>().set(name).catchError((_) {}));
     }
     final String platform;
     try {
-      platform = live ? await ref.read(pdPlatformProvider).platformName() : fallbackPlatformName();
+      platform = live ? await deps.read<PdPlatform>().platformName() : fallbackPlatformName();
     } catch (_) {
       return _begin(addrs, code.trim(), name, fallbackPlatformName());
     }
@@ -117,12 +115,12 @@ class PairFlow extends Notifier<PairStage> {
     if (state is! PairConnecting) return; // cancelled while reading the platform name
     final PairSession session;
     try {
-      session = ref.read(pairStarterProvider)(addrs: addrs, code: code, deviceName: deviceName, platform: platform);
+      session = deps.read<PairStart>().it(addrs: addrs, code: code, deviceName: deviceName, platform: platform);
     } on PairError catch (e) {
-      state = PairFailed(e.text);
+      emit(PairFailed(e.text));
       return;
     } catch (e) {
-      state = PairFailed('Pairing failed ($e).');
+      emit(PairFailed('Pairing failed ($e).'));
       return;
     }
     _session = session;
@@ -130,10 +128,10 @@ class PairFlow extends Notifier<PairStage> {
       if (_session != session) return;
       final now = state;
       if (p is PairReaching && now is PairConnecting && listEquals(now.addrs, p.addrs)) return;
-      state = switch (p) {
+      emit(switch (p) {
         PairReaching(:final addrs) => PairConnecting(addrs),
         PairWaiting w => PairApprove(confirm: w.confirm, addr: w.addr, kind: w.kind, computerName: w.computerName),
-      };
+      });
     }, onError: (_) {});
     PairResult r;
     try {
@@ -141,37 +139,37 @@ class PairFlow extends Notifier<PairStage> {
     } on PairError catch (e) {
       if (_session != session) return;
       _stop();
-      state = e.code == PairError.userCancelled ? const PairIdle() : PairFailed(e.text);
+      emit(e.code == PairError.userCancelled ? const PairIdle() : PairFailed(e.text));
       return;
     } catch (e) {
       if (_session != session) return;
       _stop();
-      state = PairFailed('Pairing failed ($e).');
+      emit(PairFailed('Pairing failed ($e).'));
       return;
     }
     if (_session != session) return;
     _stop();
-    final store = ref.read(computerStoreSeamProvider);
+    final store = deps.read<ComputerStoreSeam>().it;
     try {
       if (store != null) await saveFromPair(store, r);
     } catch (e) {
-      state = PairFailed("Couldn't save the computer on this device ($e).");
+      emit(PairFailed("Couldn't save the computer on this device ($e)."));
       return;
     }
     final missing = await _prepare(r);
     if (missing == null) return;
-    state = PairDone(computerId: r.deviceId, computerName: r.computerName, access: r.access, missing: missing);
+    emit(PairDone(computerId: r.deviceId, computerName: r.computerName, access: r.access, missing: missing));
   }
 
   /// The first load, until it ends or is not waited for. The parts missing,
   /// or null when the screen was left meanwhile.
   Future<int?> _prepare(PairResult r) async {
-    final start = ref.read(firstLoadProvider);
+    final start = deps.read<FirstLoadStart>().it;
     if (start == null) return 0;
     final load = start(r.deviceId);
     final skip = _skip = Completer<void>();
     void show() {
-      if (_skip == skip) state = PairPreparing(computerName: r.computerName, load: load.state.value);
+      if (_skip == skip) emit(PairPreparing(computerName: r.computerName, load: load.state.value));
     }
 
     show();
@@ -193,7 +191,7 @@ class PairFlow extends Notifier<PairStage> {
   /// goes away, and returns to the Add screen.
   void cancel() {
     _stop();
-    state = const PairIdle();
+    emit(const PairIdle());
   }
 
   /// "Try again" with the same addresses, code and name.
@@ -206,7 +204,7 @@ class PairFlow extends Notifier<PairStage> {
   /// Back to idle after Done / Back on the error screen.
   void reset() {
     _stop();
-    state = const PairIdle();
+    emit(const PairIdle());
   }
 
   void _stop() {
@@ -225,20 +223,19 @@ class PairFlow extends Notifier<PairStage> {
   }
 }
 
-/// A text shared by the pairing screens.
-class PairText extends Notifier<String> {
-  @override
-  String build() => '';
+/// The device name as typed, shared by the pairing screens.
+class PairDeviceNameCubit extends AppCubit<String> {
+  PairDeviceNameCubit(Deps deps) : super('');
 
-  void set(String v) => state = v;
+  void set(String v) => emit(v);
 }
 
-/// The device name typed on the Add screen (the scanner pairs under it too).
-final pairDeviceNameProvider = NotifierProvider<PairText, String>(PairText.new);
+/// What the scanner says about the last code.
+class PairScanNoteCubit extends AppCubit<String> {
+  PairScanNoteCubit(Deps deps) : super('');
 
-/// What the scanner leaves for the Add screen ("not a pairing code", camera
-/// errors); cleared when a scan starts.
-final pairScanNoteProvider = NotifierProvider<PairText, String>(PairText.new);
+  void set(String v) => emit(v);
+}
 
 /// "123 456".
 String spacedDigits(String s) => s.length == 6 ? '${s.substring(0, 3)} ${s.substring(3)}' : s;
@@ -254,3 +251,9 @@ String describeStage(PairStage s) => switch (s) {
   PairDone(:final computerName) => 'done $computerName',
   PairFailed(:final text) => 'failed $text',
 };
+
+void registerPairingPairFlow(Deps deps) {
+  deps.lazy<PairFlowCubit>(PairFlowCubit.new);
+  deps.lazy<PairDeviceNameCubit>(PairDeviceNameCubit.new);
+  deps.lazy<PairScanNoteCubit>(PairScanNoteCubit.new);
+}

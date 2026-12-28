@@ -6,13 +6,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/features/downloads/data/download_source.dart';
 import 'package:playdown_mobile/features/editor/data/doc_store.dart';
 import 'package:playdown_mobile/features/editor/data/editor_link.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart';
+import 'package:playdown_mobile/features/files/ui/files_cubits.dart';
+import 'package:playdown_mobile/features/files/ui/files_port.dart';
 import 'package:playdown_mobile/features/files/ui/memory_files_port.dart';
 import 'package:playdown_mobile/features/housekeeping/device.dart';
 import 'package:playdown_mobile/features/housekeeping/limits.dart' show mb;
@@ -117,16 +119,16 @@ void main() {
   late Computer mac;
   late MemoryFilesPort port;
   late Device device;
-  late ProviderContainer c;
+  late Deps c;
 
   Future<CopyStore> reopen() => CopyStore.open(dir, factory: databaseFactoryFfi);
 
-  ProviderContainer container() {
-    final c = ProviderContainer(overrides: [
-      copyStoreProvider.overrideWithValue(store),
-      copySourceProvider.overrideWith((ref, _) => () => FakeCopySource(mac)),
-      copyDeviceProvider.overrideWithValue(device),
-      copyTimesProvider.overrideWithValue(const CopyTimes(
+  Deps container() {
+    final c = appDeps([
+      put(AppCopyStore(store)),
+      makeKeyed<CopySources, String>((deps, _) => CopySources(() => FakeCopySource(mac))),
+      put<HousekeepingDevice>(device),
+      put<CopyTimes>(const CopyTimes(
         start: Duration.zero,
         settle: Duration.zero,
         apart: Duration.zero,
@@ -134,11 +136,11 @@ void main() {
         again: Duration(milliseconds: 20),
         part: 16,
       )),
-      filesPortProvider.overrideWith((ref, _) => port),
-      filesComputerNameProvider.overrideWith((ref, _) => 'Mac'),
-      editorLinkProvider.overrideWith((ref, _) => const OfflineLink()),
+      makeKeyed<FilesPort, String>((deps, _) => port),
+      stubWith<FilesComputerNameCubit>((deps, _) => 'Mac'),
+      makeKeyed<EditorLink, String>((deps, _) => const OfflineLink()),
     ]);
-    c.listen(offlineCopiesProvider, (_, _) {});
+    c.listen((OfflineCopiesCubit c) => c.state, (_, _) {});
     return c;
   }
 
@@ -155,13 +157,13 @@ void main() {
     c = container();
   });
   tearDown(() async {
-    c.dispose();
+    c.close();
     await Future<void>.delayed(const Duration(milliseconds: 20));
     await store.close();
     dir.deleteSync(recursive: true);
   });
 
-  OfflineCopy? now() => c.read(offlineCopyProvider(project));
+  OfflineCopy? now() => c.read<OfflineCopyCubit>(project).state;
   Future<void> until(bool Function() ok, String what) async {
     for (var i = 0; i < 400; i++) {
       if (ok()) return;
@@ -175,7 +177,7 @@ void main() {
   int onDisk() => dir.listSync(recursive: true).whereType<File>().where((f) => !f.path.contains('copies.db')).length;
 
   test('a project is fetched once, then only what changed', () async {
-    final copies = c.read(offlineCopiesProvider.notifier);
+    final copies = c.read<OfflineCopiesCubit>();
     final plan = await copies.measure(project);
     expect((plan.files, plan.bytes, plan.fits), (4, 11, true));
     expect(now(), isNull, reason: 'asking for the size keeps nothing');
@@ -207,7 +209,7 @@ void main() {
       ..write('a.txt', 'abc')
       ..write('b.txt', 'x' * 50)
       ..breakAfter = 20;
-    await c.read(offlineCopiesProvider.notifier).keep(project);
+    await c.read<OfflineCopiesCubit>().keep(project);
     await until(() => mac.asked.any((a) => a.startsWith('b.txt@')), 'goes on');
     port.setOnline(false);
     await until(() => now()?.phase == CopyPhase.behind, 'behind');
@@ -215,7 +217,7 @@ void main() {
     expect(await text('a.txt'), 'abc');
     expect(await text('b.txt'), isNull, reason: 'never half a file');
     // The app starts again with the computer still away.
-    c.dispose();
+    c.close();
     await Future<void>.delayed(const Duration(milliseconds: 30));
     c = container();
     await until(() => now() != null, 'known after a restart');
@@ -234,12 +236,12 @@ void main() {
       ..files.clear()
       ..write('b.txt', 'x' * 100)
       ..breakAfter = 40;
-    await c.read(offlineCopiesProvider.notifier).keep(project);
+    await c.read<OfflineCopiesCubit>().keep(project);
     await until(() => mac.breakAfter == 0, 'broke');
     port.setOnline(false);
     await until(() => now()?.phase == CopyPhase.behind, 'behind');
     expect(await text('b.txt'), isNull, reason: 'not to be read before it is whole');
-    c.dispose();
+    c.close();
     await Future<void>.delayed(const Duration(milliseconds: 30));
     await store.close();
     store = await reopen();
@@ -250,7 +252,7 @@ void main() {
     c = container();
     await until(() => now() != null, 'known');
     // 60 bytes are missing, not 100.
-    device.freeNow = OfflineCopies.reserve + 70;
+    device.freeNow = OfflineCopiesCubit.reserve + 70;
     port.setOnline(true);
     await synced();
     expect(mac.asked, ['b.txt@40']);
@@ -283,9 +285,9 @@ void main() {
       ..files.clear()
       ..write('b.txt', 'x' * 100)
       ..breakAfter = 40;
-    await c.read(offlineCopiesProvider.notifier).keep(project);
+    await c.read<OfflineCopiesCubit>().keep(project);
     await until(() => mac.breakAfter == 0, 'broke');
-    c.dispose(); // in the middle of its tries
+    c.close(); // in the middle of its tries
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect((await store.partsOf(1)).single.done, 40);
     expect(onDisk(), 1);
@@ -297,7 +299,7 @@ void main() {
       ..write('src/a.dart', 'one\n  Needle here\nnothing')
       ..write('src/deep/b.dart', 'needle ${'x' * 300}')
       ..write('src2/c.txt', 'NEEDLE');
-    await c.read(offlineCopiesProvider.notifier).keep(project);
+    await c.read<OfflineCopiesCubit>().keep(project);
     await synced();
     final all = (await store.search('m1', '/w/app', 'needle'))!;
     expect(
@@ -335,7 +337,7 @@ void main() {
   });
 
   test('no room, an unreadable file, a folder that is gone, an old companion', () async {
-    final copies = c.read(offlineCopiesProvider.notifier);
+    final copies = c.read<OfflineCopiesCubit>();
     device.freeNow = 100 * mb;
     expect((await copies.measure(project)).fits, isFalse);
     await copies.keep(project);
@@ -358,7 +360,7 @@ void main() {
 
   test('turned off while it syncs: nothing of it stays', () async {
     mac.hold = Completer();
-    final copies = c.read(offlineCopiesProvider.notifier);
+    final copies = c.read<OfflineCopiesCubit>();
     await copies.keep(project);
     await until(() => mac.asked.isNotEmpty, 'started');
     await copies.remove(project);
@@ -376,14 +378,14 @@ void main() {
   });
 
   test('offline: folders and files are read from the copy', () async {
-    await c.read(offlineCopiesProvider.notifier).keep(project);
+    await c.read<OfflineCopiesCubit>().keep(project);
     await synced();
     port.setOnline(false);
     Future<List<String>> names(String path) async {
       final at = FilesDir('m1', '/w/app', path);
-      final sub = c.listen(filesFolderProvider(at), (_, _) {});
-      await until(() => c.read(filesFolderProvider(at)).loaded, 'listed');
-      final all = [for (final e in c.read(filesFolderProvider(at)).entries) e.isDir ? '${e.name}/' : e.name];
+      final sub = c.listen((FilesFolderCubit c) => c.state, (_, _) {}, key: at);
+      await until(() => c.read<FilesFolderCubit>(at).state.loaded, 'listed');
+      final all = [for (final e in c.read<FilesFolderCubit>(at).state.entries) e.isDir ? '${e.name}/' : e.name];
       sub.close();
       return all;
     }
@@ -392,7 +394,7 @@ void main() {
     expect(await names('/w/app/src'), ['deep/', 'a.dart']);
     expect(await store.pathsUnder('m1', '/w/app/src'), ['/w/app/src/a.dart', '/w/app/src/deep/b.dart']);
 
-    final docs = c.read(editorDocsProvider('m1'));
+    final docs = c.read<EditorDocs>('m1');
     final d = docs.open('/w/app/src/a.dart', root: '/w/app');
     await until(() => d.ready, 'opened');
     expect((d.content, d.stamp, d.keptAt != null), ('aaaa', '1-4', true));
@@ -418,14 +420,13 @@ void main() {
   });
 
   testWidgets('the switch asks with the size first; the strip says how far it is', (t) async {
-    final fake = _FakeCopies();
     port.online = true;
     await t.pumpWidget(
-      ProviderScope(
-        overrides: [
-          offlineCopiesProvider.overrideWith(() => fake),
-          filesPortProvider.overrideWith((ref, _) => port),
-          filesComputerNameProvider.overrideWith((ref, _) => 'Mac'),
+      AppScope(
+        setups: [
+          make<OfflineCopiesCubit>(_FakeCopies.new),
+          makeKeyed<FilesPort, String>((deps, _) => port),
+          stubWith<FilesComputerNameCubit>((deps, _) => 'Mac'),
         ],
         child: MaterialApp(
           theme: buildPdTheme(),
@@ -442,6 +443,7 @@ void main() {
         ),
       ),
     );
+    final fake = t.element(find.text('open')).read<OfflineCopiesCubit>();
     expect(find.byKey(const ValueKey('copy-strip')), findsNothing);
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
@@ -481,16 +483,15 @@ void main() {
   });
 }
 
-class _FakeCopies extends OfflineCopies {
-  @override
-  Map<FilesRoot, OfflineCopy> build() => const {};
+class _FakeCopies extends OfflineCopiesCubit {
+  _FakeCopies(super.deps);
   @override
   Future<CopyPlan> measure(FilesRoot project) async =>
       const CopyPlan(files: 1200, bytes: 240 * mb, free: 12 * 1024 * mb);
   @override
-  Future<void> keep(FilesRoot project) async => state = {
+  Future<void> keep(FilesRoot project) async => emit({
     project: const OfflineCopy(phase: CopyPhase.syncing, done: 340, total: 1200, doneBytes: 60 * mb, totalBytes: 240 * mb),
-  };
+  });
   @override
-  Future<void> remove(FilesRoot project) async => state = const {};
+  Future<void> remove(FilesRoot project) async => emit(const {});
 }

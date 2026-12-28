@@ -1,9 +1,10 @@
 // W5V-3 / W5V-4 (wave 5 live verification): accessibility state of the
 // chrome controls and the phone Terminal & editor slider staying out of the
 // right edge-gesture strip.
+
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/features/settings/settings.dart';
 import 'package:playdown_mobile/features/terminal/terminal_prefs.dart';
@@ -19,8 +20,8 @@ Widget _host(Widget child, {MediaQueryData mq = const MediaQueryData(size: Size(
 );
 
 /// The phone Terminal & editor page with [insets] as system gesture insets.
-Widget _phonePage(Harness h, {EdgeInsets insets = EdgeInsets.zero}) => ProviderScope(
-  overrides: h.overrides,
+Widget _phonePage(Harness h, {EdgeInsets insets = EdgeInsets.zero}) => AppScope(
+  setups: h.overrides,
   child: MaterialApp(
     theme: buildPdTheme(),
     home: const PhoneTerminalEditorPage(),

@@ -4,14 +4,15 @@
 // line; quick open "lis" finds list.ts.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/features/search/search.dart';
 
 import 'support.dart';
 
-Widget _host(SearchSource src, Widget child, {Size size = const Size(360, 760)}) => ProviderScope(
-  overrides: [searchSourceProvider.overrideWithValue(src)],
+Widget _host(SearchSource src, Widget child, {Size size = const Size(360, 760)}) => AppScope(
+  setups: [put<SearchSource>(src)],
   child: MaterialApp(
     home: MediaQuery(
       data: MediaQueryData(size: size, padding: const EdgeInsets.only(top: 30, bottom: 18)),

@@ -5,19 +5,19 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../screens/phone_c/widgets/common.dart' show PcPage;
 import '../../../ui/chrome/chrome.dart';
+import '../../files/ui/files_cubits.dart';
 import '../../files/ui/files_format.dart' show baseName;
-import '../../files/ui/files_providers.dart' show filesComputerNameProvider;
-import '../../offline_copy/data/offline_copies.dart' show offlineCopiesProvider;
+import '../../offline_copy/data/offline_copies.dart';
 import '../../offline_copy/ui/copy_dialog.dart' show showCopyDialog;
 import '../../settings/ui/settings_widgets.dart' show settingsBack;
+import '../cubits.dart';
 import '../housekeeper.dart';
 import '../limits.dart';
-import '../providers.dart';
 
 abstract final class StorageTexts {
   static const title = 'Storage';
@@ -51,32 +51,32 @@ String storageSize(int n) {
   return n == 0 ? '0 KB' : '${(n / 1024).ceil()} KB';
 }
 
-final storageUseProvider = FutureProvider.autoDispose<StorageUse?>(
-  (ref) async => ref.watch(housekeeperProvider)?.measure(),
-);
+class StorageUseCubit extends LoadCubit<StorageUse?> {
+  StorageUseCubit(Deps deps) : super(deps, (deps) async => deps.read<AppHousekeeper>().it?.measure());
+}
 
-class StorageSection extends ConsumerStatefulWidget {
+class StorageSection extends StatefulWidget {
   const StorageSection({super.key, this.tablet = false});
 
   final bool tablet;
 
   @override
-  ConsumerState<StorageSection> createState() => _StorageSectionState();
+  State<StorageSection> createState() => _StorageSectionState();
 }
 
-class _StorageSectionState extends ConsumerState<StorageSection> {
+class _StorageSectionState extends State<StorageSection> {
   bool _busy = false;
   bool _done = false;
 
   Future<void> _run(Future<void> Function(Housekeeper h) what) async {
-    final h = ref.read(housekeeperProvider);
+    final h = context.read<AppHousekeeper>().it;
     if (h == null || _busy) return;
     setState(() => _busy = true);
     try {
       await what(h);
     } finally {
       if (mounted) {
-        ref.invalidate(storageUseProvider);
+        context.read<StorageUseCubit>().reload();
         setState(() {
           _busy = false;
           _done = true;
@@ -91,8 +91,8 @@ class _StorageSectionState extends ConsumerState<StorageSection> {
     final pad = EdgeInsets.fromLTRB(side, PdSpace.s10, PdSpace.s16, PdSpace.s10);
     final header = EdgeInsets.fromLTRB(side, PdSpace.s16, PdSpace.s16, PdSpace.s6);
     final help = PdText.small.copyWith(height: PdLineHeight.settingsHelp);
-    final u = ref.watch(storageUseProvider).value;
-    final copies = ref.watch(offlineCopiesProvider);
+    final u = context.watch<StorageUseCubit>().state.value;
+    final copies = context.watch<OfflineCopiesCubit>().state;
 
     Widget row(String title, int bytes, [String? sub]) => PdSettingsRow(
       title: title,
@@ -144,7 +144,7 @@ class _StorageSectionState extends ConsumerState<StorageSection> {
             for (final e in copies.entries)
               PdSettingsRow(
                 title: baseName(e.key.root),
-                subtitle: ref.watch(filesComputerNameProvider(e.key.computer)),
+                subtitle: context.watch<FilesComputerNameCubit>(e.key.computer).state,
                 padding: pad.add(const EdgeInsets.only(left: PdSpace.s16)).resolve(TextDirection.ltr),
                 trailing: Text(storageSize(e.value.bytes), style: PdText.small),
                 onTap: () => showCopyDialog(context, e.key),
@@ -198,4 +198,8 @@ class StoragePage extends StatelessWidget {
       ),
     ],
   );
+}
+
+void registerHousekeepingStoragePage(Deps deps) {
+  deps.lazy<StorageUseCubit>(StorageUseCubit.new, temporary: true);
 }

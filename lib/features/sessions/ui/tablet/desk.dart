@@ -5,15 +5,15 @@
 //           any computer. Nothing joins by itself, and taking a tab off never
 //           stops a session or closes a file elsewhere
 //
-// One of them is chosen ([workModeProvider]); what opens a session or a folder
+// One of them is chosen ([WorkModeCubit]); what opens a session or a folder
 // opens it there (router.dart sends folder locations to the Desk). Both are
 // kept on this device.
 
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/di/di.dart';
 import '../../../prefs/prefs_store.dart';
 import '../../data/sessions.dart';
 
@@ -22,19 +22,21 @@ final _deskPref = PrefKeys.json('tablet.desk');
 
 enum WorkMode { space, desk }
 
-final workModeProvider = NotifierProvider<WorkModeNotifier, WorkMode>(WorkModeNotifier.new);
-
-class WorkModeNotifier extends Notifier<WorkMode> {
+class WorkModeCubit extends AppCubit<WorkMode> {
   /// The design's screens (no computers wired) only have Space.
-  @override
-  WorkMode build() => ref.watch(sessionsLiveProvider) && ref.watch(prefsStoreProvider).get(_modePref) == 'desk'
-      ? WorkMode.desk
-      : WorkMode.space;
+  WorkModeCubit(this.deps)
+    : super(
+        deps.read<SessionsLive>().it && deps.read<PrefsStore>().get(_modePref) == 'desk'
+            ? WorkMode.desk
+            : WorkMode.space,
+      );
+
+  final Deps deps;
 
   void choose(WorkMode m) {
     if (state == m) return;
-    state = m;
-    unawaited(ref.read(prefsStoreProvider).set(_modePref, m.name));
+    emit(m);
+    unawaited(deps.read<PrefsStore>().set(_modePref, m.name));
   }
 }
 
@@ -149,25 +151,22 @@ class DeskState {
   DeskTab? get active => front(focus) ?? front(1 - focus);
 }
 
-final deskProvider = NotifierProvider<DeskNotifier, DeskState>(DeskNotifier.new);
+class DeskCubit extends AppCubit<DeskState> {
+  DeskCubit(this.deps) : super(_kept(deps.read<PrefsStore>().get(_deskPref))) {
+    final index = deps.read<SessionsSnapshotCubit>();
+    var was = index.state;
+    _list(was);
+    // The stream, for every list in turn: one skipped may be the restart.
+    follow(index.stream, (now) {
+      final before = was;
+      was = now;
+      _follow(before, now);
+    });
+  }
 
-class DeskNotifier extends Notifier<DeskState> {
-  /// The sessions each computer listed last. Playdown gives every session a
-  /// new id when it starts, so a list with none of these = it was restarted.
-  final _listed = <String, Set<String>>{};
+  final Deps deps;
 
-  /// Keys of the terminal tabs a restart left without their session. One goes
-  /// to the first terminal of the same name in its folder.
-  final _lost = <String>{};
-
-  /// A terminal is being opened for a tab: nothing else may take it.
-  int _renewing = 0;
-
-  @override
-  DeskState build() {
-    _list(ref.read(sessionsSnapshotProvider));
-    ref.listen(sessionsSnapshotProvider, _follow);
-    final j = ref.watch(prefsStoreProvider).get(_deskPref);
+  static DeskState _kept(Map<String, Object?> j) {
     final seen = <String>{};
     List<DeskTab> tabs(Object? l) => [
       if (l is List)
@@ -178,6 +177,17 @@ class DeskNotifier extends Notifier<DeskState> {
     String? front(int i) => shown is List && i < shown.length && shown[i] is String ? shown[i] as String : null;
     return _settled([tabs(j['left']), tabs(j['right'])], [front(0), front(1)], j['split'] == true, j['focus'] == 1 ? 1 : 0);
   }
+
+  /// The sessions each computer listed last. Playdown gives every session a
+  /// new id when it starts, so a list with none of these = it was restarted.
+  final _listed = <String, Set<String>>{};
+
+  /// Keys of the terminal tabs a restart left without their session. One goes
+  /// to the first terminal of the same name in its folder.
+  final _lost = <String>{};
+
+  /// A terminal is being opened for a tab: nothing else may take it.
+  int _renewing = 0;
 
   /// A panel always shows one of its tabs; the left one is never the empty one.
   static DeskState _settled(List<List<DeskTab>> panes, List<String?> shown, bool split, int focus) {
@@ -203,9 +213,10 @@ class DeskNotifier extends Notifier<DeskState> {
   }
 
   void _set({List<List<DeskTab>>? panes, List<String?>? shown, bool? split, int? focus}) {
-    final s = state = _settled(panes ?? state.panes, shown ?? state.shown, split ?? state.split, focus ?? state.focus);
+    final s = _settled(panes ?? state.panes, shown ?? state.shown, split ?? state.split, focus ?? state.focus);
+    emit(s);
     unawaited(
-      ref.read(prefsStoreProvider).set(_deskPref, {
+      deps.read<PrefsStore>().set(_deskPref, {
         'left': [for (final t in s.panes[0]) t.toJson()],
         'right': [for (final t in s.panes[1]) t.toJson()],
         'shown': s.shown,
@@ -376,13 +387,11 @@ class DeskNotifier extends Notifier<DeskState> {
   }
 
   /// Names follow the computers; a removed computer takes its tabs along.
-  void _follow(SessionsSnapshot? was, SessionsSnapshot now) {
+  void _follow(SessionsSnapshot was, SessionsSnapshot now) {
     if (state.tabs.isEmpty) return _list(now);
     _afterRestart(now);
-    if (was != null) {
-      final gone = {for (final c in was.computers) c.id}.difference({for (final c in now.computers) c.id});
-      if (gone.isNotEmpty) _removeWhere((t) => gone.contains(t.computer));
-    }
+    final gone = {for (final c in was.computers) c.id}.difference({for (final c in now.computers) c.id});
+    if (gone.isNotEmpty) _removeWhere((t) => gone.contains(t.computer));
     _change((t) {
       final s = t.file ? null : now.session(t.session);
       if (s == null) return t;
@@ -395,4 +404,9 @@ class DeskNotifier extends Notifier<DeskState> {
       );
     });
   }
+}
+
+void registerSessionsDesk(Deps deps) {
+  deps.lazy<WorkModeCubit>(WorkModeCubit.new);
+  deps.lazy<DeskCubit>(DeskCubit.new);
 }

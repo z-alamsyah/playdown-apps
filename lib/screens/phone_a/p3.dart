@@ -18,9 +18,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/router.dart';
 import '../../app/theme/tokens.dart';
@@ -58,7 +58,7 @@ String resumeLocation(FolderRef folder) {
       '&cid=${Uri.encodeQueryComponent(folder.computerId)}';
 }
 
-class NewSessionSheet extends ConsumerStatefulWidget {
+class NewSessionSheet extends StatefulWidget {
   const NewSessionSheet({
     super.key,
     this.initialWhere,
@@ -80,10 +80,10 @@ class NewSessionSheet extends ConsumerStatefulWidget {
   final bool inRoute;
 
   @override
-  ConsumerState<NewSessionSheet> createState() => _NewSessionSheetState();
+  State<NewSessionSheet> createState() => _NewSessionSheetState();
 }
 
-class _NewSessionSheetState extends ConsumerState<NewSessionSheet> {
+class _NewSessionSheetState extends State<NewSessionSheet> {
   late NewSessionPage _page = widget.initialPage;
   FolderRef? _where;
   SessionKind _kind = SessionKind.agent;
@@ -108,14 +108,14 @@ class _NewSessionSheetState extends ConsumerState<NewSessionSheet> {
   @override
   void initState() {
     super.initState();
-    _where = widget.initialWhere ?? ref.read(defaultWhereProvider);
+    _where = widget.initialWhere ?? context.read<DefaultWhereCubit>().state;
     _pickComputerId = widget.initialPickerComputerId ?? _where?.computerId ?? _firstComputerId();
     _pick = _pickComputerId == _where?.computerId ? _where : _defaultFolder(_pickComputerId);
     unawaited(_loadHistory());
   }
 
   String? _firstComputerId() {
-    final computers = ref.read(phoneHomeComputersProvider);
+    final computers = context.read<PhoneHomeComputersCubit>().state;
     for (final c in computers) {
       if (c.canStart) return c.id;
     }
@@ -123,19 +123,19 @@ class _NewSessionSheetState extends ConsumerState<NewSessionSheet> {
   }
 
   List<HomeFolder> _folders() => [
-    ...ref.read(phoneHomeFoldersProvider),
+    ...context.read<PhoneHomeFoldersCubit>().state,
     for (final t in _typed)
-      if (!ref.read(phoneHomeFoldersProvider).any((f) => f.ref == t.ref)) t,
+      if (!context.read<PhoneHomeFoldersCubit>().state.any((f) => f.ref == t.ref)) t,
   ];
 
   FolderRef? _defaultFolder(String? computerId) =>
       computerId == null ? null : WherePicker.defaultFolder(_folders(), computerId);
 
-  PhoneSessionsPort get _port => ref.read(phoneSessionsPortProvider);
+  PhoneSessionsPort get _port => context.read<PhoneSessionsPort>();
 
   HomeFolder _folder(FolderRef ref) => folderFor(_folders(), ref, home: _port.home(ref.computerId));
 
-  HomeComputer? _computer(String id) => ref.read(phoneHomeComputerProvider(id));
+  HomeComputer? _computer(String id) => context.read<PhoneHomeComputerCubit>(id).state;
 
   Future<void> _loadHistory() async {
     final where = _where;
@@ -194,7 +194,7 @@ class _NewSessionSheetState extends ConsumerState<NewSessionSheet> {
 
   void _remember(HomeFolder f) {
     _port.rememberFolder(f.computerId, f.root);
-    unawaited(ref.read(prefsStoreProvider).set<FolderRef?>(lastWhereKey, f.ref));
+    unawaited(context.read<PrefsStore>().set<FolderRef?>(lastWhereKey, f.ref));
   }
 
   Future<void> _run(String busyLabel, Future<String?> Function(HomeFolder f) action) async {
@@ -258,7 +258,7 @@ class _NewSessionSheetState extends ConsumerState<NewSessionSheet> {
       case NewSessionPage.where:
         return _wherePage();
       case NewSessionPage.another:
-        final computer = _pickComputerId == null ? null : ref.watch(phoneHomeComputerProvider(_pickComputerId!));
+        final computer = _pickComputerId == null ? null : context.watch<PhoneHomeComputerCubit>(_pickComputerId!).state;
         return AnotherFolderPage(
           computerId: _pickComputerId ?? '',
           computerName: computer?.name ?? '',
@@ -291,10 +291,10 @@ class _NewSessionSheetState extends ConsumerState<NewSessionSheet> {
   );
 
   Widget _newSessionPage() {
-    ref.watch(phoneHomeFoldersProvider);
+    context.watch<PhoneHomeFoldersCubit>();
     final where = _where;
     final folder = where == null ? null : _folder(where);
-    final computer = where == null ? null : ref.watch(phoneHomeComputerProvider(where.computerId));
+    final computer = where == null ? null : context.watch<PhoneHomeComputerCubit>(where.computerId).state;
     final agent = _kind == SessionKind.agent;
     final busy = _busy != null;
     final canStart = folder != null && computer != null && computer.canStart && !busy;

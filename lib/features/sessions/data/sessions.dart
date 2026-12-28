@@ -14,4 +14,4 @@ export 'local_store.dart';
 export 'mock.dart';
 export 'models.dart';
 export 'peek.dart';
-export 'providers.dart';
+export 'cubits.dart';

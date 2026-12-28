@@ -5,18 +5,18 @@
 // Owner: W3-C (terminal).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
 import '../links.dart';
 import 'terminal_texts.dart';
 
 /// Opens a link outside the app. Tests override it.
-final terminalUrlOpenerProvider = Provider<Future<bool> Function(Uri uri)>(
-  (ref) => (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
-);
+class TerminalUrlOpener extends Held<Future<bool> Function(Uri uri)> {
+  const TerminalUrlOpener(super.it);
+}
 
 /// A sheet with a title and Done (Tauri `.sh-head`), its body scrolling.
 class TerminalSheet extends StatelessWidget {
@@ -62,7 +62,7 @@ Future<void> showTerminalLinks(
   return showPdSheet<void>(context, (context) => TerminalLinksSheet(rows: rows, all: all, onShowText: onShowText));
 }
 
-class TerminalLinksSheet extends ConsumerWidget {
+class TerminalLinksSheet extends StatelessWidget {
   const TerminalLinksSheet({super.key, required this.rows, this.all = false, this.onShowText});
 
   final List<LinkRow> rows;
@@ -70,8 +70,8 @@ class TerminalLinksSheet extends ConsumerWidget {
   final VoidCallback? onShowText;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final open = ref.read(terminalUrlOpenerProvider);
+  Widget build(BuildContext context) {
+    final open = context.read<TerminalUrlOpener>().it;
     return TerminalSheet(
       title: all ? TerminalTexts.linksTitle : TerminalTexts.linkTitle,
       children: [
@@ -189,4 +189,8 @@ class _TerminalPasteSheetState extends State<TerminalPasteSheet> {
       ),
     ],
   );
+}
+
+void registerTerminalSheets(Deps deps) {
+  deps.lazy<TerminalUrlOpener>((deps) => TerminalUrlOpener((uri) => launchUrl(uri, mode: LaunchMode.externalApplication)));
 }

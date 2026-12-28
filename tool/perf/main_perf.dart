@@ -14,16 +14,18 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:playdown_mobile/data/providers.dart' show chatStoreProvider, chatSyncHubProvider;
+import 'package:playdown_mobile/app/di/di.dart';
+import 'package:playdown_mobile/data/cubits.dart' show AppChatStore;
+import 'package:playdown_mobile/data/sync/chat_sync.dart';
 import 'package:playdown_mobile/data/sync/models.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
 import 'package:playdown_mobile/features/browser/data/browser_controller.dart';
 import 'package:playdown_mobile/features/editor/data/doc_store.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart';
+import 'package:playdown_mobile/features/files/ui/files_cubits.dart';
+import 'package:playdown_mobile/features/files/ui/files_port.dart';
+import 'package:playdown_mobile/features/housekeeping/cubits.dart';
 import 'package:playdown_mobile/features/housekeeping/device.dart';
 import 'package:playdown_mobile/features/housekeeping/limits.dart';
-import 'package:playdown_mobile/features/housekeeping/providers.dart';
 import 'package:playdown_mobile/features/offline_copy/data/offline_copies.dart';
 import 'package:playdown_mobile/main.dart' as app;
 import 'package:sqflite/sqflite.dart';
@@ -188,10 +190,10 @@ bool _showing = false;
 /// the computer is gone ("copy again" is the sign to end the companion).
 Future<void> _copy() async {
   const root = String.fromEnvironment('PERF_ROOT');
-  final c = ProviderScope.containerOf(_find((w) => w is Navigator)!);
+  final c = _find((w) => w is Navigator)!.deps;
   const project = FilesRoot('perf', root);
-  final copies = c.read(offlineCopiesProvider.notifier);
-  OfflineCopy? now() => c.read(offlineCopyProvider(project));
+  final copies = c.read<OfflineCopiesCubit>();
+  OfflineCopy? now() => c.read<OfflineCopyCubit>(project).state;
   await copies.remove(project);
   final t = Stopwatch()..start();
   final plan = await copies.measure(project);
@@ -215,27 +217,27 @@ Future<void> _copy() async {
   await round('synced', () => copies.keep(project));
   await _wait(4000);
   await round('again', () async => copies.syncNow(project));
-  final port = c.read(filesPortProvider('perf'));
+  final port = c.read<FilesPort>('perf');
   while (port.online && t.elapsed.inSeconds < 60) {
     await _wait(100);
   }
   _say('copy offline: online ${port.online}');
   Future<void> dir(String path) async {
     final at = FilesDir('perf', root, path);
-    final s = c.listen(filesFolderProvider(at), (_, _) {});
+    final s = c.lease<FilesFolderCubit>(at);
     t.reset();
-    while (c.read(filesFolderProvider(at)).loading) {
+    while (s.it.state.loading) {
       await _wait(5);
     }
-    final f = c.read(filesFolderProvider(at));
+    final f = s.it.state;
     _say('copy folder ${path.substring(root.length)}/: ${f.entries.length} entries, ${f.error ?? 'ok'}, ${t.elapsedMilliseconds} ms, '
         'first ${[for (final e in f.entries.take(4)) e.name]}');
-    s.close();
+    s.release();
   }
 
   await dir(root);
   await dir('$root/copy/d1');
-  final docs = c.read(editorDocsProvider('perf'));
+  final docs = c.read<EditorDocs>('perf');
   final d = docs.open('$root/copy/d1/f7.txt', root: root);
   while (d.state == DocState.loading) {
     await _wait(5);
@@ -248,10 +250,10 @@ Future<void> _copy() async {
 Future<void> _house() async {
   const web = String.fromEnvironment('PERF_WEB');
   const device = ChannelHousekeepingDevice();
-  final c = ProviderScope.containerOf(_find((w) => w is Navigator)!);
-  final limits = c.read(memoryLimitsProvider);
-  final keeper = c.read(housekeeperProvider)!;
-  final hub = c.read(chatSyncHubProvider);
+  final c = _find((w) => w is Navigator)!.deps;
+  final limits = c.read<MemoryLimits>();
+  final keeper = c.read<AppHousekeeper>().it!;
+  final hub = c.read<ChatSyncHub>();
   Future<void> say(String what) async {
     final t = Stopwatch()..start();
     final used = await device.used();
@@ -262,14 +264,14 @@ Future<void> _house() async {
   _say('house ram ${(await device.ram() ?? 0) ~/ mb} MB, limit ${limits.total ~/ mb} MB, free ${(await device.free() ?? 0) ~/ mb} MB');
   await say('start');
   if (web.isNotEmpty) {
-    final b = c.read(browserProvider.notifier);
+    final b = c.read<BrowserCubit>();
     await b.open('perf', url: Uri.parse('${web}0'));
     for (var i = 1; i < 6; i++) {
       await _wait(1500);
       b.newTab(Uri.parse('$web$i'));
     }
     await _wait(4000);
-    final s = c.read(browserProvider);
+    final s = b.state;
     _say('house browser ${s.phase.name}: ${s.tabs.length} tabs, loaded ${s.tabs.where((t) => b.pageOf(t.id) != null).length}, '
         'titles ${[for (final t in s.tabs) t.title].join(' ')}, problems ${s.tabs.where((t) => t.problem != null).length}');
     await say('browser');
@@ -282,7 +284,7 @@ Future<void> _house() async {
     await say(h ? 'after all steps' : 'after the light steps');
   }
 
-  final store = await c.read(chatStoreProvider);
+  final store = await c.read<AppChatStore>().it;
   final dir = await getApplicationSupportDirectory();
   final db = File('${dir.path}/${ChatStore.fileName}');
   var t = Stopwatch()..start();

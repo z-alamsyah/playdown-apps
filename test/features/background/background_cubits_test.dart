@@ -1,14 +1,14 @@
-// W6-C providers: the policy follows the app lifecycle, the plan / watching
+// W6-C cubits: the policy follows the app lifecycle, the plan / watching
 // count, per-computer "kept", and the live "2 of 3 connected" count.
 
 import 'package:flutter/widgets.dart' show AppLifecycleState;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/link/link.dart';
-import 'package:playdown_mobile/data/providers.dart' show linkHubProvider;
-import 'package:playdown_mobile/features/background/background_providers.dart';
+import 'package:playdown_mobile/features/background/background_cubits.dart';
 import 'package:playdown_mobile/features/computers/data/store.dart';
-import 'package:playdown_mobile/features/computers/ui/wiring.dart' show computerStoreSeamProvider;
+import 'package:playdown_mobile/features/computers/ui/wiring.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:playdown_mobile/features/settings/data/settings_prefs.dart';
 
@@ -28,13 +28,13 @@ void main() {
   void toFront() => lifecycle([AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]);
 
   test('not wired (goldens, gallery): inert', () {
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
-    expect(c.read(backgroundPolicyProvider), isNull);
-    expect(c.read(backgroundPlanProvider), BackgroundPlan.none);
-    expect(c.read(watchingCountProvider), 0);
-    expect(c.read(keptInBackgroundProvider('a')), isFalse);
-    expect(c.read(liveConnectedCountsProvider), (0, 0));
+    final c = appDeps();
+    addTearDown(c.close);
+    expect(c.read<AppBackgroundPolicy>().it, isNull);
+    expect(c.read<BackgroundPlanCubit>().state, BackgroundPlan.none);
+    expect(c.read<WatchingCountCubit>().state, 0);
+    expect(c.read<KeptInBackgroundCubit>('a').state, isFalse);
+    expect(c.read<LiveConnectedCountsCubit>().state, (0, 0));
   });
 
   test('isBackgroundState', () {
@@ -52,7 +52,7 @@ void main() {
     late FakeService service;
     late JsonComputerStore store;
     late MemoryPrefsStore prefs;
-    late ProviderContainer c;
+    late Deps c;
     late LinkHub hub;
 
     setUp(() async {
@@ -63,56 +63,54 @@ void main() {
       final list = [computer('a'), computer('b'), computer('c', keep: false)];
       store = JsonComputerStore.memory(computers: list, tokens: {for (final x in list) x.id: x.id});
       prefs = MemoryPrefsStore();
-      c = ProviderContainer(
-        overrides: [
-          computerStoreSeamProvider.overrideWith((ref) => store),
-          prefsStoreProvider.overrideWithValue(prefs),
-          linkHubProvider.overrideWith((ref) {
+      c = appDeps([
+          make<ComputerStoreSeam>((deps) => ComputerStoreSeam(store)),
+          put<PrefsStore>(prefs),
+          make<LinkHub>((deps) {
             final h = LinkHub(opener: server.open, clock: clock);
-            ref.onDispose(h.dispose);
+            deps.onClose(h.dispose);
             return h;
           }),
-          backgroundServiceProvider.overrideWithValue(service),
-          backgroundSupportedProvider.overrideWithValue(true),
-        ],
-      );
-      hub = c.read(linkHubProvider);
+          put<BackgroundService>(service),
+          put(BackgroundSupported(true)),
+        ]);
+      hub = c.read<LinkHub>();
       for (final x in list) {
         hub.connect(x.id, targetOf(x));
       }
-      c.listen(liveConnectedCountsProvider, (_, _) {});
-      c.listen(watchingCountProvider, (_, _) {});
-      c.read(backgroundPolicyProvider);
+      c.listen((LiveConnectedCountsCubit c) => c.state, (_, _) {});
+      c.listen((WatchingCountCubit c) => c.state, (_, _) {});
+      c.read<AppBackgroundPolicy>().it;
       await settle();
     });
 
     tearDown(() {
-      c.dispose();
+      c.close();
       lifecycle([AppLifecycleState.resumed]);
     });
 
     test('plan, watching count and kept flags', () {
-      expect(c.read(backgroundPlanProvider).keep, {'a', 'b'});
-      expect(c.read(watchingCountProvider), 2);
-      expect(c.read(keptInBackgroundProvider('a')), isTrue);
-      expect(c.read(keptInBackgroundProvider('c')), isFalse);
+      expect(c.read<BackgroundPlanCubit>().state.keep, {'a', 'b'});
+      expect(c.read<WatchingCountCubit>().state, 2);
+      expect(c.read<KeptInBackgroundCubit>('a').state, isTrue);
+      expect(c.read<KeptInBackgroundCubit>('c').state, isFalse);
       expect(service.last, (true, 'Watching 2 computers', 2));
     });
 
     test('live count: 3 of 3 in front, 2 of 3 once the background closes the others, 3 of 3 back in front', () async {
-      expect(c.read(liveConnectedCountsProvider), (3, 3));
+      expect(c.read<LiveConnectedCountsCubit>().state, (3, 3));
       toBackground();
       await settle();
-      expect(c.read(backgroundPolicyProvider)!.background, isTrue);
+      expect(c.read<AppBackgroundPolicy>().it!.background, isTrue);
       clock.advance(const Duration(seconds: 29));
-      expect(c.read(liveConnectedCountsProvider), (3, 3));
+      expect(c.read<LiveConnectedCountsCubit>().state, (3, 3));
       clock.advance(const Duration(seconds: 2));
       await settle();
-      expect(c.read(liveConnectedCountsProvider), (2, 3));
+      expect(c.read<LiveConnectedCountsCubit>().state, (2, 3));
       toFront();
       await settle();
-      expect(c.read(backgroundPolicyProvider)!.background, isFalse);
-      expect(c.read(liveConnectedCountsProvider), (3, 3));
+      expect(c.read<AppBackgroundPolicy>().it!.background, isFalse);
+      expect(c.read<LiveConnectedCountsCubit>().state, (3, 3));
     });
 
     test("turning a computer off (P7 ⋮ / T5) removes it from the background count", () async {
@@ -120,22 +118,22 @@ void main() {
       await settle();
       await store.update('b', keepConnected: false);
       await settle();
-      expect(c.read(watchingCountProvider), 1);
-      expect(c.read(keptInBackgroundProvider('b')), isFalse);
+      expect(c.read<WatchingCountCubit>().state, 1);
+      expect(c.read<KeptInBackgroundCubit>('b').state, isFalse);
       expect(service.last, (true, 'Watching 1 computer', 1));
       clock.advance(const Duration(seconds: 31));
       await settle();
-      expect(c.read(liveConnectedCountsProvider), (1, 3));
+      expect(c.read<LiveConnectedCountsCubit>().state, (1, 3));
     });
 
     test('the global switch drives the plan', () async {
       await prefs.set(SettingsPrefs.keepConnected, false);
       await settle();
-      expect(c.read(watchingCountProvider), 0);
+      expect(c.read<WatchingCountCubit>().state, 0);
       expect(service.last, (false, '', 0));
       await prefs.set(SettingsPrefs.keepConnected, true);
       await settle();
-      expect(c.read(watchingCountProvider), 2);
+      expect(c.read<WatchingCountCubit>().state, 2);
       expect(service.last, (true, 'Watching 2 computers', 2));
     });
 
@@ -149,15 +147,15 @@ void main() {
       await settle();
       clock.advance(const Duration(seconds: 31));
       await settle();
-      expect(c.read(liveConnectedCountsProvider), (2, 3));
+      expect(c.read<LiveConnectedCountsCubit>().state, (2, 3));
     });
 
     test('disposing the container stops the service', () async {
-      c.dispose();
+      c.close();
       await settle();
       expect(service.last, (false, '', 0));
       // tearDown disposes again: harmless.
-      c = ProviderContainer();
+      c = appDeps();
     });
   });
 }

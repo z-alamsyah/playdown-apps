@@ -10,22 +10,24 @@
 // Keys are declared by the feature that owns them, next to its code:
 //
 //   final hiddenTabs = PrefKeys.texts('sessions.hiddenTabs');
-//   final hidden = ref.watchPref(hiddenTabs);           // [] when unset; rebuilds on change
-//   await ref.read(prefsStoreProvider).set(hiddenTabs, [...hidden, key]);
+//   final hidden = context.watchPref(hiddenTabs);           // [] when unset; rebuilds on change
+//   await context.read<PrefsStore>().set(hiddenTabs, [...hidden, key]);
 //
 // Name keys "<feature>.<name>" (sessions.*, terminal.*, editor.*, settings.*)
 // so features never collide. A value that cannot be decoded as its key's type
 // reads as the key's fallback.
 //
-// Owner: integrator (wave 2 pre-step). main.dart overrides prefsStoreProvider
-// with the sqflite store; tests and goldens get a fresh in-memory store.
+// Owner: integrator (wave 2 pre-step). main.dart puts in the
+// sqflite store; tests and goldens get a fresh in-memory store.
 
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
+
+import '../../app/di/di.dart';
 
 /// A typed preference: its name, the value when unset, and how its JSON
 /// value is read back.
@@ -258,45 +260,42 @@ class SqflitePrefsStore extends _MemoryBacked {
   Future<void> _closeBacking() => _db.close();
 }
 
-/// The app's preferences. main.dart overrides it with the opened
-/// [SqflitePrefsStore]; without an override (tests, goldens) each container
-/// gets a fresh [MemoryPrefsStore].
-final prefsStoreProvider = Provider<PrefsStore>((ref) {
-  final store = MemoryPrefsStore();
-  ref.onDispose(store.close);
-  return store;
-});
-
 /// Bumped every time the preference named by the argument changes. Watch it
-/// through [WatchPref.watchPref] / [WatchPrefRef.watchPref] rather than
+/// through [WatchPref.watchPref] / [WatchPrefIn.watchPref] rather than
 /// directly.
-final prefRevisionProvider = NotifierProvider.autoDispose.family<PrefRevision, int, String>(PrefRevision.new);
-
-class PrefRevision extends Notifier<int> {
-  PrefRevision(this.name);
+class PrefRevisionCubit extends AppCubit<int> {
+  PrefRevisionCubit(Deps deps, this.name) : super(0) {
+    follow(deps.read<PrefsStore>().changes().where((c) => c.name == name), (_) => emit(state + 1));
+  }
 
   final String name;
+}
 
-  @override
-  int build() {
-    final sub = ref.watch(prefsStoreProvider).changes().where((c) => c.name == name).listen((_) => state++);
-    ref.onDispose(sub.cancel);
-    return 0;
+/// `context.watchPref(key)` in a widget: the value now, built again when it changes.
+extension WatchPref on BuildContext {
+  T watchPref<T>(PrefKey<T> key) {
+    watch<PrefRevisionCubit>(key.name);
+    return read<PrefsStore>().get(key);
   }
 }
 
-/// `ref.watchPref(key)` in a widget: the value now, rebuilt when it changes.
-extension WatchPref on WidgetRef {
+/// `deps.watchPref(key)` in a computed cubit: the value now, worked out again
+/// when it changes.
+extension WatchPrefIn on Watching {
   T watchPref<T>(PrefKey<T> key) {
-    watch(prefRevisionProvider(key.name));
-    return watch(prefsStoreProvider).get(key);
+    watch<PrefRevisionCubit>(key.name);
+    return read<PrefsStore>().get(key);
   }
 }
 
-/// `ref.watchPref(key)` in a provider: the value now, recomputed when it changes.
-extension WatchPrefRef on Ref {
-  T watchPref<T>(PrefKey<T> key) {
-    watch(prefRevisionProvider(key.name));
-    return watch(prefsStoreProvider).get(key);
-  }
+void registerPrefsStore(Deps deps) {
+  // The app's preferences. main.dart overrides it with the opened
+  // [SqflitePrefsStore]; without an override (tests, goldens) each container
+  // gets a fresh [MemoryPrefsStore].
+  deps.lazy<PrefsStore>((deps) {
+    final store = MemoryPrefsStore();
+    deps.onClose(store.close);
+    return store;
+  });
+  deps.keyed<PrefRevisionCubit, String>(PrefRevisionCubit.new, temporary: true);
 }

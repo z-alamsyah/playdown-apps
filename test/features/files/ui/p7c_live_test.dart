@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
 import 'package:playdown_mobile/data/offline/offline_store.dart';
 import 'package:playdown_mobile/features/files/ui/files_port.dart';
@@ -162,7 +163,7 @@ void main() {
       await tester.pumpWidget(
         KeyedSubtree(
           key: UniqueKey(),
-          child: phoneApp(_screen(), [...filesOverrides(p, nav: RecordingNav()), offlineStoreProvider.overrideWithValue(store)]),
+          child: phoneApp(_screen(), [...filesOverrides(p, nav: RecordingNav()), put<OfflineStore>(store)]),
         ),
       );
       await tester.pumpAndSettle();
@@ -192,7 +193,7 @@ void main() {
     final port = p7cFixture()..listError = const BrowserError('failed', 'No such folder.');
     await setPhoneSize(tester);
     await tester.pumpWidget(
-      phoneApp(_screen(), [...filesOverrides(port, nav: RecordingNav()), offlineStoreProvider.overrideWithValue(store)]),
+      phoneApp(_screen(), [...filesOverrides(port, nav: RecordingNav()), put<OfflineStore>(store)]),
     );
     await tester.pumpAndSettle();
     expect(find.text('No such folder.'), findsOneWidget);

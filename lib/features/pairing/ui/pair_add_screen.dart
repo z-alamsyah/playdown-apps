@@ -5,31 +5,31 @@
 // Owner: W1-D (pairing + computers UI).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';
-import '../../../platform/device_name.dart' show deviceNameSettingProvider, maxDeviceName;
+import '../../../platform/device_name.dart';
 import '../../../ui/chrome/chrome.dart';
+import '../../computers/ui/cubits.dart';
 import '../../computers/ui/dialogs.dart' show ComputerTextField;
-import '../../computers/ui/providers.dart' show computersLiveProvider;
 import '../../computers/ui/wiring.dart' show fallbackDeviceName;
 import '../data/pairing.dart';
 import 'pair_flow.dart';
 import 'pair_routes.dart';
 import 'pair_widgets.dart';
 
-class PairAddScreen extends ConsumerStatefulWidget {
+class PairAddScreen extends StatefulWidget {
   const PairAddScreen({super.key, this.link});
 
   /// A `playdown://pair` deep link: fills in the address and code.
   final PairLink? link;
 
   @override
-  ConsumerState<PairAddScreen> createState() => _PairAddScreenState();
+  State<PairAddScreen> createState() => _PairAddScreenState();
 }
 
-class _PairAddScreenState extends ConsumerState<PairAddScreen> {
+class _PairAddScreenState extends State<PairAddScreen> {
   final _addr = TextEditingController();
   final _code = TextEditingController();
   final _name = TextEditingController();
@@ -43,16 +43,16 @@ class _PairAddScreenState extends ConsumerState<PairAddScreen> {
       _addr.text = link.addrs.join(', ');
       _code.text = link.code;
     }
-    // The first value is set before the listener: providers must not change
+    // The first value is set before the listener: cubits must not change
     // while the tree builds. The scanner falls back to the same default.
-    final typed = ref.read(pairDeviceNameProvider);
-    final live = ref.read(computersLiveProvider);
+    final typed = context.read<PairDeviceNameCubit>().state;
+    final live = context.read<ComputersLive>().it;
     if (typed.isNotEmpty) {
       _name.text = typed;
     } else if (!live) {
       _name.text = fallbackDeviceName();
     }
-    _name.addListener(() => ref.read(pairDeviceNameProvider.notifier).set(_name.text));
+    _name.addListener(() => context.read<PairDeviceNameCubit>().set(_name.text));
     if (typed.isEmpty && live) _loadName();
   }
 
@@ -60,7 +60,7 @@ class _PairAddScreenState extends ConsumerState<PairAddScreen> {
   Future<void> _loadName() async {
     String name;
     try {
-      name = await ref.read(deviceNameSettingProvider.future);
+      name = await context.read<DeviceNameSettingCubit>().future;
     } catch (_) {
       name = fallbackDeviceName();
     }
@@ -93,7 +93,7 @@ class _PairAddScreenState extends ConsumerState<PairAddScreen> {
   bool get _canConnect => _addr.text.trim().isNotEmpty && _code.text.trim().isNotEmpty;
 
   void _scan() {
-    ref.read(pairScanNoteProvider.notifier).set('');
+    context.read<PairScanNoteCubit>().set('');
     pushPairScan(context);
   }
 
@@ -101,15 +101,15 @@ class _PairAddScreenState extends ConsumerState<PairAddScreen> {
     if (!_canConnect) return;
     final addrs = parseAddrs(_addr.text);
     if (addrs.isEmpty) return;
-    ref.read(pairScanNoteProvider.notifier).set('');
+    context.read<PairScanNoteCubit>().set('');
     final name = _name.text.trim().isEmpty ? fallbackDeviceName() : _name.text.trim();
-    ref.read(pairFlowProvider.notifier).start(addrs: addrs, code: _code.text.trim(), deviceName: name);
+    context.read<PairFlowCubit>().start(addrs: addrs, code: _code.text.trim(), deviceName: name);
     pushPairWait(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final note = ref.watch(pairScanNoteProvider);
+    final note = context.watch<PairScanNoteCubit>().state;
     return PairPage(
       title: PairTexts.addTitle,
       onBack: () => pairBack(context),

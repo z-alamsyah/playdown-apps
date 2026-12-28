@@ -4,11 +4,11 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
+import '../../../app/di/di.dart';
 import '../../../platform/pick_files.dart';
 import 'address.dart';
 import 'browser_platform.dart';
@@ -67,9 +67,9 @@ abstract interface class BrowserPage {
 typedef PageFactory = BrowserPage Function(PageHost host);
 
 /// Opens a page. Tests override it.
-final browserPageFactoryProvider = Provider<PageFactory>(
-  (ref) => (host) => WebViewPage(host, ref.read(browserPlatformProvider)),
-);
+class BrowserPageFactory extends Held<PageFactory> {
+  const BrowserPageFactory(super.it);
+}
 
 class WebViewPage implements BrowserPage {
   WebViewPage(this.host, this._platform) {
@@ -303,4 +303,8 @@ class WebViewPage implements BrowserPage {
     // an empty page ends sounds, timers and connections now.
     unawaited(_ready.then((_) => _web.loadRequest(Uri.parse('about:blank'))).catchError((Object _) {}));
   }
+}
+
+void registerBrowserDataPage(Deps deps) {
+  deps.lazy<BrowserPageFactory>((deps) => BrowserPageFactory((host) => WebViewPage(host, deps.read<BrowserPlatform>())));
 }

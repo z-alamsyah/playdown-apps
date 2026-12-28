@@ -9,30 +9,30 @@
 // Owner: W6-A (alerts + banners).
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../sessions/data/models.dart' show SessionKey;
 import '../data/alert_center.dart' show AlertCenter;
-import '../data/alerts_providers.dart';
+import '../data/alert_center.dart';
 
-class OnScreenSessionsReporter extends ConsumerStatefulWidget {
+class OnScreenSessionsReporter extends StatefulWidget {
   const OnScreenSessionsReporter({super.key, required this.sessions, required this.child});
 
   final Set<SessionKey> sessions;
   final Widget child;
 
   @override
-  ConsumerState<OnScreenSessionsReporter> createState() => _OnScreenSessionsReporterState();
+  State<OnScreenSessionsReporter> createState() => _OnScreenSessionsReporterState();
 }
 
-class _OnScreenSessionsReporterState extends ConsumerState<OnScreenSessionsReporter> {
+class _OnScreenSessionsReporterState extends State<OnScreenSessionsReporter> {
   final Object _owner = Object();
   late AlertCenter _center;
 
   @override
   void initState() {
     super.initState();
-    _center = ref.read(alertCenterProvider);
+    _center = context.read<AlertCenter>();
     _report();
   }
 
@@ -45,7 +45,7 @@ class _OnScreenSessionsReporterState extends ConsumerState<OnScreenSessionsRepor
 
   void _report() {
     final s = Set.of(widget.sessions);
-    // After the frame: the center may change the banner list (a provider).
+    // After the frame: the center may change the banner list (a cubit).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _center.reportOnScreen(_owner, s);
     });

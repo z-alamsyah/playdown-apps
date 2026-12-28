@@ -7,10 +7,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
@@ -256,10 +256,10 @@ Workspace ws(String id, String root, {int sessions = 0, int blocked = 0}) => Wor
 );
 
 /// Overrides that turn the live data on with the given fakes.
-List<Override> liveOverrides(FakeStore store, FakeLinks links, {Unpairer? unpair}) => [
-  computerStoreSeamProvider.overrideWithValue(store),
-  computerLinksProvider.overrideWithValue(links),
-  unpairProvider.overrideWithValue(unpair ?? (c, t) async => true),
+List<Setup> liveOverrides(FakeStore store, FakeLinks links, {Unpairer? unpair}) => [
+  put(ComputerStoreSeam(store)),
+  put<ComputerLinks>(links),
+  put(Unpair(unpair ?? (c, t) async => true)),
 ];
 
 /// Router whose other routes print their location; [screens] maps paths.
@@ -284,15 +284,15 @@ GoRouter testRouter(String initial, Map<String, Widget Function(GoRouterState s)
 Future<void> pumpRouter(
   WidgetTester tester,
   GoRouter router, {
-  List<Override> overrides = const [],
+  List<Setup> overrides = const [],
   Size size = const Size(344, 744),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: overrides,
+    AppScope(
+      setups: overrides,
       child: MaterialApp.router(theme: buildPdTheme(), routerConfig: router),
     ),
   );

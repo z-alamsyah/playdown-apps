@@ -7,8 +7,8 @@
 // Owner: W4-C (editor).
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../prefs/prefs_store.dart';
 import 'doc_store.dart';
 
@@ -45,27 +45,24 @@ const maxOpenFiles = 12;
 
 final openFilesKey = PrefKeys.json('editor.openFiles');
 
-final openFilesProvider = NotifierProvider.family<OpenFilesNotifier, OpenFiles, EditorFolder>(OpenFilesNotifier.new);
+class OpenFilesCubit extends AppCubit<OpenFiles> {
+  OpenFilesCubit(this.deps, this.folder) : super(_kept(deps.read<PrefsStore>().get(openFilesKey)[folder.id]));
 
-class OpenFilesNotifier extends Notifier<OpenFiles> {
-  OpenFilesNotifier(this.folder);
-  final EditorFolder folder;
+  final Deps deps;
 
-  PrefsStore get _prefs => ref.read(prefsStoreProvider);
-
-  @override
-  OpenFiles build() {
-    final j = ref.watch(prefsStoreProvider).get(openFilesKey)[folder.id];
-    if (j is Map) {
-      final paths = (j['paths'] is List ? (j['paths'] as List).whereType<String>().toList() : <String>[]);
-      final active = j['active'] is String && paths.contains(j['active']) ? j['active'] as String : (paths.isEmpty ? null : paths.first);
-      return OpenFiles(List.unmodifiable(paths), active);
-    }
-    return OpenFiles.none;
+  static OpenFiles _kept(Object? j) {
+    if (j is! Map) return OpenFiles.none;
+    final paths = (j['paths'] is List ? (j['paths'] as List).whereType<String>().toList() : <String>[]);
+    final active = j['active'] is String && paths.contains(j['active']) ? j['active'] as String : paths.firstOrNull;
+    return OpenFiles(List.unmodifiable(paths), active);
   }
 
+  final EditorFolder folder;
+
+  PrefsStore get _prefs => deps.read<PrefsStore>();
+
   void _put(OpenFiles v) {
-    state = v;
+    emit(v);
     final all = Map<String, Object?>.of(_prefs.get(openFilesKey));
     if (v.paths.isEmpty) {
       all.remove(folder.id);
@@ -86,7 +83,7 @@ class OpenFilesNotifier extends Notifier<OpenFiles> {
     final at = s.activeIndex < 0 ? list.length : s.activeIndex + 1;
     list.insert(at, path);
     while (list.length > maxOpenFiles) {
-      final docs = ref.read(editorDocsProvider(folder.computer));
+      final docs = deps.read<EditorDocs>(folder.computer);
       final at = list.indexWhere((p) => p != path && !docs.isDirty(p));
       if (at < 0) break;
       docs.closeIdle(list.removeAt(at));
@@ -99,7 +96,7 @@ class OpenFilesNotifier extends Notifier<OpenFiles> {
   }
 
   /// Closes [path]; the tab to its left (else right) becomes active.
-  void close(String path) {
+  void closeFile(String path) {
     final s = state;
     final i = s.paths.indexOf(path);
     if (i < 0) return;
@@ -115,4 +112,8 @@ class OpenFilesNotifier extends Notifier<OpenFiles> {
     if (!s.paths.contains(from)) return;
     _put(OpenFiles(List.unmodifiable([for (final p in s.paths) p == from ? to : p]), s.active == from ? to : s.active));
   }
+}
+
+void registerEditorDataOpenFiles(Deps deps) {
+  deps.keyed<OpenFilesCubit, EditorFolder>(OpenFilesCubit.new);
 }

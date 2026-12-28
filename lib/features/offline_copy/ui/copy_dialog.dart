@@ -3,19 +3,21 @@
 // the person whether to go on.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';
+import '../../files/ui/files_cubits.dart';
 import '../../files/ui/files_format.dart' show baseName, formatSize;
-import '../../files/ui/files_providers.dart';
-import '../data/copy_store.dart' show copyStoreProvider;
+import '../data/copy_store.dart';
 import '../data/offline_copies.dart';
 import 'copy_strip.dart';
 import 'copy_texts.dart';
 
 /// Whether this build can keep copies.
-final copiesOfferedProvider = Provider<bool>((ref) => ref.watch(copyStoreProvider) != null);
+class CopiesOffered extends Held<bool> {
+  const CopiesOffered(super.it);
+}
 
 double _width(BuildContext context) =>
     (MediaQuery.sizeOf(context).width - 2 * PdSpace.s24).clamp(0, PdSize.dialogWidth).toDouble();
@@ -23,26 +25,26 @@ double _width(BuildContext context) =>
 Future<void> showCopyDialog(BuildContext context, FilesRoot project) =>
     showPdDialog<void>(context, (_) => CopyDialog(project: project));
 
-class CopyDialog extends ConsumerStatefulWidget {
+class CopyDialog extends StatefulWidget {
   const CopyDialog({super.key, required this.project});
 
   final FilesRoot project;
 
   @override
-  ConsumerState<CopyDialog> createState() => _CopyDialogState();
+  State<CopyDialog> createState() => _CopyDialogState();
 }
 
-class _CopyDialogState extends ConsumerState<CopyDialog> {
+class _CopyDialogState extends State<CopyDialog> {
   bool _measuring = false;
   String? _error;
 
   FilesRoot get _project => widget.project;
-  OfflineCopies get _copies => ref.read(offlineCopiesProvider.notifier);
+  OfflineCopiesCubit get _copies => context.read<OfflineCopiesCubit>();
 
   Future<void> _on() async {
     if (_measuring) return;
     final name = baseName(_project.root);
-    if (!ref.read(filesLinkStateProvider(_project.computer)).online) {
+    if (!context.read<FilesLinkStateCubit>(_project.computer).state.online) {
       return setState(() => _error = CopyTexts.unreachable);
     }
     setState(() {
@@ -56,7 +58,7 @@ class _CopyDialogState extends ConsumerState<CopyDialog> {
       if (!mounted) return;
       _error = e.problem == CopyProblem.other
           ? CopyTexts.unreachable
-          : '${CopyTexts.problem(e.problem, ref.read(filesComputerNameProvider(_project.computer)))}.';
+          : '${CopyTexts.problem(e.problem, context.read<FilesComputerNameCubit>(_project.computer).state)}.';
     }
     if (!mounted) return;
     setState(() => _measuring = false);
@@ -100,8 +102,8 @@ class _CopyDialogState extends ConsumerState<CopyDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final copy = ref.watch(offlineCopyProvider(_project));
-    final online = ref.watch(filesLinkStateProvider(_project.computer)).online;
+    final copy = context.watch<OfflineCopyCubit>(_project).state;
+    final online = context.watch<FilesLinkStateCubit>(_project.computer).state.online;
     final help = PdText.small.copyWith(height: PdLineHeight.preview);
     const side = EdgeInsets.symmetric(horizontal: PdSpace.s24);
     final idle = copy != null && copy.phase != CopyPhase.syncing && copy.phase != CopyPhase.checking;
@@ -173,4 +175,8 @@ class _CopyDialogState extends ConsumerState<CopyDialog> {
       ],
     );
   }
+}
+
+void registerOfflineCopyDialog(Deps deps) {
+  deps.lazy<CopiesOffered>((deps) => CopiesOffered(deps.read<AppCopyStore>().it != null));
 }

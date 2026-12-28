@@ -1,12 +1,13 @@
 // P9 / T6 / T6b live (SET-1…4): wired to a memory computer store, fake
 // links and fake platform channels.
+
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
@@ -17,10 +18,9 @@ import 'package:playdown_mobile/features/settings/settings.dart';
 import 'package:playdown_mobile/features/terminal/terminal_prefs.dart';
 import 'package:playdown_mobile/platform/device_name.dart';
 import 'package:playdown_mobile/platform/fake_platform.dart';
-import 'package:playdown_mobile/platform/notify.dart' show systemNotificationsProvider;
+import 'package:playdown_mobile/platform/notify.dart';
 import 'package:playdown_mobile/platform/platform.dart';
 import 'package:playdown_mobile/ui/chrome/chrome.dart';
-import '../../support/riverpod_resume.dart';
 
 class FakeLinks implements ComputerLinks {
   final Map<String, LinkStatus> statuses = {};
@@ -80,20 +80,21 @@ class Harness {
   /// False = iOS (D-15): alerts are in-app banners only.
   bool systemNotifications = true;
 
-  List<Override> get overrides => [
-    systemNotificationsProvider.overrideWithValue(systemNotifications),
-    prefsStoreProvider.overrideWithValue(prefs),
-    pdPlatformProvider.overrideWithValue(platform),
-    appSupportDirProvider.overrideWith((ref) async => dir),
-    settingsPlatformProvider.overrideWithValue(settings),
-    computerStoreSeamProvider.overrideWithValue(store),
-    computerLinksProvider.overrideWithValue(links),
-    appVersionReaderProvider.overrideWithValue(() async => version),
-    wallpaperAccentSourceProvider.overrideWithValue(FixedAccentSource(wall)),
+  List<Setup> get overrides => [
+    put(SystemNotifications(systemNotifications)),
+    put<PrefsStore>(prefs),
+    put<PdPlatform>(platform),
+    stubWith<AppSupportDirCubit>((deps, _) async => dir),
+    put<SettingsPlatform>(settings),
+    put(ComputerStoreSeam(store)),
+    put<ComputerLinks>(links),
+    put(AppVersionReader(() async => version)),
+    put<WallpaperAccentSource>(FixedAccentSource(wall)),
   ];
 
-  Widget app(Widget home, {Size size = const Size(360, 1400)}) => ProviderScope(
-    overrides: overrides,
+  Widget app(Widget home, {Size size = const Size(360, 1400)}) => AppScope(
+    key: ObjectKey(this),
+    setups: overrides,
     child: MaterialApp(
       theme: buildPdTheme(),
       home: home,
@@ -304,7 +305,6 @@ void main() {
     });
 
     testWidgets('muted projects: page lists every project, switches persist as (computer, root)', (tester) async {
-      allowRiverpodResume();
       await big(tester);
       final h = Harness();
       await tester.pumpWidget(h.app(const P9LiveScreen()));
@@ -458,9 +458,8 @@ void main() {
 
   group('mock mode (goldens, gallery)', () {
     testWidgets('mockup values without any override; Turn on works', (tester) async {
-      allowRiverpodResume();
       await big(tester);
-      await tester.pumpWidget(ProviderScope(
+      await tester.pumpWidget(AppScope(
         child: MaterialApp(theme: buildPdTheme(), home: const P9LiveScreen()),
       ));
       await tester.pumpAndSettle();
@@ -526,17 +525,17 @@ void main() {
       expect(find.text('Keep connected in the background'), findsNothing);
     });
 
-    test('settingsNotifyProvider is true whatever the permission; Android keeps the permission', () async {
+    test('SettingsNotifyCubit is true whatever the permission; Android keeps the permission', () async {
       final h = Harness()..systemNotifications = false;
-      final c = ProviderContainer(overrides: h.overrides);
-      addTearDown(c.dispose);
-      expect(c.read(settingsNotifyProvider), isTrue);
-      expect(c.read(inAppAlertsOnlyProvider), isTrue);
+      final c = appDeps(h.overrides);
+      addTearDown(c.close);
+      expect(c.read<SettingsNotifyCubit>().state, isTrue);
+      expect(c.read<InAppAlertsOnly>().it, isTrue);
 
       final a = Harness();
-      final c2 = ProviderContainer(overrides: a.overrides);
-      addTearDown(c2.dispose);
-      expect(c2.read(inAppAlertsOnlyProvider), isFalse);
+      final c2 = appDeps(a.overrides);
+      addTearDown(c2.close);
+      expect(c2.read<InAppAlertsOnly>().it, isFalse);
     });
   });
 }

@@ -18,11 +18,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/link/link.dart';
-import '../data/providers.dart' show linkHubProvider;
-import '../features/computers/data/providers.dart';
+import '../features/computers/data/computer.dart';
+import '../features/computers/data/cubits.dart';
+import 'di/di.dart';
 
 /// At most this many addresses per computer (the companion sends ≤ 6).
 const maxSavedAddrs = 6;
@@ -120,9 +120,11 @@ class ComputerLinkFeeder {
   }
 }
 
-/// Starts the feeder for the app's store and hub (read once in main.dart).
-final computerLinkFeederProvider = Provider<ComputerLinkFeeder>((ref) {
-  final feeder = ComputerLinkFeeder(store: ref.watch(computerStoreProvider), hub: ref.watch(linkHubProvider));
-  ref.onDispose(feeder.dispose);
-  return feeder;
-});
+void registerLive(Deps deps) {
+  // Starts the feeder for the app's store and hub (read once in main.dart).
+  deps.lazy<ComputerLinkFeeder>((deps) {
+    final feeder = ComputerLinkFeeder(store: deps.read<ComputerStore>(), hub: deps.read<LinkHub>());
+    deps.onClose(feeder.dispose);
+    return feeder;
+  });
+}

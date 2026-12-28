@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:flutter_bloc/flutter_bloc.dart';
-
+import '../../../app/di/di.dart';
+import '../../../data/link/link.dart' show LinkHub;
+import '../data/usage_log.dart';
 import '../data/usage_recorder.dart';
 import '../data/usage_view.dart';
 
@@ -16,9 +18,10 @@ class UsageState {
 }
 
 /// What the Resource usage page shows; read again with each new reading.
-class UsageCubit extends Cubit<UsageState> {
+class UsageCubit extends AppCubit<UsageState> {
   UsageCubit(this._recorder) : super(const UsageState()) {
     _recorder.addListener(_load);
+    onClose(() => _recorder.removeListener(_load));
     unawaited(_recorder.read());
     unawaited(_load());
   }
@@ -39,10 +42,19 @@ class UsageCubit extends Cubit<UsageState> {
     if (isClosed || mine != _asked) return;
     emit(UsageState(range: range, view: UsageView.of(range, steps, now)));
   }
+}
 
-  @override
-  Future<void> close() {
-    _recorder.removeListener(_load);
-    return super.close();
-  }
+/// The app's recorder; not registered in mock mode and tests.
+void registerUsage(Deps deps, Directory support) {
+  deps.lazy<UsageRecorder>((deps) {
+    final hub = deps.read<LinkHub>();
+    final r = UsageRecorder(UsageLog(Directory('${support.path}/${UsageLog.folder}')));
+    hub.onAwake = r.awake;
+    deps.onClose(() {
+      hub.onAwake = null;
+      r.stop();
+    });
+    return r;
+  });
+  deps.lazy<UsageCubit>((deps) => UsageCubit(deps.read()), temporary: true);
 }

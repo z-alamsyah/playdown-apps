@@ -15,39 +15,39 @@
 // Owner: W2-C (session screen).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/di/di.dart';
 import '../../app/icons.dart';
 import '../../app/router.dart';
 import '../../app/theme/tokens.dart';
+import '../../data/mock/cubits.dart';
 import '../../data/mock/fixtures.dart';
-import '../../data/mock/providers.dart';
 import '../../data/models.dart';
+import '../../features/session/ui/session_shell_ui.dart';
 import '../../ui/chat/chat.dart';
 import '../../ui/chrome/chrome.dart';
-import '../../features/session/ui/session_shell_ui.dart';
 import 'composer_sheets.dart';
 import 'mock_extra.dart';
 
 /// A state of the session screen to open on the first frame.
 enum SessionState { none, chips, add, mode, model, voice, menu }
 
-class SessionView extends ConsumerStatefulWidget {
+class SessionView extends StatefulWidget {
   const SessionView({super.key, required this.sessionId, this.items, this.initial = SessionState.none});
 
   final String sessionId;
 
   /// Transcript override (the mockup shows a shorter chat behind some
-  /// states). Defaults to [chatProvider] for [sessionId].
+  /// states). Defaults to [MockChat] for [sessionId].
   final List<ChatItem>? items;
   final SessionState initial;
 
   @override
-  ConsumerState<SessionView> createState() => _SessionViewState();
+  State<SessionView> createState() => _SessionViewState();
 }
 
-class _SessionViewState extends ConsumerState<SessionView> {
+class _SessionViewState extends State<SessionView> {
   final _text = TextEditingController();
   final _sent = <ChatItem>[];
   final _attachments = <String>[];
@@ -217,12 +217,12 @@ class _SessionViewState extends ConsumerState<SessionView> {
       _attachments.clear();
       _text.clear();
     });
-    ref.read(composerProvider.notifier).setRecording(false);
+    context.read<ComposerCubit>().setRecording(false);
   }
 
   void _startVoice() {
     setState(() => _voice = _mockVoice);
-    ref.read(composerProvider.notifier).setRecording(true);
+    context.read<ComposerCubit>().setRecording(true);
   }
 
   void _stopVoice({required bool keep}) {
@@ -234,17 +234,17 @@ class _SessionViewState extends ConsumerState<SessionView> {
         _text.selection = TextSelection.collapsed(offset: _text.text.length);
       }
     });
-    ref.read(composerProvider.notifier).setRecording(false);
+    context.read<ComposerCubit>().setRecording(false);
   }
 
-  Session? get _session => ref.read(sessionProvider(widget.sessionId));
+  Session? get _session => context.read<MockSession>(widget.sessionId).it;
 
   @override
   Widget build(BuildContext context) {
-    final session = ref.watch(sessionProvider(widget.sessionId));
-    final List<ChatItem> base = widget.items ?? ref.watch(chatProvider(widget.sessionId));
+    final session = context.read<MockSession>(widget.sessionId).it;
+    final List<ChatItem> base = widget.items ?? context.read<MockChat>(widget.sessionId).it;
     final items = <ChatItem>[...base, ..._sent];
-    final composer = ref.watch(composerProvider);
+    final composer = context.watch<ComposerCubit>().state;
     final mode = Mock.modes.firstWhere((m) => m.id == composer.modeId, orElse: () => Mock.modes.first);
     final sheetOpen = _sheet != ComposerOpen.none;
     final pad = MediaQuery.paddingOf(context);
@@ -267,7 +267,7 @@ class _SessionViewState extends ConsumerState<SessionView> {
 
     Widget chat = ChatList(items: items);
     if (!_chips && !_menu) {
-      final all = ref.watch(sessionsProvider);
+      final all = context.read<MockSessions>().it;
       final prev = _neighbour(all, -1), next = _neighbour(all, 1);
       chat = SessionSwipe(
         onPrevious: prev == null ? null : () => _switchTo(prev),
@@ -322,23 +322,23 @@ class _SessionViewState extends ConsumerState<SessionView> {
 
   String _whereLine(Session? s) {
     if (s == null) return Mock.sessionHeaderSub;
-    final c = ref.read(computerProvider(s.computerId));
-    final f = ref.read(folderProvider(s.folderId));
+    final c = context.read<MockComputer>(s.computerId).it;
+    final f = context.read<MockFolder>(s.folderId).it;
     if (c == null || f == null) return Mock.sessionHeaderSub;
     return '${c.name} · ${f.name}';
   }
 }
 
 /// P4a: "Open sessions · 6" chips (the mockup's) under the header.
-class _OpenSessions extends ConsumerWidget {
+class _OpenSessions extends StatelessWidget {
   const _OpenSessions({required this.current, required this.onPick});
 
   final String current;
   final ValueChanged<Session> onPick;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sessions = ref.watch(sessionsProvider);
+  Widget build(BuildContext context) {
+    final sessions = context.read<MockSessions>().it;
     final chips = Mock.openSessionChips;
     return OpenSessionsPanel(
       label: Mock.openSessionsLabel,

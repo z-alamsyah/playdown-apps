@@ -2,39 +2,39 @@
 // sheet, as the cards of the Sessions page (kind, status, computer · folder,
 // what it waits for or runs, since when). A tap switches to it.
 //
-// The list is the one a swipe goes through (sessionSwitcherProvider); the
+// The list is the one a swipe goes through (SessionSwitcherCubit); the
 // details come from the Sessions page's data, and a session that is not
 // there yet shows its name, status and folder.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../data/mock/fixtures.dart' show Mock;
 import '../../../data/models.dart' show SessionKind, SessionStatus;
 import '../../../ui/chrome/chrome.dart';
 import '../../sessions/ui/phone/home_models.dart' show HomeSession;
-import '../../sessions/ui/phone/home_port.dart' show phoneHomeSessionsProvider;
+import '../../sessions/ui/phone/home_port.dart';
 import '../../sessions/ui/phone/home_texts.dart';
-import '../data/providers.dart';
+import '../data/cubits.dart';
 import '../data/session_shell.dart';
 import 'session_texts.dart';
 
-class OpenSessionsSheet extends ConsumerWidget {
+class OpenSessionsSheet extends StatelessWidget {
   const OpenSessionsSheet({super.key, required this.current, required this.onPick});
 
   final SessionKey current;
   final ValueChanged<SessionKey> onPick;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final chips = ref.watch(sessionSwitcherProvider(current)).chips;
-    final details = {for (final s in ref.watch(phoneHomeSessionsProvider)) s.key: s};
+  Widget build(BuildContext context) {
+    final chips = context.watch<SessionSwitcherCubit>(current).state.chips;
+    final details = {for (final s in context.watch<PhoneHomeSessionsCubit>().state) s.key: s};
     final now = DateTime.now();
 
     final groups = <SessionStatus, List<Widget>>{};
     for (final chip in chips) {
-      final s = ref.watch(shellSessionProvider(chip.key));
+      final s = context.watch<ShellSessionCubit>(chip.key).state;
       if (s == null) continue;
       final HomeSession? d = details['${s.computer}/${s.id}'];
       final group = switch (s.status) {

@@ -11,30 +11,14 @@
 // are not in it, their network traffic is (Android).
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 
-import '../../../app/di/deps.dart';
-import '../../../data/link/link.dart' show LinkHub;
 import '../../../data/sync/clock.dart';
-import '../../background/background_providers.dart' show isBackgroundState;
+import '../../background/background_cubits.dart' show isBackgroundState;
 import '../../browser/data/local_proxy.dart' show LocalProxy;
 import '../../housekeeping/device.dart';
 import 'usage_log.dart';
-
-/// The app's recorder; not registered in mock mode and tests.
-void registerUsage(Deps deps, Directory support) => deps.lazy<UsageRecorder>(
-  (d) {
-    final r = UsageRecorder(UsageLog(Directory('${support.path}/${UsageLog.folder}')));
-    d<LinkHub>().onAwake = r.awake;
-    return r;
-  },
-  dispose: (r) {
-    deps<LinkHub>().onAwake = null;
-    r.stop();
-  },
-);
 
 class UsageRecorder extends ChangeNotifier with WidgetsBindingObserver {
   UsageRecorder(this.log, {this.device = const ChannelHousekeepingDevice(), this.clock = const SyncClock(), this.inside = _proxy});

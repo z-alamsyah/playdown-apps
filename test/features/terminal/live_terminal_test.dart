@@ -8,8 +8,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
 import 'package:playdown_mobile/features/terminal/terminal.dart';
@@ -28,15 +29,15 @@ class _Env {
   final copied = <String>[];
   final show = ValueNotifier(true);
 
-  Widget app(Widget child) => ProviderScope(
-    overrides: [
-      terminalLinkProvider.overrideWith((ref, c) => link),
-      prefsStoreProvider.overrideWithValue(prefs),
-      terminalVibrateProvider.overrideWithValue(() => buzz++),
-      terminalUrlOpenerProvider.overrideWithValue((u) async {
+  Widget app(Widget child) => AppScope(
+    setups: [
+      makeKeyed<TermLink, String>((deps, c) => link),
+      put<PrefsStore>(prefs),
+      put(TerminalVibrate(() => buzz++)),
+      put(TerminalUrlOpener((u) async {
         opened.add(u);
         return true;
-      }),
+      })),
     ],
     child: MaterialApp(
       theme: buildPdTheme(),

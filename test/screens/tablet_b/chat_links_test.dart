@@ -4,30 +4,27 @@
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';
-import 'package:playdown_mobile/data/link/link.dart';
-import 'package:playdown_mobile/data/providers.dart'
-    show ChatSyncHub, LinkStatusNotifier, chatStoreProvider, chatSyncHubProvider, linkStatusProvider;
+import 'package:playdown_mobile/data/cubits.dart';
 import 'package:playdown_mobile/data/sync/store.dart' show ChatStore;
 import 'package:playdown_mobile/features/browser/data/browser_controller.dart';
 import 'package:playdown_mobile/features/browser/data/browser_platform.dart';
-import 'package:playdown_mobile/features/browser/data/file_site.dart' show fileAddressesProvider;
+import 'package:playdown_mobile/features/browser/data/file_site.dart';
 import 'package:playdown_mobile/features/browser/data/page.dart';
 import 'package:playdown_mobile/features/browser/data/tunnel.dart';
 import 'package:playdown_mobile/features/browser/ui/browser_screen.dart';
 import 'package:playdown_mobile/features/computers/ui/computer_view.dart';
-import 'package:playdown_mobile/features/computers/ui/providers.dart' show computerViewsProvider;
+import 'package:playdown_mobile/features/computers/ui/cubits.dart';
 import 'package:playdown_mobile/features/files/data/files_repo.dart';
-import 'package:playdown_mobile/features/files/data/providers.dart' show filesRepoProvider;
 import 'package:playdown_mobile/features/files/ui/files_panel_live.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart' show filesPortProvider;
+import 'package:playdown_mobile/features/files/ui/files_port.dart';
 import 'package:playdown_mobile/features/files/ui/memory_files_port.dart';
 import 'package:playdown_mobile/features/files/ui/p7c_live.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
-import 'package:playdown_mobile/features/session/data/providers.dart' show sessionLiveProvider;
+import 'package:playdown_mobile/features/session/data/cubits.dart';
 import 'package:playdown_mobile/screens/phone_b/live_session.dart';
 import 'package:playdown_mobile/ui/chrome/chrome.dart';
 
@@ -61,10 +58,10 @@ class _Page implements BrowserPage {
   void dispose() {}
 }
 
-class _Up extends LinkStatusNotifier {
-  _Up(super.computer);
+class _Up extends AppCubit<LinkStatus> implements LinkStatusCubit {
+  _Up(this.computer) : super(const LinkStatus(state: LinkState.up, proto: 9));
   @override
-  LinkStatus build() => const LinkStatus(state: LinkState.up, proto: 9);
+  final String computer;
 }
 
 const _reply =
@@ -75,7 +72,7 @@ const _reply =
 void main() {
   late FakeLink link;
 
-  List<Override> overrides() {
+  List<Setup> overrides() {
     link = FakeLink();
     final fs = FakeFs();
     final port = MemoryFilesPort();
@@ -97,22 +94,22 @@ void main() {
     }
     final files = FakeFilesLink(fs: fs);
     return [
-      ...liveOverrides(twoComputers(), prefs: MemoryPrefsStore()).take(4),
-      chatSyncHubProvider.overrideWith((ref) {
+      ...liveOverrides(twoComputers(), prefs: MemoryPrefsStore()).take(5),
+      make<ChatSyncHub>((deps) {
         final hub = ChatSyncHub(
           store: Future<ChatStore>.error(StateError('no store in this test'))..ignore(),
           linkOf: (_) => link,
           clock: FakeClock(),
         );
-        ref.onDispose(hub.dispose);
+        deps.onClose(hub.dispose);
         return hub;
       }),
-      linkStatusProvider.overrideWith2(_Up.new),
-      filesRepoProvider.overrideWith((ref, _) => FilesRepo(linkOf: () => files)),
-      filesPortProvider.overrideWith((ref, _) => port),
-      browserPlatformProvider.overrideWithValue(_Platform()),
-      browserPageFactoryProvider.overrideWithValue((_) => _Page()),
-      computerViewsProvider.overrideWithValue(const [
+      makeKeyed<LinkStatusCubit, String>((deps, id) => _Up(id)),
+      makeKeyed<FilesRepo, String>((deps, _) => FilesRepo(linkOf: () => files)),
+      makeKeyed<FilesPort, String>((deps, _) => port),
+      put<BrowserPlatform>(_Platform()),
+      put(BrowserPageFactory((_) => _Page())),
+      stub<ComputerViewsCubit>(const [
         ComputerView(
           id: 'office',
           name: 'Office Mac',
@@ -124,12 +121,9 @@ void main() {
           detailLine: '',
         ),
       ]),
-      sessionLiveProvider.overrideWith((ref, _) => true),
-      chatStoreProvider.overrideWith((ref) => Future<ChatStore>.error(StateError('no store in this test'))..ignore()),
-      tunnelOpenerProvider.overrideWith(
-        (ref, _) =>
-            (h, p, {plain = false}) async => throw const TunnelException(TunnelFailure.refused),
-      ),
+      stubWith<SessionLiveCubit>((deps, _) => true),
+      make<AppChatStore>((deps) => AppChatStore(Future<ChatStore>.error(StateError('no store in this test'))..ignore())),
+      makeKeyed<ComputerTunnels, String>((deps, _) => ComputerTunnels((h, p, {plain = false}) async => throw const TunnelException(TunnelFailure.refused))),
     ];
   }
 
@@ -189,13 +183,13 @@ void main() {
 
   Future<void> end(WidgetTester t) async {
     await t.pumpWidget(const SizedBox());
-    await t.pump(BrowserController.idleAfter + const Duration(seconds: 1));
+    await t.pump(BrowserCubit.idleAfter + const Duration(seconds: 1));
   }
 
   testWidgets('phone: a page opens in the browser in a tab of its own, and the next time in that tab', (t) async {
     await phone(t);
-    List<String> tabs() => [for (final x in containerOf(t).read(browserProvider).tabs) x.url];
-    String? shown() => containerOf(t).read(browserProvider).tab?.url;
+    List<String> tabs() => [for (final x in containerOf(t).read<BrowserCubit>().state.tabs) x.url];
+    String? shown() => containerOf(t).read<BrowserCubit>().state.tab?.url;
     Future<void> back() async {
       GoRouter.of(t.element(find.byType(BrowserScreen))).pop();
       await frames(t);
@@ -261,14 +255,14 @@ void main() {
 
     await open();
     final c = containerOf(t);
-    final tab = c.read(browserProvider).tab!;
-    expect(c.read(browserProvider).computer, 'office');
-    expect(c.read(fileAddressesProvider).pathOf(Uri.parse(tab.url)), '$officeRoot/docs/plan.html');
+    final tab = c.read<BrowserCubit>().state.tab!;
+    expect(c.read<BrowserCubit>().state.computer, 'office');
+    expect(c.read<FileAddresses>().pathOf(Uri.parse(tab.url)), '$officeRoot/docs/plan.html');
     expect(tab.label, 'plan.html');
     GoRouter.of(t.element(find.byType(BrowserScreen))).pop();
     await frames(t);
     await open();
-    expect(c.read(browserProvider).tabs, hasLength(1));
+    expect(c.read<BrowserCubit>().state.tabs, hasLength(1));
     await end(t);
   });
 
@@ -293,7 +287,7 @@ void main() {
     final c = containerOf(t);
     expect(find.byType(BrowserScreen), findsOneWidget);
     expect(
-      c.read(fileAddressesProvider).pathOf(Uri.parse(c.read(browserProvider).tab!.url)),
+      c.read<FileAddresses>().pathOf(Uri.parse(c.read<BrowserCubit>().state.tab!.url)),
       '$officeRoot/docs/plan.html',
     );
     await end(t);
@@ -309,7 +303,7 @@ void main() {
     await frames(t);
     await proxy(t);
     expect(find.byType(BrowserScreen), findsOneWidget);
-    expect(containerOf(t).read(browserProvider).tab!.label, 'plan.html');
+    expect(containerOf(t).read<BrowserCubit>().state.tab!.label, 'plan.html');
     await end(t);
   });
 

@@ -2,9 +2,9 @@
 // Owner: W2-C (session screen).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
@@ -132,7 +132,7 @@ void main() {
         ),
       ],
     );
-    await t.pumpWidget(ProviderScope(child: MaterialApp.router(theme: buildPdTheme(), routerConfig: router)));
+    await t.pumpWidget(AppScope(child: MaterialApp.router(theme: buildPdTheme(), routerConfig: router)));
     await t.pumpAndSettle();
     await t.tap(find.byIcon(PdIcons.more));
     await t.pumpAndSettle();
@@ -205,7 +205,7 @@ void main() {
       ],
     );
     String loc() => router.routerDelegate.currentConfiguration.uri.toString();
-    await t.pumpWidget(ProviderScope(child: MaterialApp.router(theme: buildPdTheme(), routerConfig: router)));
+    await t.pumpWidget(AppScope(child: MaterialApp.router(theme: buildPdTheme(), routerConfig: router)));
     await t.pumpAndSettle();
     await t.tap(find.text('Wave 2 build'));
     await t.pumpAndSettle();

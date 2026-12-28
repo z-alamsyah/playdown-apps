@@ -18,9 +18,10 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../platform/platform.dart' show pdPlatformProvider, PdPlatform;
+import '../../../app/di/di.dart';
+import '../../../platform/platform.dart' show PdPlatform;
+import '../../../platform/platform.dart';
 
 abstract class SettingsPlatform {
   /// True when Android does not optimise the app (connections survive the
@@ -109,10 +110,13 @@ class FakeSettingsPlatform implements SettingsPlatform {
   }
 }
 
-final settingsPlatformProvider = Provider<SettingsPlatform>(
-  (ref) => ChannelSettingsPlatform(fallback: ref.watch(pdPlatformProvider)),
-);
-
 /// Whether Android leaves the app's connections alone; re-read on resume
-/// (`ref.invalidate`). Null = cannot tell.
-final batteryUnrestrictedProvider = FutureProvider<bool?>((ref) => ref.watch(settingsPlatformProvider).batteryUnrestricted());
+/// ([reload]). Null = cannot tell.
+class BatteryUnrestrictedCubit extends LoadCubit<bool?> {
+  BatteryUnrestrictedCubit(Deps deps) : super(deps, (deps) => deps.read<SettingsPlatform>().batteryUnrestricted());
+}
+
+void registerSettingsDataSettingsPlatform(Deps deps) {
+  deps.lazy<SettingsPlatform>((deps) => ChannelSettingsPlatform(fallback: deps.read<PdPlatform>()));
+  deps.lazy<BatteryUnrestrictedCubit>(BatteryUnrestrictedCubit.new);
+}

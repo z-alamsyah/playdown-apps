@@ -6,8 +6,9 @@
 //   tab never quietly creates it again.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_mobile/app/di/app_deps.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/features/editor/editor.dart';
 import 'package:playdown_mobile/features/prefs/prefs_store.dart';
@@ -30,11 +31,11 @@ Future<void> _settle(WidgetTester tester) async {
 const _logo = '$root/assets/logo.png';
 const _blob = '$root/data.bin';
 
-Widget _app(FakeEditorLink pc, Widget home) => ProviderScope(
-  overrides: [
-    editorLinkProvider.overrideWith((ref, c) => pc),
-    prefsStoreProvider.overrideWithValue(MemoryPrefsStore()),
-    editorSendTargetsProvider.overrideWith((ref, f) => const []),
+Widget _app(FakeEditorLink pc, Widget home) => AppScope(
+  setups: [
+    makeKeyed<EditorLink, String>((deps, c) => pc),
+    put<PrefsStore>(MemoryPrefsStore()),
+    stubWith<EditorSendTargetsCubit>((deps, f) => const []),
   ],
   child: MaterialApp(theme: buildPdTheme(), debugShowCheckedModeBanner: false, home: home),
 );

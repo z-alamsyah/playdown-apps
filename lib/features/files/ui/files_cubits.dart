@@ -1,23 +1,22 @@
-// Riverpod providers of the file browser (FILE-1, FILE-2).
+// What the file browser is made of (FILE-1, FILE-2).
 //
-//   filesPortProvider(cid)          FilesPort of a computer (LinkFilesPort by default)
-//   filesLinkStateProvider(cid)     online / view-only
-//   filesTickProvider(FilesRoot)    the project's folder watch: a new tick
-//                                   150 ms after a change (or right after an
-//                                   own action / a reconnect)
-//   filesGitProvider(FilesRoot)     branch + M/U marks, refreshed on ticks
-//   filesFolderProvider(FilesDir)   one folder's entries, refreshed on ticks
-//                                   touching it and when the link comes back
-//                                   (both kept on this device, and shown from
-//                                   there while the computer is offline)
-//   filesOpsProvider(FilesRoot)     create / rename / move / delete / upload
-//   filesComputerNameProvider(cid)  the computer's shown name
-//   filesPickerProvider             picks files on the device (file_picker)
-//   filesClipboardProvider          copies text
-//   filesNavProvider                where taps go (routes, search entry)
+//   FilesPort(cid)               a computer's files (LinkFilesPort by default)
+//   FilesLinkStateCubit(cid)     online / view-only
+//   FilesTickCubit(FilesRoot)    the project's folder watch: a new tick
+//                                150 ms after a change (or right after an
+//                                own action / a reconnect)
+//   FilesGitCubit(FilesRoot)     branch + M/U marks, refreshed on ticks
+//   FilesFolderCubit(FilesDir)   one folder's entries, refreshed on ticks
+//                                touching it and when the link comes back
+//                                (both kept on this device, and shown from
+//                                there while the computer is offline)
+//   FilesOps(FilesRoot)          create / rename / move / delete / upload
+//   FilesComputerNameCubit(cid)  the computer's shown name
+//   PickFiles                    picks files on the device (file_picker)
+//   CopyText                     copies text
+//   FilesNav                     where taps go (routes, search entry)
 //
-// Goldens and tests override filesPortProvider with a fake (or the view
-// providers with fixed values).
+// Goldens and tests put in a fake FilesPort (or stub the cubits).
 //
 // Owner: W4-B (file browser).
 
@@ -26,15 +25,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../platform/pick_files.dart';
+import '../../../app/di/di.dart';
+import '../../../data/link/link.dart';
 import '../../../data/models.dart' show GitMark;
 import '../../../data/offline/offline_store.dart';
-import '../../../data/providers.dart' show linkProvider, savedComputerProvider;
+import '../../../platform/pick_files.dart';
 import '../../composer/project_files.dart' show ProjectTree, readIndex;
-import '../../offline_copy/data/copy_store.dart' show KeptFolder, copyStoreProvider;
+import '../../computers/data/cubits.dart';
+import '../../offline_copy/data/copy_store.dart';
 import 'files_format.dart';
 import 'files_port.dart';
 import 'files_texts.dart';
@@ -84,12 +84,6 @@ class FilesDir {
 
 // ------------------------------------------------------------------ port
 
-final filesPortProvider = Provider.family<FilesPort, String>((ref, computer) {
-  final port = LinkFilesPort(PdBrowserLink(ref.watch(linkProvider(computer))));
-  ref.onDispose(port.dispose);
-  return port;
-});
-
 @immutable
 class FilesLinkState {
   const FilesLinkState({required this.online, required this.viewOnly});
@@ -104,22 +98,15 @@ class FilesLinkState {
   int get hashCode => Object.hash(online, viewOnly);
 }
 
-final filesLinkStateProvider =
-    NotifierProvider.autoDispose.family<FilesLinkStateNotifier, FilesLinkState, String>(FilesLinkStateNotifier.new);
+class FilesLinkStateCubit extends AppCubit<FilesLinkState> {
+  FilesLinkStateCubit(Deps deps, this.computer) : super(_now(deps.read<FilesPort>(computer))) {
+    final port = deps.read<FilesPort>(computer);
+    follow(port.statusChanges, (_) => emit(_now(port)));
+  }
 
-class FilesLinkStateNotifier extends Notifier<FilesLinkState> {
-  FilesLinkStateNotifier(this.computer);
+  static FilesLinkState _now(FilesPort port) => FilesLinkState(online: port.online, viewOnly: port.viewOnly);
 
   final String computer;
-
-  @override
-  FilesLinkState build() {
-    final port = ref.watch(filesPortProvider(computer));
-    FilesLinkState now() => FilesLinkState(online: port.online, viewOnly: port.viewOnly);
-    final sub = port.statusChanges.listen((_) => state = now());
-    ref.onDispose(sub.cancel);
-    return now();
-  }
 }
 
 // ----------------------------------------------------------------- ticks
@@ -136,10 +123,15 @@ class FilesTick {
   bool touches(String dir) => paths.isEmpty || paths.any((p) => isUnder(p, dir) || isUnder(dir, p));
 }
 
-final filesTickProvider = NotifierProvider.autoDispose.family<FilesTickNotifier, FilesTick, FilesRoot>(FilesTickNotifier.new);
-
-class FilesTickNotifier extends Notifier<FilesTick> {
-  FilesTickNotifier(this.project);
+class FilesTickCubit extends AppCubit<FilesTick> {
+  FilesTickCubit(Deps deps, this.project) : super(const FilesTick(0, [])) {
+    final w = deps.read<FilesPort>(project.computer).watch(project.root);
+    follow(w.changes, _queue);
+    onClose(() {
+      _timer?.cancel();
+      w.close();
+    });
+  }
 
   final FilesRoot project;
 
@@ -149,19 +141,6 @@ class FilesTickNotifier extends Notifier<FilesTick> {
   Timer? _timer;
   List<String>? _pending; // null = none; empty = everything
 
-  @override
-  FilesTick build() {
-    final port = ref.watch(filesPortProvider(project.computer));
-    final w = port.watch(project.root);
-    final sub = w.changes.listen(_queue);
-    ref.onDispose(() {
-      _timer?.cancel();
-      unawaited(sub.cancel());
-      w.close();
-    });
-    return const FilesTick(0, []);
-  }
-
   void _queue(List<String> paths) {
     final p = _pending;
     _pending = (p != null && p.isEmpty) || paths.isEmpty ? const [] : [...?p, ...paths];
@@ -169,12 +148,12 @@ class FilesTickNotifier extends Notifier<FilesTick> {
     _timer = Timer(settle, () {
       final next = _pending ?? const [];
       _pending = null;
-      if (ref.mounted) state = FilesTick(state.n + 1, next);
+      if (!isClosed) emit(FilesTick(state.n + 1, next));
     });
   }
 
   /// After an own action: re-list the folders holding [paths] now.
-  void bump(List<String> paths) => state = FilesTick(state.n + 1, List.unmodifiable(paths));
+  void bump(List<String> paths) => emit(FilesTick(state.n + 1, List.unmodifiable(paths)));
 }
 
 // ------------------------------------------------------------------- git
@@ -189,48 +168,47 @@ class GitView {
   final String? branch;
 }
 
-final filesGitProvider = NotifierProvider.autoDispose.family<FilesGitNotifier, GitView, FilesRoot>(FilesGitNotifier.new);
-
-class FilesGitNotifier extends Notifier<GitView> {
-  FilesGitNotifier(this.project);
-
-  final FilesRoot project;
-  int _seq = 0;
-
-  @override
-  GitView build() {
-    final port = ref.watch(filesPortProvider(project.computer));
-    ref.listen(filesTickProvider(project), (_, _) => unawaited(_load(port)));
-    ref.listen(filesLinkStateProvider(project.computer), (prev, next) {
-      if (next.online && prev?.online != true) unawaited(_load(port));
-    });
+class FilesGitCubit extends AppCubit<GitView> {
+  FilesGitCubit(this.deps, this.project)
+    : super(GitView(branch: deps.read<FilesPort>(project.computer).branchOf(project.root))) {
+    final port = deps.read<FilesPort>(project.computer);
+    onClose(deps.listen((FilesTickCubit c) => c.state, (_, _) => unawaited(_load(port)), key: project).close);
+    onClose(
+      deps.listen((FilesLinkStateCubit c) => c.state, (prev, next) {
+        if (next.online && prev?.online != true) unawaited(_load(port));
+      }, key: project.computer).close,
+    );
     scheduleMicrotask(() {
       unawaited(_load(port));
       unawaited(_showKept());
     });
-    return GitView(branch: port.branchOf(project.root));
   }
+
+  final Deps deps;
+
+  final FilesRoot project;
+  int _seq = 0;
 
   /// The marks this device has, until the computer's answer is there.
   Future<void> _showKept() async {
-    if (!ref.mounted) return;
-    final kept = _gitOf((await ref.read(offlineStoreProvider).get(project.computer, OfflineKeys.git(trimSep(project.root))))?.value);
-    if (kept == null || !ref.mounted || _answered) return;
-    state = GitView(git: kept, branch: state.branch ?? kept.branch);
+    if (isClosed) return;
+    final kept = _gitOf((await deps.read<OfflineStore>().get(project.computer, OfflineKeys.git(trimSep(project.root))))?.value);
+    if (kept == null || isClosed || _answered) return;
+    emit(GitView(git: kept, branch: state.branch ?? kept.branch));
   }
 
   bool _answered = false;
 
   /// Asks for the marks again (pull to refresh, ⋮ Refresh).
-  Future<void> refresh() => _load(ref.read(filesPortProvider(project.computer)));
+  Future<void> refresh() => _load(deps.read<FilesPort>(project.computer));
 
   Future<void> _load(FilesPort port) async {
-    if (!ref.mounted) return;
+    if (isClosed) return;
     final seq = ++_seq;
-    final store = ref.read(offlineStoreProvider);
+    final store = deps.read<OfflineStore>();
     final key = OfflineKeys.git(trimSep(project.root));
     final git = await port.gitStatus(project.root);
-    if (!ref.mounted || seq != _seq) return;
+    if (isClosed || seq != _seq) return;
     _answered = true;
     if (git != null) {
       unawaited(store.put(project.computer, key, _gitJson(git)));
@@ -238,11 +216,11 @@ class FilesGitNotifier extends Notifier<GitView> {
       // Offline: the marks shown, else those kept.
       if (state.git != null) return;
       final kept = _gitOf((await store.get(project.computer, key))?.value);
-      if (!ref.mounted || seq != _seq) return;
-      state = GitView(git: kept, branch: kept?.branch ?? port.branchOf(project.root));
+      if (isClosed || seq != _seq) return;
+      emit(GitView(git: kept, branch: kept?.branch ?? port.branchOf(project.root)));
       return;
     }
-    state = GitView(git: git, branch: git?.branch ?? port.branchOf(project.root));
+    emit(GitView(git: git, branch: git?.branch ?? port.branchOf(project.root)));
   }
 }
 
@@ -319,48 +297,46 @@ BrowserFolder? _folderOf(OfflineItem? x) {
   );
 }
 
-final filesFolderProvider =
-    NotifierProvider.autoDispose.family<FilesFolderNotifier, BrowserFolder, FilesDir>(FilesFolderNotifier.new);
-
-class FilesFolderNotifier extends Notifier<BrowserFolder> {
-  FilesFolderNotifier(this.at);
-
-  final FilesDir at;
-  int _seq = 0;
-
-  @override
-  BrowserFolder build() {
-    ref.watch(filesPortProvider(at.computer));
-    ref.listen(filesTickProvider(at.project), (_, next) {
-      if (next.touches(at.dir)) unawaited(refresh());
-    });
-    ref.listen(filesLinkStateProvider(at.computer), (prev, next) {
-      if (next.online && prev?.online != true) unawaited(refresh());
-    });
+class FilesFolderCubit extends AppCubit<BrowserFolder> {
+  FilesFolderCubit(this.deps, this.at) : super(const BrowserFolder(loading: true)) {
+    onClose(
+      deps.listen((FilesTickCubit c) => c.state, (_, next) {
+        if (next.touches(at.dir)) unawaited(refresh());
+      }, key: at.project).close,
+    );
+    onClose(
+      deps.listen((FilesLinkStateCubit c) => c.state, (prev, next) {
+        if (next.online && prev?.online != true) unawaited(refresh());
+      }, key: at.computer).close,
+    );
     scheduleMicrotask(() {
       unawaited(refresh());
       unawaited(_showKept());
     });
-    return const BrowserFolder(loading: true);
   }
+
+  final Deps deps;
+
+  final FilesDir at;
+  int _seq = 0;
 
   /// What this device has is shown until the computer's answer is there.
   Future<void> _showKept() async {
-    if (!ref.mounted) return;
+    if (isClosed) return;
     final BrowserFolder? was;
     try {
-      was = await _kept(ref.read(offlineStoreProvider), OfflineKeys.dir(trimSep(at.dir)));
+      was = await _kept(deps.read<OfflineStore>(), OfflineKeys.dir(trimSep(at.dir)));
     } catch (_) {
       return;
     }
-    if (was == null || !ref.mounted || state.loaded || !state.loading) return;
-    state = BrowserFolder(entries: was.entries, loaded: true, loading: true, truncated: was.truncated, at: was.at);
+    if (was == null || isClosed || state.loaded || !state.loading) return;
+    emit(BrowserFolder(entries: was.entries, loaded: true, loading: true, truncated: was.truncated, at: was.at));
   }
 
   /// What this device has of the folder: the project's offline copy, where
   /// every file opens, else the last listing.
   Future<BrowserFolder?> _kept(OfflineStore store, String key) async {
-    final copy = await ref.read(copyStoreProvider)?.folderAt(at.computer, at.dir);
+    final copy = await deps.read<AppCopyStore>().it?.folderAt(at.computer, at.dir);
     if (copy?.at != null) return _copiedFolder(at.dir, copy!);
     final was = _folderOf(await store.get(at.computer, key));
     if (was != null) return was;
@@ -373,33 +349,33 @@ class FilesFolderNotifier extends Notifier<BrowserFolder> {
   /// Lists the folder again; the old entries stay until the answer, and while
   /// the computer is offline (else the ones this device kept are shown).
   Future<void> refresh() async {
-    if (!ref.mounted) return;
-    final port = ref.read(filesPortProvider(at.computer));
+    if (isClosed) return;
+    final port = deps.read<FilesPort>(at.computer);
     final seq = ++_seq;
-    final store = ref.read(offlineStoreProvider);
+    final store = deps.read<OfflineStore>();
     final key = OfflineKeys.dir(trimSep(at.dir));
-    state = BrowserFolder(entries: state.entries, loaded: state.loaded, loading: true, truncated: state.truncated, at: state.at);
+    emit(BrowserFolder(entries: state.entries, loaded: state.loaded, loading: true, truncated: state.truncated, at: state.at));
     try {
       final r = await port.list(at.dir);
-      if (!ref.mounted || seq != _seq) return;
-      state = BrowserFolder(entries: r.entries, loaded: true, truncated: r.truncated, at: DateTime.now());
+      if (isClosed || seq != _seq) return;
+      emit(BrowserFolder(entries: r.entries, loaded: true, truncated: r.truncated, at: DateTime.now()));
       unawaited(store.put(at.computer, key, _folderJson(r)));
     } catch (e) {
-      if (!ref.mounted || seq != _seq) return;
+      if (isClosed || seq != _seq) return;
       final err = filesErrorOf(e);
       if (err.code == 'offline') {
         final was = state.loaded ? state : await _kept(store, key);
-        if (!ref.mounted || seq != _seq) return;
+        if (isClosed || seq != _seq) return;
         if (was != null) {
-          state = BrowserFolder(entries: was.entries, loaded: true, truncated: was.truncated, at: was.at);
+          emit(BrowserFolder(entries: was.entries, loaded: true, truncated: was.truncated, at: was.at));
           return;
         }
-        state = BrowserFolder(error: port.online ? err.text : BrowserTexts.notKept);
+        emit(BrowserFolder(error: port.online ? err.text : BrowserTexts.notKept));
         return;
       }
       // Gone, or no longer allowed: not kept either.
       if (port.online) unawaited(store.remove(at.computer, key));
-      state = BrowserFolder(error: err.text);
+      emit(BrowserFolder(error: err.text));
     }
   }
 }
@@ -460,21 +436,15 @@ class PickedFile {
 typedef FilesPicker = Future<List<PickedFile>> Function();
 
 /// The device's file picker (photos, PDFs, any file; several at once).
-final filesPickerProvider = Provider<FilesPicker>(
-  (ref) => () async {
-    final files = await pickAnyFiles();
-    return [
-      for (final f in files)
-        PickedFile(name: f.name, length: f.length, read: f.readAsBytes),
-    ];
-  },
-);
+class PickFiles extends Held<FilesPicker> {
+  const PickFiles(super.it);
+}
 
 typedef FilesClipboard = Future<void> Function(String text);
 
-final filesClipboardProvider = Provider<FilesClipboard>(
-  (ref) => (text) => Clipboard.setData(ClipboardData(text: text)),
-);
+class CopyText extends Held<FilesClipboard> {
+  const CopyText(super.it);
+}
 
 /// The largest file a device uploads (the link carries it as base64 in one
 /// request of at most 16 MiB).
@@ -501,22 +471,9 @@ typedef FilesPathChanged = void Function(FilesRoot project, String from, String?
 /// Who follows own renames, moves and deletes: the integrator plugs in the
 /// editor (its open file tabs and documents retarget or close, W4-DEV-1;
 /// lib/app/files_routes.dart). Default: nobody.
-final filesPathChangedProvider = Provider<FilesPathChanged>((ref) => (_, _, _) {});
-
-/// Kept per project (not auto-disposed): an action outlives the frame it was
-/// started in, and its refresh must still reach the folders.
-final filesOpsProvider = Provider.family<FilesOps, FilesRoot>((ref, project) {
-  return FilesOps(
-    port: ref.watch(filesPortProvider(project.computer)),
-    root: project.root,
-    changed: (paths) {
-      if (ref.mounted) ref.read(filesTickProvider(project).notifier).bump(paths);
-    },
-    pathChanged: (from, to) {
-      if (ref.mounted) ref.read(filesPathChangedProvider)(project, from, to);
-    },
-  );
-});
+class PathChanged extends Held<FilesPathChanged> {
+  const PathChanged(super.it);
+}
 
 /// The FILE-2 actions, ported from fileActions.ts (texts and guards).
 class FilesOps {
@@ -698,12 +655,14 @@ class FilesOps {
 // ------------------------------------------------------------- shell glue
 
 /// "Now" for the meta line (tests fix it).
-final browserNowProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+class BrowserNow extends Held<DateTime Function()> {
+  const BrowserNow(super.it);
+}
 
 /// The computer's shown name (alias first).
-final filesComputerNameProvider = Provider.family<String, String>(
-  (ref, computer) => ref.watch(savedComputerProvider(computer))?.displayName ?? '',
-);
+class FilesComputerNameCubit extends ComputedCubit<String> {
+  FilesComputerNameCubit(Deps deps, String computer) : super(deps, (deps) => deps.watch<SavedComputerCubit>(computer).state?.displayName ?? '');
+}
 
 /// Locations of the live file screens (FEATURE_MAP wave 4: the integrator
 /// adds `/files/:cid?root&path` and `/files/:cid/edit`). [path] is relative
@@ -723,19 +682,16 @@ abstract final class FilesRoutes {
 /// its row marked. The panel takes it, now or once it is on screen.
 typedef FilesReveal = ({String computer, String root, String path, bool isDir});
 
-final filesRevealProvider = NotifierProvider<FilesRevealer, FilesReveal?>(FilesRevealer.new);
-
-class FilesRevealer extends Notifier<FilesReveal?> {
-  @override
-  FilesReveal? build() => null;
+class FilesRevealCubit extends AppCubit<FilesReveal?> {
+  FilesRevealCubit(Deps deps) : super(null);
 
   void show(String computer, String root, String path, {bool isDir = false}) =>
-      state = (computer: computer, root: root, path: path, isDir: isDir);
+      emit((computer: computer, root: root, path: path, isDir: isDir));
 
-  void taken() => state = null;
+  void taken() => emit(null);
 }
 
-/// Where the browser's taps go. The integrator overrides [filesNavProvider]
+/// Where the browser's taps go. The integrator overrides [FilesNav]
 /// to plug in W4-C's editor and W4-D's search.
 class FilesNav {
   const FilesNav({this.search});
@@ -759,4 +715,41 @@ class FilesNav {
   final void Function(BuildContext context, FilesDir at)? search;
 }
 
-final filesNavProvider = Provider<FilesNav>((ref) => const FilesNav());
+void registerFiles(Deps deps) {
+  deps.keyed<FilesPort, String>((deps, computer) {
+    final port = LinkFilesPort(PdBrowserLink(deps.read<PdLink>(computer)));
+    deps.onClose(port.dispose);
+    return port;
+  });
+  deps.keyed<FilesLinkStateCubit, String>(FilesLinkStateCubit.new, temporary: true);
+  deps.keyed<FilesTickCubit, FilesRoot>(FilesTickCubit.new, temporary: true);
+  deps.keyed<FilesGitCubit, FilesRoot>(FilesGitCubit.new, temporary: true);
+  deps.keyed<FilesFolderCubit, FilesDir>(FilesFolderCubit.new, temporary: true);
+  deps.lazy<PickFiles>((deps) => PickFiles(() async {
+      final files = await pickAnyFiles();
+      return [
+        for (final f in files)
+          PickedFile(name: f.name, length: f.length, read: f.readAsBytes),
+      ];
+    }));
+  deps.lazy<CopyText>((deps) => CopyText((text) => Clipboard.setData(ClipboardData(text: text))));
+  deps.lazy<PathChanged>((deps) => PathChanged((_, _, _) {}));
+  // Kept per project (not auto-disposed): an action outlives the frame it was
+  // started in, and its refresh must still reach the folders.
+  deps.keyed<FilesOps, FilesRoot>((deps, project) {
+    return FilesOps(
+      port: deps.read<FilesPort>(project.computer),
+      root: project.root,
+      changed: (paths) {
+        if (!deps.isClosed) deps.read<FilesTickCubit>(project).bump(paths);
+      },
+      pathChanged: (from, to) {
+        if (!deps.isClosed) deps.read<PathChanged>().it(project, from, to);
+      },
+    );
+  });
+  deps.lazy<BrowserNow>((deps) => BrowserNow(DateTime.now));
+  deps.keyed<FilesComputerNameCubit, String>(FilesComputerNameCubit.new);
+  deps.lazy<FilesRevealCubit>(FilesRevealCubit.new);
+  deps.lazy<FilesNav>((deps) => const FilesNav());
+}

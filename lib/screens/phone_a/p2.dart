@@ -11,8 +11,8 @@
 // sheet.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/di/di.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/mock/fixtures.dart';
 import '../../data/models.dart';
@@ -27,8 +27,8 @@ class P2Screen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PhoneASheetBackdrop(
-    sheet: Consumer(
-      builder: (context, ref, _) => FilterSheet(initial: ref.watch(homeFilterProvider), onApply: (_) {}),
+    sheet: Builder(
+      builder: (context) => FilterSheet(initial: context.watch<HomeFilterCubit>().state, onApply: (_) {}),
     ),
   );
 }
@@ -37,7 +37,7 @@ class P2Screen extends StatelessWidget {
 final String _offlineTag = Mock.filterComputers.map((c) => c.$5).whereType<String>().first;
 
 /// Filter sheet: status chips, then computers with their folders.
-class FilterSheet extends ConsumerStatefulWidget {
+class FilterSheet extends StatefulWidget {
   const FilterSheet({super.key, required this.initial, this.onApply, this.tablet = false, this.countOf});
 
   final HomeFilter initial;
@@ -55,16 +55,16 @@ class FilterSheet extends ConsumerStatefulWidget {
   final ValueChanged<HomeFilter>? onApply;
 
   @override
-  ConsumerState<FilterSheet> createState() => _FilterSheetState();
+  State<FilterSheet> createState() => _FilterSheetState();
 }
 
-class _FilterSheetState extends ConsumerState<FilterSheet> {
+class _FilterSheetState extends State<FilterSheet> {
   late HomeFilter _f = widget.initial;
 
   /// Computers whose folder list is open: those with a picked folder, else
   /// the first computer (MacBook Kerja in the mockup).
   late final Set<String> _expanded = () {
-    final computers = ref.read(phoneHomeComputersProvider);
+    final computers = context.read<PhoneHomeComputersCubit>().state;
     final withPick = {for (final f in widget.initial.folders) f.computerId};
     final open = {
       for (final c in computers)
@@ -85,9 +85,9 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final computers = ref.watch(phoneHomeComputersProvider);
-    final folders = ref.watch(phoneHomeFoldersProvider);
-    final sessions = ref.watch(phoneHomeSessionsProvider);
+    final computers = context.watch<PhoneHomeComputersCubit>().state;
+    final folders = context.watch<PhoneHomeFoldersCubit>().state;
+    final sessions = context.watch<PhoneHomeSessionsCubit>().state;
 
     final shown = widget.countOf?.call(_f) ?? sessions.where(_f.counts).length;
     final applyLabel = PhoneAMock.showSessions(shown);

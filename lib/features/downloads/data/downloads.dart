@@ -9,8 +9,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/di/di.dart';
 import '../../files/data/paths.dart' show baseName;
 import 'download_source.dart';
 import 'file_saver.dart';
@@ -75,12 +75,22 @@ class Download {
   );
 }
 
-final downloadsProvider = NotifierProvider<Downloads, List<Download>>(Downloads.new);
-
 /// Waits between tries. Tests shorten it.
-final downloadPauseProvider = Provider<Duration>((ref) => const Duration(seconds: 2));
+class DownloadPause extends Held<Duration> {
+  const DownloadPause(super.it);
+}
 
-class Downloads extends Notifier<List<Download>> {
+class DownloadsCubit extends AppCubit<List<Download>> {
+  DownloadsCubit(this.deps) : super(const []) {
+    onClose(() {
+      for (final s in _sources.values) {
+        s.close();
+      }
+    });
+  }
+
+  final Deps deps;
+
   static const atOnce = 3;
 
   /// Tries in a row that brought nothing, before giving up.
@@ -93,18 +103,8 @@ class Downloads extends Notifier<List<Download>> {
   final Map<int, DownloadSource> _sources = {};
   int _ids = 0;
 
-  @override
-  List<Download> build() {
-    ref.onDispose(() {
-      for (final s in _sources.values) {
-        s.close();
-      }
-    });
-    return const [];
-  }
-
   Download? _of(int id) {
-    if (!ref.mounted) return null;
+    if (isClosed) return null;
     for (final d in state) {
       if (d.id == id) return d;
     }
@@ -112,7 +112,7 @@ class Downloads extends Notifier<List<Download>> {
   }
 
   void _set(int id, Download Function(Download) how) {
-    if (ref.mounted) state = [for (final d in state) d.id == id ? how(d) : d];
+    if (!isClosed) emit([for (final d in state) d.id == id ? how(d) : d]);
   }
 
   /// Copies the file [path] of [computer] to this device. One that is on its
@@ -123,22 +123,22 @@ class Downloads extends Notifier<List<Download>> {
     }
     // What failed before is tried anew here. Finished ones that have their
     // place already make room; without one (iOS) the person still chooses.
-    state = [
+    emit([
       for (final d in state)
         if (d.saved?.place == null && !(d.computer == computer && d.path == path && d.phase == DownloadPhase.failed)) d,
       Download(id: ++_ids, computer: computer, path: path),
-    ];
+    ]);
     _next();
   }
 
   /// Stops one on its way and takes away what came of it, or takes a finished
   /// one off the list (the file stays).
   void remove(int id) {
-    if (!ref.mounted) return;
-    state = [
+    if (isClosed) return;
+    emit([
       for (final d in state)
         if (d.id != id) d,
-    ];
+    ]);
     _sources[id]?.close(); // its run ends and tidies up
   }
 
@@ -152,18 +152,18 @@ class Downloads extends Notifier<List<Download>> {
   }
 
   void _next() {
-    if (!ref.mounted) return;
+    if (isClosed) return;
     for (final d in state) {
       if (_sources.length >= atOnce) return;
       if (d.phase != DownloadPhase.queued || _sources.containsKey(d.id)) continue;
-      _sources[d.id] = ref.read(downloadSourceProvider(d.computer))();
+      _sources[d.id] = deps.read<DownloadSources>(d.computer).it();
       unawaited(_run(d.id, d.path, _sources[d.id]!));
     }
   }
 
   Future<void> _run(int id, String path, DownloadSource source) async {
-    final saver = ref.read(fileSaverProvider);
-    final pause = ref.read(downloadPauseProvider);
+    final saver = deps.read<FileSaver>();
+    final pause = deps.read<DownloadPause>().it;
     int? file;
     try {
       var got = 0, empty = 0;
@@ -239,4 +239,9 @@ class Downloads extends Notifier<List<Download>> {
       _next();
     }
   }
+}
+
+void registerDownloadsDataDownloads(Deps deps) {
+  deps.lazy<DownloadsCubit>(DownloadsCubit.new);
+  deps.lazy<DownloadPause>((deps) => DownloadPause(const Duration(seconds: 2)));
 }

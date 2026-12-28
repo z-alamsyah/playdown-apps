@@ -1,34 +1,24 @@
 // The live side of the phone home seam: maps the sessions data (W2-A,
-// `features/sessions/data`) onto the providers P1 / P2 / P3 / P3b / P3c read
-// (home_port.dart). The integrator adds [phoneHomeLiveOverrides] to the app's
-// ProviderScope. Each override falls back to the design fixtures while the
-// sessions data is not live (`sessionsLiveProvider` false: goldens, gallery),
-// so it can be added unconditionally.
+// `features/sessions/data`) onto the cubits P1 / P2 / P3 / P3b / P3c read
+// (home_port.dart). Each falls back to the design fixtures while the
+// sessions data is not live ([SessionsLive] false: goldens, gallery).
 //
 // Owner: W2-B (phone home + new session).
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
-
-import '../../../../data/mock/providers.dart' as mock;
+import '../../../../app/di/di.dart';
+import '../../../../data/mock/cubits.dart';
 import '../../data/actions.dart' as data show DirEntry, SessionActionError, SessionActions;
+import '../../data/actions.dart' show SessionActions;
+import '../../data/cubits.dart';
 import '../../data/history.dart' as data show HistoryEntry, HistoryError, fetchHistory;
 import '../../data/link_port.dart' show SessionLink;
+import '../../data/local_store.dart';
 import '../../data/models.dart' as data;
-import '../../data/providers.dart';
 import 'home_mock.dart';
 import 'home_models.dart';
 import 'home_port.dart';
-
-/// Overrides that turn the phone home screens live.
-final List<Override> phoneHomeLiveOverrides = [
-  phoneHomeComputersProvider.overrideWith(liveHomeComputers),
-  phoneHomeFoldersProvider.overrideWith(liveHomeFolders),
-  phoneHomeSessionsProvider.overrideWith(liveHomeSessions),
-  phoneSessionsPortProvider.overrideWith(livePhoneSessionsPort),
-];
 
 // ------------------------------------------------------------------ mapping
 
@@ -77,7 +67,7 @@ PendingAsk pendingAskOf(data.PendingRequest p) => PendingAsk(
 WorkflowProgress workflowOf(data.WorkflowProgress w) =>
     WorkflowProgress(name: w.name, current: w.current, total: w.of, elapsed: w.elapsed, asOf: w.asOf);
 
-/// [pending]: the peeked request (pendingPeekProvider), else the row's own.
+/// [pending]: the peeked request (PendingPeekCubit), else the row's own.
 HomeSession homeSessionOf(data.LiveSession s, {data.PendingRequest? pending}) {
   final p = pending ?? s.pending;
   return HomeSession(
@@ -111,24 +101,24 @@ HistoryEntry historyEntryOf(data.HistoryEntry e) => HistoryEntry(
   openId: e.rowId,
 );
 
-// ---------------------------------------------------------------- providers
+// ---------------------------------------------------------------- cubits
 
-List<HomeComputer> liveHomeComputers(Ref ref) {
-  if (!ref.watch(sessionsLiveProvider)) return mockHomeComputers(ref.watch(mock.computersProvider));
+List<HomeComputer> liveHomeComputers(Watching deps) {
+  if (!deps.read<SessionsLive>().it) return mockHomeComputers(deps.read<MockComputers>().it);
   return [
-    for (final c in ref.watch(sessionsSnapshotProvider).computers)
+    for (final c in deps.watch<SessionsSnapshotCubit>().state.computers)
       if (!c.removed) homeComputerOf(c),
   ];
 }
 
 /// Per computer: its open windows, then the folders used or seen before
-/// (folderChoicesProvider: recent list, seen list, cached windows).
-List<HomeFolder> liveHomeFolders(Ref ref) {
-  if (!ref.watch(sessionsLiveProvider)) return mockHomeFolders(ref.watch(mock.foldersProvider));
+/// (FolderChoicesCubit: recent list, seen list, cached windows).
+List<HomeFolder> liveHomeFolders(Watching deps) {
+  if (!deps.read<SessionsLive>().it) return mockHomeFolders(deps.read<MockFolders>().it);
   final out = <HomeFolder>[];
-  for (final c in ref.watch(sessionsSnapshotProvider).computers) {
+  for (final c in deps.watch<SessionsSnapshotCubit>().state.computers) {
     if (c.removed) continue;
-    final choices = ref.watch(folderChoicesProvider(c.id));
+    final choices = deps.watch<FolderChoicesCubit>(c.id).state;
     for (final f in [...choices.open, ...choices.recent]) {
       out.add(homeFolderOf(f));
     }
@@ -138,17 +128,17 @@ List<HomeFolder> liveHomeFolders(Ref ref) {
 
 /// Every session; a Needs-you chat carries what it waits for (peeked when the
 /// row does not say), for the card preview and Allow / Deny.
-List<HomeSession> liveHomeSessions(Ref ref) {
-  if (!ref.watch(sessionsLiveProvider)) {
-    return mockHomeSessions(ref.watch(mock.sessionsProvider), ref.watch(mock.foldersProvider));
+List<HomeSession> liveHomeSessions(Watching deps) {
+  if (!deps.read<SessionsLive>().it) {
+    return mockHomeSessions(deps.read<MockSessions>().it, deps.read<MockFolders>().it);
   }
   final out = <HomeSession>[];
-  for (final c in ref.watch(sessionsSnapshotProvider).computers) {
+  for (final c in deps.watch<SessionsSnapshotCubit>().state.computers) {
     if (c.removed) continue;
     for (final s in c.sessions) {
       data.PendingRequest? peeked;
       if (s.chat && s.status == data.SessionStatus.needsYou) {
-        peeked = ref.watch(pendingPeekProvider(s.key)).value;
+        peeked = deps.watch<PendingPeekCubit>(s.key).state.value;
       }
       out.add(homeSessionOf(s, pending: peeked));
     }
@@ -156,13 +146,13 @@ List<HomeSession> liveHomeSessions(Ref ref) {
   return out;
 }
 
-PhoneSessionsPort livePhoneSessionsPort(Ref ref) {
-  if (!ref.watch(sessionsLiveProvider)) return MockPhoneSessions();
+PhoneSessionsPort livePhoneSessionsPort(Deps deps) {
+  if (!deps.read<SessionsLive>().it) return MockPhoneSessions();
   return LivePhoneSessions(
-    actions: () => ref.read(sessionActionsProvider),
-    linkOf: (cid) => ref.read(sessionLinkOfProvider)(cid),
-    snapshot: () => ref.read(sessionsSnapshotProvider),
-    remember: (cid, root) => ref.read(sessionsLocalProvider).rememberFolder(cid, root),
+    actions: () => deps.read<SessionActions>(),
+    linkOf: (cid) => deps.read<SessionLinkOf>().it(cid),
+    snapshot: () => deps.read<SessionsSnapshotCubit>().state,
+    remember: (cid, root) => deps.read<SessionsLocal>().rememberFolder(cid, root),
   );
 }
 

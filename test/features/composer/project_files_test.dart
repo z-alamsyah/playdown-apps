@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/data/offline/offline_store.dart';
 import 'package:playdown_mobile/features/composer/project_files.dart';
-import 'package:playdown_mobile/features/files/ui/files_providers.dart' show FilesRoot, folderFromNames;
+import 'package:playdown_mobile/features/files/ui/files_cubits.dart' show FilesRoot, folderFromNames;
 
 // As the desktop answers (lib.rs FileNode: folders first, by name).
 final _answer = {
