@@ -15,6 +15,8 @@ import 'package:playdown_mobile/features/composer/drafts.dart';
 import 'package:playdown_mobile/features/session/ui/message_menu.dart';
 import 'package:playdown_mobile/features/sessions/data/actions.dart';
 import 'package:playdown_mobile/features/sessions/data/models.dart' show SessionKey, SessionsSnapshot;
+import 'package:playdown_mobile/features/settings/theme/palettes.dart';
+import 'package:playdown_mobile/features/settings/theme/themed_color.dart';
 import 'package:playdown_mobile/ui/chat/chat.dart';
 import 'package:playdown_mobile/ui/chrome/chrome.dart';
 
@@ -259,6 +261,19 @@ void main() {
     final long = List.generate(30, (i) => 'Paragraph $i.').join('\n\n');
 
     double pinTop(WidgetTester t) => t.getTopLeft(find.byType(PinnedMessage)).dy;
+
+    testWidgets('it has the colours of the theme, also after a change', (t) async {
+      addTearDown(() => PdPaletteRuntime.apply(null));
+      const bubble = ValueKey('bubble');
+      Future<Color> back() async {
+        await t.pumpWidget(MaterialApp(home: PinnedMessage('hi', key: UniqueKey(), bubbleKey: bubble)));
+        return ((t.widget(find.byKey(bubble)) as Container).decoration! as BoxDecoration).color!;
+      }
+
+      expect((await back()).computeLuminance(), lessThan(.2));
+      PdPaletteRuntime.apply(PdPalettes.light);
+      expect((await back()).computeLuminance(), greaterThan(.6));
+    });
 
     testWidgets('your last message stays at the top, the next one pushes it out, a tap goes to it', (t) async {
       await _pump(t, turns: [_reply('a', long), _reply('b', long)], size: const Size(400, 600));

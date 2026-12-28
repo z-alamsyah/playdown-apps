@@ -952,8 +952,8 @@ class PinnedMessage extends StatelessWidget {
   static String oneLine(String t) =>
       (t.length > 600 ? t.substring(0, 600) : t).trim().replaceAll(RegExp(r'\s+'), ' ');
 
-  static final _back = Color.lerp(PdColors.bg, PdColors.primary, .14)!;
-  static final _edge = Color.lerp(PdColors.border, PdColors.primary, .35)!;
+  static Color get _back => Color.lerp(PdColors.bg, PdColors.primary, .14)!;
+  static Color get _edge => Color.lerp(PdColors.border, PdColors.primary, .35)!;
 
   @override
   Widget build(BuildContext context) {
