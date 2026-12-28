@@ -575,6 +575,10 @@ class PdLink implements ChatLink {
   bool _background = false;
   bool _disposed = false;
   bool _quiet = false; // kept connected, off screen
+
+  /// Kept connected off screen, and awake just now for its own work: the
+  /// moment for small jobs that must not wake the device themselves.
+  void Function()? onAwake;
   final List<_Upload> _uploads = [];
   int _uploadId = 0;
   // An old companion answers nothing while a big message goes up.
@@ -1161,7 +1165,10 @@ class PdLink implements ChatLink {
     final next = _backoff * 2;
     final most = _quiet ? quietBackoffMax : backoffMax;
     _backoff = next > most ? most : next;
-    _reconnect = clock.timer(d + Duration(milliseconds: _random.nextInt(250)), () => unawaited(_open()));
+    _reconnect = clock.timer(d + Duration(milliseconds: _random.nextInt(250)), () {
+      if (_quiet) onAwake?.call();
+      unawaited(_open());
+    });
   }
 
   void _clearReconnect() {
@@ -1174,6 +1181,7 @@ class PdLink implements ChatLink {
     final every = _every;
     final limit = _quiet ? every * 2 + every * .5 : silentLimit;
     _ping = clock.periodic(every, () {
+      if (_quiet) onAwake?.call();
       if (!online) return;
       final now = clock.now();
       if (now.difference(_lastRx) > limit && now.isAfter(_upUntil)) return _dropAndReconnect();
@@ -1272,6 +1280,9 @@ class LinkHub {
   /// How sockets are opened (tests pass a fake; the default is dart:io).
   final SocketOpener? opener;
   final SyncClock clock;
+
+  /// See [PdLink.onAwake].
+  void Function()? onAwake;
   final Map<String, PdLink> _links = {};
   final Map<String, StreamSubscription<LinkNotice>> _subs = {};
   final _noticeCtl = StreamController<LinkNotice>.broadcast();
@@ -1284,7 +1295,7 @@ class LinkHub {
 
   /// The link of [computer] (created idle; [connect] starts it).
   PdLink link(String computer) => _links.putIfAbsent(computer, () {
-    final l = PdLink(id: computer, opener: opener, clock: clock);
+    final l = PdLink(id: computer, opener: opener, clock: clock)..onAwake = (() => onAwake?.call());
     _subs[computer] = l.notices.listen(_noticeCtl.add);
     if (_background) _keep.contains(computer) ? l.quiet(true) : l.paused();
     return l;

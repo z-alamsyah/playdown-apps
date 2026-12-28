@@ -34,6 +34,16 @@ class LocalProxy {
   static const maxHead = 256 * 1024;
   static const user = 'playdown';
 
+  /// Bytes between the pages and this proxy, both ways, in this run. They
+  /// never leave the phone, but Android counts them as the app's traffic, both
+  /// sent and received (usage_recorder.dart takes them off).
+  static int passed = 0;
+
+  static List<int> _count(List<int> b) {
+    passed += b.length;
+    return b;
+  }
+
   final TunnelOpener _open;
 
   /// Ended by [stop].
@@ -85,7 +95,7 @@ class LocalProxy {
   Future<void> _serve(Socket client) async {
     _clients.add(client);
     client.done.ignore();
-    final from = ByteReader(client);
+    final from = ByteReader(client.map(_count));
     try {
       client.setOption(SocketOption.tcpNoDelay, true);
       while (true) {
@@ -191,7 +201,7 @@ class LocalProxy {
       yield* answer.body;
     }
 
-    await client.addStream(all());
+    await client.addStream(all().map(_count));
   }
 
   /// `GET http://host/path`: the same request, as the site expects it. Each
@@ -246,7 +256,7 @@ class LocalProxy {
   Future<void> _pass(Socket client, ByteReader? from, Tunnel tunnel, Stream<List<int>> down, {Stream<List<int>>? up}) async {
     final sent = tunnel.send(up ?? from!.rest()).then((_) {}, onError: (Object _) {}).whenComplete(tunnel.close);
     try {
-      await client.addStream(down);
+      await client.addStream(down.map(_count));
       await client.flush();
       // The site is done. The page closes when it has read everything; bytes
       // of its own left unread would reset the connection before that.

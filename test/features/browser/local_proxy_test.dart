@@ -70,6 +70,8 @@ void main() {
   });
 
   test('CONNECT: asked again with the password on the same connection, then the bytes as they are', () async {
+    final before = LocalProxy.passed;
+    addTearDown(() => expect(LocalProxy.passed - before, inInclusiveRange(2000000, 4100000), reason: 'all of it is counted'));
     final site = await ServerSocket.bind('127.0.0.1', 0);
     final page = Uint8List.fromList([for (var i = 0; i < 2000000; i++) i % 251]);
     site.listen((c) async {

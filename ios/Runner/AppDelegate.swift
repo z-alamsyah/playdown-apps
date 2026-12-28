@@ -172,6 +172,15 @@ final class PdPlatformPlugin: NSObject, FlutterPlugin {
       result(Int(ProcessInfo.processInfo.physicalMemory))
     case "used":
       result(Self.memoryFootprint())
+    case "usage":
+      // iOS counts network traffic per device, not per app: no rx / tx.
+      var use = rusage()
+      guard getrusage(RUSAGE_SELF, &use) == 0 else { return result(nil) }
+      let ms = (Int(use.ru_utime.tv_sec) + Int(use.ru_stime.tv_sec)) * 1000
+        + (Int(use.ru_utime.tv_usec) + Int(use.ru_stime.tv_usec)) / 1000
+      var m: [String: Int] = ["cpu": ms]
+      if let n = Self.memoryFootprint() { m["mem"] = n }
+      result(m)
     case "free":
       let home = URL(fileURLWithPath: NSHomeDirectory())
       let v = try? home.resourceValues(forKeys: [.volumeAvailableCapacityKey])
@@ -523,7 +532,7 @@ enum PdIosPolicy {
     migrationChannel: [],
     browserChannel: ["setProxy", "clearData"],
     filesChannel: ["create", "write", "finish", "discard", "open", "share"],
-    housekeepingChannel: ["ram", "used", "free", "clearWebCache"],
+    housekeepingChannel: ["ram", "used", "usage", "free", "clearWebCache"],
   ]
 
   /// Android-only methods and their iOS answer, per channel.

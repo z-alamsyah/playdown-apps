@@ -29,6 +29,7 @@ import 'features/offline_copy/data/offline_copies.dart' show offlineCopiesProvid
 import 'features/computers/ui/wiring.dart';
 import 'features/prefs/prefs_store.dart';
 import 'features/pairing/data/first_load.dart' show firstLoadProvider, liveFirstLoad;
+import 'features/usage/data/usage_recorder.dart';
 import 'features/sessions/data/providers.dart' show sessionRootLookupProvider, sessionsIndexProvider;
 import 'platform/platform.dart';
 
@@ -102,6 +103,7 @@ Future<void> main() async {
       copyStoreProvider.overrideWithValue(copies),
       memoryLimitsProvider.overrideWithValue(MemoryLimits.forRam(ram)),
       housekeeperProvider.overrideWith((ref) => appHousekeeper(ref, support: support, cache: cache)),
+      usageRecorderProvider.overrideWith((ref) => appUsageRecorder(ref, support)),
       pdPlatformProvider.overrideWithValue(platform),
       computerStoreProvider.overrideWithValue(store),
       migrationReportProvider.overrideWithValue(migration),
@@ -144,6 +146,8 @@ Future<void> main() async {
   container.listen(mutedProjectsJanitorProvider, (_, _) {});
   // Keeps disk and memory inside their limits.
   container.read(housekeeperProvider)?.start();
+  // What the app uses (Settings, Resource usage).
+  container.read(usageRecorderProvider)?.start();
   // Projects kept for offline are looked at a few seconds from now.
   container.read(offlineCopiesProvider);
 

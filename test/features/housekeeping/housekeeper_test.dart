@@ -32,6 +32,8 @@ class FakeDevice implements HousekeepingDevice {
   @override
   Future<int?> free() async => freeNow;
   @override
+  Future<Map<String, int>?> usage() async => null;
+  @override
   Future<bool> clearWebCache() async => ++cleared > 0;
 }
 

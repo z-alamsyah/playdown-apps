@@ -29,6 +29,8 @@ import '../../../data/mock/fixtures.dart';
 import '../../../screens/phone_c/widgets/common.dart';
 import '../../../ui/chrome/chrome.dart';
 import '../../housekeeping/providers.dart' show housekeeperProvider;
+import '../../usage/data/usage_recorder.dart' show usageRecorderProvider;
+import '../../usage/ui/usage_page.dart';
 import '../../housekeeping/ui/storage_page.dart';
 import '../../prefs/prefs_store.dart';
 import '../data/settings_actions.dart';
@@ -182,6 +184,14 @@ class _P9LiveScreenState extends ConsumerState<P9LiveScreen> {
                   icon: PdIcons.storage,
                   trailing: const PdChevron(),
                   onTap: () => pushSettingsPage(context, const StoragePage()),
+                ),
+              if (ref.watch(usageRecorderProvider) != null)
+                _row(
+                  title: UsageTexts.title,
+                  subtitle: UsageTexts.sub,
+                  icon: PdIcons.speed,
+                  trailing: const PdChevron(),
+                  onTap: () => pushSettingsPage(context, const UsagePage()),
                 ),
               const _Header(Mock.aboutHeader),
               _row(

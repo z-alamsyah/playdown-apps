@@ -24,6 +24,8 @@ import '../../housekeeping/providers.dart' show housekeeperProvider;
 import '../../housekeeping/ui/storage_page.dart';
 import '../../prefs/prefs_store.dart';
 import '../../terminal/terminal_prefs.dart' show TerminalLayout;
+import '../../usage/data/usage_recorder.dart' show usageRecorderProvider;
+import '../../usage/ui/usage_page.dart';
 import '../data/settings_actions.dart';
 import '../data/settings_prefs.dart';
 import '../data/settings_providers.dart';
@@ -32,9 +34,9 @@ import 'muted_projects_page.dart';
 import 'settings_widgets.dart';
 import 'terminal_editor_sections.dart';
 
-/// The categories, in the order of the list (`Mock.settingsNav`); Storage,
-/// which is not in the design, goes above About.
-enum SettingsPane { notifications, stayingConnected, appearance, terminal, muted, about, storage }
+/// The categories, in the order of the list (`Mock.settingsNav`); Storage
+/// and Resource usage, which are not in the design, go above About.
+enum SettingsPane { notifications, stayingConnected, appearance, terminal, muted, about, storage, usage }
 
 /// T6 (`/t/settings`): drop-in for `T6Screen`.
 class T6LiveScreen extends StatelessWidget {
@@ -104,7 +106,7 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
     SettingsPane.terminal => null,
     SettingsPane.muted => _mutedNav(),
     SettingsPane.about => ref.watch(versionShortProvider),
-    SettingsPane.storage => null,
+    SettingsPane.storage || SettingsPane.usage => null,
   };
 
   String? _mutedNav() {
@@ -143,6 +145,15 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
                         selected: _section == SettingsPane.storage,
                       ),
                     ),
+                  if (SettingsPane.values[i] == SettingsPane.about && ref.watch(usageRecorderProvider) != null)
+                    TaTap(
+                      onTap: () => _open(SettingsPane.usage),
+                      child: PdNavRow(
+                        icon: PdIcons.speed,
+                        label: UsageTexts.title,
+                        selected: _section == SettingsPane.usage,
+                      ),
+                    ),
                   TaTap(
                     onTap: () => _open(SettingsPane.values[i]),
                     child: PdNavRow(
@@ -170,6 +181,7 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
     SettingsPane.muted => _muted(),
     SettingsPane.about => _about(),
     SettingsPane.storage => _page(children: const [StorageSection(tablet: true)]),
+    SettingsPane.usage => _page(children: const [UsageSection(tablet: true)]),
   };
 
   // ---------------------------------------------------------------- helpers
