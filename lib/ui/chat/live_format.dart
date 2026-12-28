@@ -70,12 +70,33 @@ String _count(int n, String what) => '$n $what${n == 1 ? '' : 's'}';
 
 // ------------------------------------------------------------ status bar
 
+/// What a chat does now; the picture beside the status text follows it.
+enum ChatStatusKind { idle, starting, working, asking }
+
+/// [asking]: Claude waits for an answer (a question, a plan, a permission).
+/// [reachable] false: the computer is away, so what it did then is not what
+/// it does now.
+ChatStatusKind chatStatusKind(Json? m, {bool asking = false, bool reachable = true}) {
+  if (m == null || !reachable) return ChatStatusKind.idle;
+  if (asking) return ChatStatusKind.asking;
+  if (m['starting'] == true) return ChatStatusKind.starting;
+  return m['busy'] == true ? ChatStatusKind.working : ChatStatusKind.idle;
+}
+
 /// The line above the composer (PhoneChat.svelte `status`): "Starting
-/// Claude…", "Working…", or the session's folder · tokens · cost.
-String chatStatus(Json? m) {
+/// Claude…", "Working…", "Waiting for your answer", or the session's
+/// folder · tokens · cost.
+String chatStatus(Json? m, {bool asking = false, bool reachable = true}) {
   if (m == null) return '';
-  if (m['starting'] == true) return 'Starting Claude…';
-  if (m['busy'] == true) return 'Working…';
+  switch (chatStatusKind(m, asking: asking, reachable: reachable)) {
+    case ChatStatusKind.starting:
+      return 'Starting Claude…';
+    case ChatStatusKind.working:
+      return 'Working…';
+    case ChatStatusKind.asking:
+      return 'Waiting for your answer';
+    case ChatStatusKind.idle:
+  }
   final sub = <String>[];
   final cwd = _str(m['cwd']);
   if (cwd != null && cwd.isNotEmpty) {

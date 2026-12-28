@@ -5,8 +5,10 @@
 //   BackgroundPill   "2 agents running" (desktop AgentsPill); opens the sheet
 //   BackgroundSheet  "Running in the background": workflows with their agents,
 //                    agents, commands; a tap goes to the card in the chat
-//   ChatStatusBar    "Working…" / "web-app · 12.3k tokens · $0.42", or a
-//                    short message for 3.5 s ("Copied", "Not connected…")
+//   ChatStatusBar    "Working…" / "Waiting for your answer" / "web-app ·
+//                    12.3k tokens · $0.42" with a small picture before it
+//                    (status_mark.dart), or a short message for 3.5 s
+//                    ("Copied", "Not connected…")
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +18,7 @@ import '../chrome/fetch_line.dart';
 import '../chrome/sheet.dart';
 import 'live_format.dart';
 import 'markdown.dart';
+import 'status_mark.dart';
 import 'tool_card.dart' show ChatLiveColors;
 import 'turns.dart' show shortDuration;
 
@@ -87,7 +90,7 @@ class BackgroundPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _dot(background.spinning ? PdColors.primary : PdColors.ok),
+                background.spinning ? const ChatStatusMark(ChatStatusKind.starting, size: 12) : _dot(PdColors.ok),
                 const SizedBox(width: 7),
                 Flexible(
                   child: Text(
@@ -205,11 +208,21 @@ class BackgroundSheet extends StatelessWidget {
 /// The line above the composer: [flash] while it has a message, else
 /// [status]. Nothing when both are empty.
 class ChatStatusBar extends StatelessWidget {
-  const ChatStatusBar({super.key, required this.status, required this.flash, this.maxWidth, this.fetching = false});
+  const ChatStatusBar({
+    super.key,
+    required this.status,
+    required this.flash,
+    this.kind = ChatStatusKind.idle,
+    this.maxWidth,
+    this.fetching = false,
+  });
 
   static const updating = 'Updating…';
 
   final String status;
+
+  /// The picture before [status].
+  final ChatStatusKind kind;
   final ValueListenable<String?> flash;
   final double? maxWidth;
 
@@ -219,9 +232,9 @@ class ChatStatusBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      PdFetching(active: fetching, builder: (context, shown) => _line(shown ? updating : status));
+      PdFetching(active: fetching, builder: (context, shown) => _line(shown ? updating : status, shown ? ChatStatusKind.starting : kind));
 
-  Widget _line(String status) => ValueListenableBuilder<String?>(
+  Widget _line(String status, ChatStatusKind kind) => ValueListenableBuilder<String?>(
     valueListenable: flash,
     builder: (context, msg, _) {
       final text = msg ?? status;
@@ -230,12 +243,22 @@ class ChatStatusBar extends StatelessWidget {
         maxWidth,
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
-          child: Text(
-            text,
-            key: const ValueKey('chat-status'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: _t(PdFontSize.s12, color: PdColors.faint),
+          child: Row(
+            children: [
+              // A short message is not about what the chat does.
+              if (msg == null) ...[ChatStatusMark(kind), const SizedBox(width: 6)],
+              Expanded(
+                child: Text(
+                  text,
+                  key: const ValueKey('chat-status'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: msg == null && kind != ChatStatusKind.idle
+                      ? _t(PdFontSize.s12_5, weight: FontWeight.w600, color: PdColors.softText)
+                      : _t(PdFontSize.s12, color: PdColors.faint),
+                ),
+              ),
+            ],
           ),
         ),
       );

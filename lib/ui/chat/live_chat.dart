@@ -358,6 +358,8 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
         : (meta?['model'] is String && (meta!['model'] as String).isNotEmpty ? meta['model'] as String : 'Model');
     final bypass = mode != null && mode.length > 3 && mode[3] == true;
     final err = meta?['err'];
+    final asking = view.pending.isNotEmpty;
+    final reachable = offline == null && !status.$2;
     final bg = ChatBackground.of(meta);
     final custom = ref.watch(liveComposerBuilderProvider);
     // The composer's short messages ("At most 6 attachments.") in the status bar.
@@ -424,7 +426,13 @@ class _LiveChatBodyState extends ConsumerState<LiveChatBody> {
         ),
         if (err is String && err.isNotEmpty) ChatErrorBox(err, maxWidth: centered),
         if (!bg.isEmpty) BackgroundPill(background: bg, onTap: _backgroundSheet),
-        ChatStatusBar(status: chatStatus(meta), flash: ui.flash, maxWidth: centered, fetching: fetching),
+        ChatStatusBar(
+          status: chatStatus(meta, asking: asking, reachable: reachable),
+          kind: chatStatusKind(meta, asking: asking, reachable: reachable),
+          flash: ui.flash,
+          maxWidth: centered,
+          fetching: fetching,
+        ),
         if (custom != null)
           ListenableBuilder(listenable: _text, builder: (context, _) => composer(context))
         else

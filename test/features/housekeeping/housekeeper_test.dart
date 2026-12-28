@@ -241,6 +241,7 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.text('125 MB of 500 MB used'), findsOneWidget, reason: 'without open files and the browser');
+    expect(find.textContaining('7 days'), findsNothing);
     expect(find.text('64 MB'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('storage-clean')));
     await t.pumpAndSettle();

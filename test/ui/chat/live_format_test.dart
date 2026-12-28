@@ -49,6 +49,11 @@ void main() {
       expect(chatStatus({'cwd': '/Users/me/app', 'tok': 12345, 'cost': 0.4211}), 'app · 12.3k tokens · \$0.42');
       expect(chatStatus({'tok': 950}), '950 tokens');
       expect(chatStatus({'cost': 0}), '');
+      expect(chatStatus({'busy': true}, asking: true), 'Waiting for your answer');
+      expect(chatStatus({'busy': true, 'cwd': '/x/y'}, asking: true, reachable: false), 'y');
+      expect(chatStatusKind({'busy': true}), ChatStatusKind.working);
+      expect(chatStatusKind({'busy': true, 'starting': true}), ChatStatusKind.starting);
+      expect(chatStatusKind({'busy': true}, reachable: false), ChatStatusKind.idle);
     });
 
     test('fmtTok and timedText', () {

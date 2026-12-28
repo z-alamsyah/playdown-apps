@@ -39,6 +39,7 @@ Dim a background chat (P4a 0.5, P5 0.55) with `Opacity` in the screen.
 | `LivePendingCard`, `PendingTexts` | Question / plan / permission cards (`.card.ask`). |
 | `TurnBubble`, `TurnTime`, `BubbleAttachments`, `PictureViewer` / `showPictureViewer` | Your message: thumbnails (`ims`), files, command, long-press copy; full picture via `ui_pic`. |
 | `ChatErrorBox`, `BackgroundPill`, `BackgroundSheet`, `ChatStatusBar` | Above the composer. |
+| `ChatStatusMark` | The small moving picture before the status text (`status_mark.dart`). |
 | `liveComposerBuilderProvider`, `LiveComposerInput` | Plug-in point for the composer unit's composer. |
 | `chatCommandsProvider`, `chatMetaProvider` | Slash commands (`cmds`) and `meta` of a chat. |
 | `live_format.dart` | Pure helpers: `dayBreak`, `chatStatus`, `ChatBackground`, `PendingRequest`, `diffLine`, `safePicBytes`. |

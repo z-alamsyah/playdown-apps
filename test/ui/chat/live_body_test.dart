@@ -16,6 +16,7 @@ import 'package:playdown_mobile/data/providers.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
 import 'package:playdown_mobile/features/composer/model_sheet.dart';
 import 'package:playdown_mobile/ui/chat/chat.dart';
+import 'package:playdown_mobile/ui/chat/status_mark.dart';
 
 import '../../data/support.dart';
 
@@ -225,9 +226,21 @@ void main() {
       r.update(meta: {...r.desk.meta, 'busy': true});
       await _frames(t);
       expect(find.text('Working…'), findsOneWidget);
+      ChatStatusKind mark() => t.widget<ChatStatusMark>(find.byType(ChatStatusMark)).kind;
+      expect(mark(), ChatStatusKind.working);
+      r.update(
+        meta: {...r.desk.meta, 'busy': true},
+        pending: [
+          {'r': 'req-b', 'n': 'Bash', 'cmd': 'ls'},
+        ],
+      );
+      await _frames(t);
+      expect(find.text('Waiting for your answer'), findsOneWidget);
+      expect(mark(), ChatStatusKind.asking);
       r.update(meta: {...r.desk.meta, 'cwd': '/Users/me/shop', 'tok': 12345, 'cost': 0.42, 'err': 'Claude stopped: out of credit'});
       await _frames(t);
       expect(find.byKey(const ValueKey('chat-status')), findsOneWidget);
+      expect(mark(), ChatStatusKind.idle);
       expect(find.text('shop · 12.3k tokens · \$0.42'), findsOneWidget);
       expect(find.text('Claude stopped: out of credit'), findsOneWidget);
     });

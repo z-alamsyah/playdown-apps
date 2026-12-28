@@ -24,10 +24,6 @@ abstract final class StorageTexts {
   static const sub = 'Offline copies and clean-up';
   static const measuring = 'Measuring…';
   static String used(String n, String of) => '$n of $of used';
-  static String why(DiskLimits l) => l == DiskLimits.many
-      ? 'More than ${DiskLimits.fewSessions} sessions were opened here in the last 7 days, so up to 1 GB is kept.'
-      : 'Up to 500 MB is kept, or 1 GB with more than ${DiskLimits.fewSessions} sessions opened in 7 days. '
-            'The chats opened longest ago go first; they stay on your computer.';
   static const chats = 'Chats';
   static const chatsSub = 'Kept so they open at once, also offline';
   static const openFiles = 'Files open in the editor';
@@ -131,8 +127,6 @@ class _StorageSectionState extends ConsumerState<StorageSection> {
                     backgroundColor: PdColors.outline,
                   ),
                 ),
-                const SizedBox(height: PdSpace.s8),
-                Text(StorageTexts.why(u.limits), style: help),
               ],
             ),
           ),
