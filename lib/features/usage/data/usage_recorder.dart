@@ -14,29 +14,27 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/providers.dart' show linkHubProvider;
+import '../../../app/di/deps.dart';
+import '../../../data/link/link.dart' show LinkHub;
 import '../../../data/sync/clock.dart';
 import '../../background/background_providers.dart' show isBackgroundState;
 import '../../browser/data/local_proxy.dart' show LocalProxy;
 import '../../housekeeping/device.dart';
 import 'usage_log.dart';
 
-/// Null in mock mode and tests (main.dart sets it).
-final usageRecorderProvider = Provider<UsageRecorder?>((ref) => null);
-
-UsageRecorder? appUsageRecorder(Ref ref, Directory? support) {
-  if (support == null) return null;
-  final r = UsageRecorder(UsageLog(Directory('${support.path}/${UsageLog.folder}')));
-  final hub = ref.watch(linkHubProvider);
-  hub.onAwake = r.awake;
-  ref.onDispose(() {
-    hub.onAwake = null;
+/// The app's recorder; not registered in mock mode and tests.
+void registerUsage(Deps deps, Directory support) => deps.lazy<UsageRecorder>(
+  (d) {
+    final r = UsageRecorder(UsageLog(Directory('${support.path}/${UsageLog.folder}')));
+    d<LinkHub>().onAwake = r.awake;
+    return r;
+  },
+  dispose: (r) {
+    deps<LinkHub>().onAwake = null;
     r.stop();
-  });
-  return r;
-}
+  },
+);
 
 class UsageRecorder extends ChangeNotifier with WidgetsBindingObserver {
   UsageRecorder(this.log, {this.device = const ChannelHousekeepingDevice(), this.clock = const SyncClock(), this.inside = _proxy});

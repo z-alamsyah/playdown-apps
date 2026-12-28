@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
+import 'app/di/bridge.dart';
+import 'app/di/scope.dart';
 import 'features/alerts/data/alerts_providers.dart' show alertCenterProvider, alertPosterProvider, alertsLiveProvider;
 import 'features/alerts/data/poster.dart' show NoopAlertPoster;
 import 'features/alerts/platform/alerts_platform_providers.dart'
@@ -103,7 +105,6 @@ Future<void> main() async {
       copyStoreProvider.overrideWithValue(copies),
       memoryLimitsProvider.overrideWithValue(MemoryLimits.forRam(ram)),
       housekeeperProvider.overrideWith((ref) => appHousekeeper(ref, support: support, cache: cache)),
-      usageRecorderProvider.overrideWith((ref) => appUsageRecorder(ref, support)),
       pdPlatformProvider.overrideWithValue(platform),
       computerStoreProvider.overrideWithValue(store),
       migrationReportProvider.overrideWithValue(migration),
@@ -147,17 +148,24 @@ Future<void> main() async {
   // Keeps disk and memory inside their limits.
   container.read(housekeeperProvider)?.start();
   // What the app uses (Settings, Resource usage).
-  container.read(usageRecorderProvider)?.start();
+  final deps = bridgedDeps(container);
+  if (support != null) {
+    registerUsage(deps, support);
+    deps<UsageRecorder>().start();
+  }
   // Projects kept for offline are looked at a few seconds from now.
   container.read(offlineCopiesProvider);
 
   runApp(UncontrolledProviderScope(
     container: container,
-    child: PlaydownApp(
-      initialLocation: store.all.isEmpty ? Routes.welcome : Routes.sessions,
-      needsWelcome: () => store.all.isEmpty,
-      // Phone → tablet: a live session's location opens its folder.
-      sessionRoot: (cid, sid) => container.read(sessionRootLookupProvider)(cid, sid),
+    child: DepsScope(
+      deps: deps,
+      child: PlaydownApp(
+        initialLocation: store.all.isEmpty ? Routes.welcome : Routes.sessions,
+        needsWelcome: () => store.all.isEmpty,
+        // Phone → tablet: a live session's location opens its folder.
+        sessionRoot: (cid, sid) => container.read(sessionRootLookupProvider)(cid, sid),
+      ),
     ),
   ));
 }

@@ -2,11 +2,10 @@
 // last hour, day or week, on screen and in the background. The phone opens it
 // as a page; the tablet shows [UsageSection] as one of its sections.
 
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../app/di/scope.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../screens/phone_c/widgets/common.dart' show PcPage;
 import '../../../ui/chrome/chrome.dart';
@@ -15,6 +14,7 @@ import '../../settings/ui/settings_widgets.dart' show settingsBack;
 import '../data/usage_recorder.dart';
 import '../data/usage_view.dart';
 import 'usage_chart.dart';
+import 'usage_cubit.dart';
 
 abstract final class UsageTexts {
   static const title = 'Resource usage';
@@ -47,35 +47,29 @@ String usagePercent(double p) => p > 0 && p < 0.1 ? '< 0.1%' : '${p.toStringAsFi
 
 String _size(double n) => storageSize(n.round());
 
-final usageViewProvider = FutureProvider.autoDispose.family<UsageView?, UsageRange>((ref, range) async {
-  final r = ref.watch(usageRecorderProvider);
-  if (r == null) return null;
-  // Each new reading while the page is open.
-  r.addListener(ref.invalidateSelf);
-  ref.onDispose(() => r.removeListener(ref.invalidateSelf));
-  final now = r.clock.now();
-  return UsageView.of(range, await r.since(UsageView.from(range, now)), now);
-});
-
-class UsageSection extends ConsumerStatefulWidget {
+class UsageSection extends StatelessWidget {
   const UsageSection({super.key, this.tablet = false});
 
   final bool tablet;
 
   @override
-  ConsumerState<UsageSection> createState() => _UsageSectionState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (context) => UsageCubit(context.deps<UsageRecorder>()),
+    child: _UsageBody(tablet: tablet),
+  );
 }
 
-class _UsageSectionState extends ConsumerState<UsageSection> {
-  UsageRange _range = UsageRange.hour;
-  DateTime? _picked; // the start of a step, the same in every chart
-  UsageView? _shown;
+class _UsageBody extends StatefulWidget {
+  const _UsageBody({required this.tablet});
+
+  final bool tablet;
 
   @override
-  void initState() {
-    super.initState();
-    unawaited(ref.read(usageRecorderProvider)?.read());
-  }
+  State<_UsageBody> createState() => _UsageBodyState();
+}
+
+class _UsageBodyState extends State<_UsageBody> {
+  DateTime? _picked; // the start of a step, the same in every chart
 
   static String _two(int n) => '$n'.padLeft(2, '0');
   static String _clock(DateTime t) => '${_two(t.hour)}:${_two(t.minute)}';
@@ -90,10 +84,7 @@ class _UsageSectionState extends ConsumerState<UsageSection> {
   Widget build(BuildContext context) {
     final side = widget.tablet ? 0.0 : PdSpace.s16;
     final pad = EdgeInsets.fromLTRB(side, 0, PdSpace.s16, 0);
-    final got = ref.watch(usageViewProvider(_range)).value;
-    if (got != null) _shown = got;
-    // While another range is read the one before stays.
-    final v = _shown;
+    final UsageState(:range, view: v) = context.watch<UsageCubit>().state;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,11 +95,11 @@ class _UsageSectionState extends ConsumerState<UsageSection> {
           child: PdSegmented(
             small: true,
             segments: [for (final r in UsageRange.values) PdSegment(r.label)],
-            selected: _range.index,
-            onChanged: (i) => setState(() {
-              _range = UsageRange.values[i];
-              _picked = null;
-            }),
+            selected: range.index,
+            onChanged: (i) {
+              context.read<UsageCubit>().pick(UsageRange.values[i]);
+              setState(() => _picked = null);
+            },
           ),
         ),
         if (v != null && v.isEmpty)

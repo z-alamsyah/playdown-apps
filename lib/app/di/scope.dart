@@ -25,6 +25,14 @@ extension DepsOf on BuildContext {
   }
 }
 
+extension MaybeDep on BuildContext {
+  /// The [T] of the app; null where it has none (mock mode, most tests).
+  T? maybeDep<T extends Object>() {
+    final d = getInheritedWidgetOfExactType<DepsScope>()?.deps;
+    return d != null && d.has<T>() ? d<T>() : null;
+  }
+}
+
 /// Holds the [T] of [id] while it is on screen.
 class LeaseBuilder<T extends Object> extends StatefulWidget {
   const LeaseBuilder({super.key, required this.id, required this.builder});

@@ -24,7 +24,8 @@ import '../../housekeeping/providers.dart' show housekeeperProvider;
 import '../../housekeeping/ui/storage_page.dart';
 import '../../prefs/prefs_store.dart';
 import '../../terminal/terminal_prefs.dart' show TerminalLayout;
-import '../../usage/data/usage_recorder.dart' show usageRecorderProvider;
+import '../../../app/di/scope.dart';
+import '../../usage/data/usage_recorder.dart' show UsageRecorder;
 import '../../usage/ui/usage_page.dart';
 import '../data/settings_actions.dart';
 import '../data/settings_prefs.dart';
@@ -145,7 +146,7 @@ class _TabletSettingsLivePageState extends ConsumerState<TabletSettingsLivePage>
                         selected: _section == SettingsPane.storage,
                       ),
                     ),
-                  if (SettingsPane.values[i] == SettingsPane.about && ref.watch(usageRecorderProvider) != null)
+                  if (SettingsPane.values[i] == SettingsPane.about && context.maybeDep<UsageRecorder>() != null)
                     TaTap(
                       onTap: () => _open(SettingsPane.usage),
                       child: PdNavRow(

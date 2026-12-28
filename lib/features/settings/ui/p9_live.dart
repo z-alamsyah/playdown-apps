@@ -29,7 +29,8 @@ import '../../../data/mock/fixtures.dart';
 import '../../../screens/phone_c/widgets/common.dart';
 import '../../../ui/chrome/chrome.dart';
 import '../../housekeeping/providers.dart' show housekeeperProvider;
-import '../../usage/data/usage_recorder.dart' show usageRecorderProvider;
+import '../../../app/di/scope.dart';
+import '../../usage/data/usage_recorder.dart' show UsageRecorder;
 import '../../usage/ui/usage_page.dart';
 import '../../housekeeping/ui/storage_page.dart';
 import '../../prefs/prefs_store.dart';
@@ -185,7 +186,7 @@ class _P9LiveScreenState extends ConsumerState<P9LiveScreen> {
                   trailing: const PdChevron(),
                   onTap: () => pushSettingsPage(context, const StoragePage()),
                 ),
-              if (ref.watch(usageRecorderProvider) != null)
+              if (context.maybeDep<UsageRecorder>() != null)
                 _row(
                   title: UsageTexts.title,
                   subtitle: UsageTexts.sub,

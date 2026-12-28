@@ -2,10 +2,11 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/features/housekeeping/device.dart';
+import 'package:playdown_mobile/app/di/deps.dart';
+import 'package:playdown_mobile/app/di/scope.dart';
 import 'package:playdown_mobile/features/usage/data/usage_log.dart';
 import 'package:playdown_mobile/features/usage/data/usage_recorder.dart';
 import 'package:playdown_mobile/features/usage/data/usage_view.dart';
@@ -262,8 +263,8 @@ void main() {
     ]);
     final r = UsageRecorder(log, device: _Device()..now = null, clock: clock);
     await t.pumpWidget(
-      ProviderScope(
-        overrides: [usageRecorderProvider.overrideWithValue(r)],
+      DepsScope(
+        deps: Deps()..value<UsageRecorder>(r),
         child: MaterialApp(theme: buildPdTheme(), home: const Scaffold(body: SingleChildScrollView(child: UsageSection()))),
       ),
     );
@@ -293,8 +294,8 @@ void main() {
   testWidgets('nothing noted yet', (t) async {
     final r = UsageRecorder(_Log(), device: _Device()..now = null, clock: FakeClock(t0));
     await t.pumpWidget(
-      ProviderScope(
-        overrides: [usageRecorderProvider.overrideWithValue(r)],
+      DepsScope(
+        deps: Deps()..value<UsageRecorder>(r),
         child: MaterialApp(theme: buildPdTheme(), home: const Scaffold(body: UsageSection())),
       ),
     );
