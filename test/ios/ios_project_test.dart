@@ -146,6 +146,23 @@ void main() {
     });
   });
 
+  test('privacy manifest: in the app, with a reason for every API the Swift code uses', () {
+    final swift = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+    final manifest = File('ios/Runner/PrivacyInfo.xcprivacy').readAsStringSync();
+    expect(File(_pbxproj).readAsStringSync(), contains('PrivacyInfo.xcprivacy in Resources */,'));
+    // App Store Connect asks for these (ITMS-91053).
+    const apis = {
+      'DiskSpace': 'volumeAvailableCapacity|attributesOfFileSystem|statfs',
+      'FileTimestamp': 'contentModificationDate|creationDate|attributesOfItem',
+      'UserDefaults': 'UserDefaults',
+      'SystemBootTime': 'systemUptime|mach_absolute_time',
+      'ActiveKeyboards': 'activeInputModes',
+    };
+    for (final e in apis.entries) {
+      expect(manifest.contains('NSPrivacyAccessedAPICategory${e.key}<'), RegExp(e.value).hasMatch(swift), reason: e.key);
+    }
+  });
+
   group('deployment target', () {
     final pbx = File(_pbxproj).readAsStringSync();
     final current = {for (final m in RegExp(r'IPHONEOS_DEPLOYMENT_TARGET = ([0-9.]+);').allMatches(pbx)) m.group(1)!};
