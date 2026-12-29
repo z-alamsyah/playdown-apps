@@ -3,7 +3,7 @@
 // back to it as it was left. Phone: the quick button and its bar, and
 // Browser on the bottom bar.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/di/di.dart';

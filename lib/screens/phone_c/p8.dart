@@ -7,7 +7,7 @@
 // Outline opens as a sheet (☰ button), ✎ switches to edit mode and Save.
 // The reference shows the Outline open: the route opens with it closed.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/di/di.dart';
 import '../../app/icons.dart';

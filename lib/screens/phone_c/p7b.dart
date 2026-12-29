@@ -4,7 +4,7 @@
 //
 // The page itself lives in widgets/computer_detail.dart (shared with P7).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'widgets/computer_detail.dart';
 

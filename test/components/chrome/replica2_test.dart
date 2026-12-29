@@ -3,7 +3,7 @@
 //
 // Owner: chrome components agent.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart';

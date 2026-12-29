@@ -8,7 +8,7 @@
 // Notes column = how the mockup glyph differs, so a builder knows when a
 // transform helps (e.g. split/link are rotated in the sprite).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 abstract final class PdIcons {
   /// i-chat: filled speech bubble, tail bottom-left, two text lines.

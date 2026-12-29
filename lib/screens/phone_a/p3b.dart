@@ -10,7 +10,7 @@
 // Resume list follows. [P3bScreen] is the mockup picture: New session →
 // Change → Mac mini.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/di/di.dart';
 import '../../app/icons.dart';

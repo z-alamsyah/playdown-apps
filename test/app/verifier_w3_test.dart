@@ -10,7 +10,7 @@
 // - The phone key row fits the default nine keys (through ^C) on a 411 px
 //   wide phone.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/router.dart';
 import 'package:playdown_mobile/data/link/link.dart' show LinkState;

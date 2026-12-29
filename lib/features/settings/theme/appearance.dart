@@ -12,7 +12,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart' show ThemeData;
+import 'package:material_ui/material_ui.dart' show ThemeData;
 
 import '../../../app/di/di.dart';
 import '../../prefs/prefs_store.dart';

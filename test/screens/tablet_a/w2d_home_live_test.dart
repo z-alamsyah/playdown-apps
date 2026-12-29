@@ -1,7 +1,7 @@
 // T1 Home and T2 New session in live mode (SESS-2 / SESS-5 tablet), and the
 // one TabletShell's defaults. Owner: W2-D.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';

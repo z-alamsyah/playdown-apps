@@ -12,7 +12,7 @@
 // online, CPU / RAM when the meters are known (wave 5). Offline cards dim to
 // .75 with Retry; removed ones offer Forget. Data: MeteredComputerViewsCubit (ComputerViewsCubit + live CPU / RAM, W5-A).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/di/di.dart';
 import '../../app/icons.dart';

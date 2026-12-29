@@ -9,7 +9,7 @@
 // Owner: W5-B (settings + theme).
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di/di.dart';
 import '../../../app/di/scope.dart';

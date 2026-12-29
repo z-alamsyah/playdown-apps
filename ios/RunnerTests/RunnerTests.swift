@@ -1,3 +1,4 @@
+import CryptoKit
 import Flutter
 import UIKit
 import UserNotifications
@@ -9,8 +10,8 @@ import XCTest
 /// (ios/Runner/AppDelegate.swift, the PdIosCore block). The same checks run
 /// on the Mac without a simulator: test/ios/swift/run_core_test.sh.
 class RunnerTests: XCTestCase {
-  private let key = Data(repeating: 0x11, count: 32)
-  private let other = Data(repeating: 0x22, count: 32)
+  private let key = SymmetricKey(data: Data(repeating: 0x11, count: 32))
+  private let other = SymmetricKey(data: Data(repeating: 0x22, count: 32))
 
   func testSealedBoxRoundTripAndLayout() throws {
     for plain in ["pdt_0123456789abcdef", "", "tökén ✓"] {

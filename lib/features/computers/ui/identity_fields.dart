@@ -1,7 +1,7 @@
 // A computer's name and colour, as Edit computer and the last step of adding
 // one ask them, and the colour picker.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';

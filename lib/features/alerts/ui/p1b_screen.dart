@@ -15,7 +15,7 @@
 //
 // Owner: W6-A (alerts + banners; FEATURE_MAP wave 6 row owns P1b).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons.dart';
 import '../../../app/router.dart';

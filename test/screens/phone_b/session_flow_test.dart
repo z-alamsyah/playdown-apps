@@ -1,7 +1,7 @@
 // Interaction tests for the phone session screen (P4 and its states).
 // Owner: W2-C (session screen).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/di/app_deps.dart';

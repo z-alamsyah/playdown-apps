@@ -3,7 +3,7 @@
 // themes and one for Light (readable as small text on their own tint; see
 // test/features/computers/data/computer_color_test.dart).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum ComputerColor {
   iris('Iris', Color(0xFFAEA5E0), Color(0xFF6558A6)),

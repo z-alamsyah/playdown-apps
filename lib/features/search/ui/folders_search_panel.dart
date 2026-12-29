@@ -1,7 +1,7 @@
 // The Search panel over several folders (Desk: "On desk" and "All"): the
 // panel's header, switch and field, then what was found, under each folder.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di/di.dart';
 import '../../../app/icons.dart';

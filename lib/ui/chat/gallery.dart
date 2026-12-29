@@ -1,7 +1,7 @@
 // Review gallery for the chat components (every component and state on one
 // scrolling page). Uses the mock fixtures only to feed the components.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 import '../../data/mock/fixtures.dart';

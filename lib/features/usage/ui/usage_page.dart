@@ -2,7 +2,7 @@
 // last hour, day or week, on screen and in the background. The phone opens it
 // as a page; the tablet shows [UsageSection] as one of its sections.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';

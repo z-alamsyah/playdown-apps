@@ -5,7 +5,7 @@
 //
 // Owner: W2-D (tablet home + workspace frame).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/icons.dart';
 import '../../../../app/theme/tokens.dart';

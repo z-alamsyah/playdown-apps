@@ -2,7 +2,7 @@
 // overrides): P9LiveScreen = test/goldens/P9.png, T6LiveScreen = T6.png,
 // T6bLiveScreen = T6b.png. Nothing here writes a golden: run without
 // --update-goldens.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/features/settings/ui/p9_live.dart';
 import 'package:playdown_mobile/features/settings/ui/tablet_settings_live.dart';

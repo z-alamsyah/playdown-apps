@@ -9,7 +9,7 @@
 // Tap a folder = open it, tap a file = editor (P8), long press = Rename /
 // Move / Copy path / Delete, breadcrumb parts go up.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/di/di.dart';
 import '../../app/icons.dart';

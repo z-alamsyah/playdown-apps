@@ -7,7 +7,7 @@
 // .ga .gm .an .fm .fm2, .note, .etb, .findbar, .finp, .finp.o, .sendbar.
 // Owner: chrome components agent.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons.dart';
 import '../../app/theme/tokens.dart';

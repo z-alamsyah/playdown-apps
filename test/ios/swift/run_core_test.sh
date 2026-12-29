@@ -32,10 +32,8 @@ trap 'rm -rf "$work"; rmdir "$(dirname "$work")" 2>/dev/null || true' EXIT
 
 # The block between the markers, plus the imports it needs.
 {
-  echo "import CommonCrypto"
   echo "import CryptoKit"
   echo "import Foundation"
-  echo "import Security"
   sed -n '/MARK: - BEGIN PdIosCore/,/MARK: - END PdIosCore/p' "$swift_file"
 } > "$work/core.swift"
 if ! grep -q "enum PdIosPolicy" "$work/core.swift"; then

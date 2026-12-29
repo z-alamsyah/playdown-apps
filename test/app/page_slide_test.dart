@@ -1,7 +1,7 @@
 // Pages slide in from the right and back, on Android too: the app itself,
 // with its router and the theme it makes from the chosen palette.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/app.dart';

@@ -14,7 +14,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons.dart';
 import '../../app/theme/tokens.dart';
@@ -49,7 +49,7 @@ class _ChatStatusMarkState extends State<ChatStatusMark> with WidgetsBindingObse
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _visible = TickerMode.of(context) && !MediaQuery.disableAnimationsOf(context);
+    _visible = TickerMode.valuesOf(context).enabled && !MediaQuery.disableAnimationsOf(context);
     _set();
   }
 

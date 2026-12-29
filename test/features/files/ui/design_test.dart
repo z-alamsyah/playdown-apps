@@ -1,7 +1,7 @@
 // The design overrides (goldens / gallery): built from the mock fixtures,
 // they give back the design's meta texts and P7c's exact pixels.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/data/mock/fixtures.dart';
 import 'package:playdown_mobile/features/files/ui/files_format.dart';

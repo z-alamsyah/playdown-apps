@@ -5,7 +5,7 @@
 // Rail Split on, no side panel; two panels (flex 1.1 : 1), each with its own
 // tab list: chat on the left, README.md preview on the right.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'mock_extra.dart';
 import 'workspace.dart';

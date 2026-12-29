@@ -10,7 +10,7 @@
 // [P2Screen] is the mockup picture: the Sessions app bar, the scrim and the
 // sheet.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/di/di.dart';
 import '../../app/theme/tokens.dart';

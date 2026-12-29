@@ -1,7 +1,7 @@
 // Small helpers shared by the phone_c screens (P6 P7 P7b P7c P8 P9).
 // Owner: phone_c screen builder.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/tokens.dart';

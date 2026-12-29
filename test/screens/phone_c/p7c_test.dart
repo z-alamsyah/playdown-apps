@@ -3,7 +3,7 @@
 // Compare: python3 tool/compare.py test/goldens/P7c.png design/reference/18-P7c.png
 //
 // The reference shows the + menu open: the golden taps the + FAB first.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/screens/phone_c/p7c.dart';
 

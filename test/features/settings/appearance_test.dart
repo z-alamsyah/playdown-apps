@@ -2,7 +2,7 @@
 // clock (rechecked every 60 s and on resume), wallpaper colours replace the
 // accent, and PdThemeHost applies the palette to the running app.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/di/app_deps.dart';

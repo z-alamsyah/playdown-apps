@@ -1,7 +1,7 @@
 // Golden for P7 · Computer detail: Projects. Owner: phone_c screen builder.
 // Update: flutter test --update-goldens test/screens/phone_c/p7_test.dart
 // Compare: python3 tool/compare.py test/goldens/P7.png design/reference/16-P7.png
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/screens/phone_c/p7.dart';
 

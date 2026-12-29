@@ -11,7 +11,7 @@
 // computer, the workspace shows that folder's sessions as tabs (SESS-8).
 // Owner (wave 2): W2-D.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/di/di.dart';
 import '../../features/sessions/data/cubits.dart';

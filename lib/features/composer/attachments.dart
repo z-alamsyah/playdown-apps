@@ -281,8 +281,13 @@ class ImagePickerSource implements AttachmentSource {
           out.add(await _read(f));
         }
       } catch (_) {} // nothing to be had from it
-      // Files (not photos) picked while Android ended the app are lost: this
-      // version of the picker does not give them back.
+      try {
+        for (final f in await lostFiles()) {
+          final size = await f.length();
+          final bytes = size <= AttachLimits.maxFile ? await f.readAsBytes() : Uint8List(0);
+          out.add(PickedMedia(name: f.name, bytes: bytes, size: size));
+        }
+      } catch (_) {}
       return out;
     });
   }

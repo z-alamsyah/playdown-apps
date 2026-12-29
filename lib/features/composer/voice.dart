@@ -360,12 +360,11 @@ class VoiceSession extends ChangeNotifier {
   VoiceSession({
     required this.engine,
     String before = '',
-    VoiceLanguage language = VoiceLanguage.english,
+    this._language = VoiceLanguage.english,
     this.onLanguage,
     this.clock = const SyncClock(),
     this.onEnded,
-  }) : _language = language,
-       before = before.trim().isEmpty ? '' : '${before.trimRight()} ';
+  }) : before = before.trim().isEmpty ? '' : '${before.trimRight()} ';
 
   final VoiceEngine engine;
 

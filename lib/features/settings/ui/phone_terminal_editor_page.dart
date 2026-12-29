@@ -4,7 +4,7 @@
 //
 // Owner: W5-B (settings + theme).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../data/mock/fixtures.dart';
 import '../../../screens/phone_c/widgets/common.dart' show PcPage;

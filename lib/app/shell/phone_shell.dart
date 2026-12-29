@@ -5,7 +5,7 @@
 // Owner: chrome components agent (may restyle internals with lib/ui/chrome
 // widgets). The public API below is frozen: screens use it.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/mock/fixtures.dart';
 import '../theme/tokens.dart';

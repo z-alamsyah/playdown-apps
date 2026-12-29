@@ -2,7 +2,7 @@
 // tests do not cover: P6 FAB, P7 tabs + ⋮ Access (P6 / P7 parts: W1-D), P7c folder / breadcrumb /
 // long press, P9 Keep connected + licences. Owner: phone_c screen builder.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/di/app_deps.dart';

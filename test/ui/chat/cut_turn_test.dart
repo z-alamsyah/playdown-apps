@@ -1,7 +1,7 @@
 // A very long turn comes in part (companion proto 10): its last rows and a
 // line that brings the others. Copying the reply brings them first.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/di/app_deps.dart';

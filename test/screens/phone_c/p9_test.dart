@@ -5,7 +5,7 @@
 // P9 scrolls: 'P9' is the first viewport (matches the reference);
 // 'P9_full' is the whole page, frameless, 344px wide (status bar and gesture
 // bar insets kept as padding) for review.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/screens/phone_c/p9.dart';
 

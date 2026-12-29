@@ -6,7 +6,7 @@
 // .check.on, .slider, .slider-l (P4d), T6b text-size slider.
 // Owner: chrome components agent.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 

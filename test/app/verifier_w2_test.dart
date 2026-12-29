@@ -10,7 +10,7 @@
 //  - In a chat, a device that may not answer (view-only, Playdown closed)
 //    gets no Allow / Deny at all (desktop Perm.svelte), not inert buttons.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/di/app_deps.dart';

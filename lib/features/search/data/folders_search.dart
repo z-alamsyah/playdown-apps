@@ -127,7 +127,9 @@ class FoldersSearch extends ChangeNotifier {
     final list = source.files(f.computer, f.root);
     _lists[f] = (now, list);
     // One that failed is not kept.
-    list.then((_) {}, onError: (Object _) => _lists.remove(f));
+    list.then((_) {}, onError: (Object _) {
+      _lists.remove(f);
+    });
     return list;
   }
 

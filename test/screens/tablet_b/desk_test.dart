@@ -1,6 +1,6 @@
 // Desk: tabs from any folder, kept across restarts; the Space / Desk pair.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/di/di.dart';

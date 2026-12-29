@@ -5,7 +5,7 @@
 // Outline panel, list.ts active (unsaved ●), Annotate + Find on, find /
 // replace bar, git gutter, annotation note and the "Send to" bar.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'mock_extra.dart';
 import 'workspace.dart';

@@ -1,7 +1,7 @@
 // The two panels of Space and Desk: side by side with a handle between them,
 // and where a dragged tab may be dropped over their content.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/tokens.dart';
 import '../../../ui/chrome/chrome.dart';

@@ -13,7 +13,7 @@
 //
 // A device that may only look gets no buttons (and the desktop's note).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 import 'blocks.dart';

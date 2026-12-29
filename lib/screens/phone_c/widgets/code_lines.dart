@@ -10,7 +10,7 @@
 // Owner: phone_c screen builder. Candidate for PdCodeView itself (see the
 // phone_c report).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/tokens.dart';
 import '../../../data/models.dart';

@@ -6,7 +6,7 @@
 // the transcript and the state the mockup shows.
 // Background transcript as in the mockup picture.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/models.dart';
 import 'session_view.dart';

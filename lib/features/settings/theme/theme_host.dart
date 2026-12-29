@@ -19,7 +19,7 @@
 //
 // Owner: W5-B (settings + theme).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/di/di.dart';

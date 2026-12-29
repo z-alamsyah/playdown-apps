@@ -5,7 +5,7 @@
 // Meters for the folder's computer in the side panel; split 1 : 1 with the
 // agent chat on the left and the "pnpm dev" terminal on the right.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/mock/fixtures.dart';
 import 'mock_extra.dart';

@@ -5,7 +5,7 @@
 // .sysdlg, .sysdlg h4, .sysdlg .sb, .sysdlg .sb.p.
 // Owner: chrome components agent.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 import 'buttons.dart';

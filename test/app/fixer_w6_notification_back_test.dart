@@ -2,7 +2,7 @@
 // Sessions (P1), so Android Back returns to Sessions instead of closing the
 // app. The tablet still replaces the stack.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/app.dart';

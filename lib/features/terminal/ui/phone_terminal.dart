@@ -6,7 +6,7 @@
 //
 // Owner: W3-C (terminal).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../terminal_prefs.dart';
 import 'live_terminal.dart';

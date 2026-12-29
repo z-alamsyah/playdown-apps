@@ -6,7 +6,7 @@
 // .rz, .rz i.
 // Owner: chrome components agent.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../../app/icons.dart';
@@ -307,7 +307,7 @@ class PdFolderBar extends StatelessWidget {
                   buildDefaultDragHandles: false,
                   proxyDecorator: _lifted,
                   onReorderStart: (_) => HapticFeedback.selectionClick(),
-                  onReorder: (from, to) => onMoveTab?.call(g.id, from, _place(from, to)),
+                  onReorderItem: (from, to) => onMoveTab?.call(g.id, from, to),
                   itemCount: g.count,
                   itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
                     key: ValueKey('folder-tab-${g.id}-${tabs[first + i].id ?? tabs[first + i].folder}'),
@@ -323,9 +323,6 @@ class PdFolderBar extends StatelessWidget {
     );
   }
 
-  /// `onReorder` counts the place with the moved one still in the list.
-  static int _place(int from, int to) => to > from ? to - 1 : to;
-
   Widget _grouped(List<PdFolderGroup> groups) {
     final first = <int>[];
     var n = 0;
@@ -339,7 +336,7 @@ class PdFolderBar extends StatelessWidget {
       buildDefaultDragHandles: false,
       proxyDecorator: _lifted,
       onReorderStart: (_) => HapticFeedback.selectionClick(),
-      onReorder: (from, to) => onMoveGroup?.call(from, _place(from, to)),
+      onReorderItem: (from, to) => onMoveGroup?.call(from, to),
       itemCount: groups.length,
       itemBuilder: (context, i) => _group(groups[i], i, first[i]),
       footer: Center(child: _add()),

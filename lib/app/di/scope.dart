@@ -120,7 +120,7 @@ class _Watcher {
   late final Watching seen;
   bool _building = false;
   Widget? _built;
-  ValueListenable<bool>? _asleep;
+  ValueListenable<TickerModeData>? _asleep;
 
   Watching building() {
     // A list built from `context` during layout adds to what the build saw;
@@ -140,8 +140,8 @@ class _Watcher {
   void look() {
     if (seen.isClosed || _asleep != null || element.dirty) return;
     // Under another screen: again when it is on top.
-    final shown = TickerMode.getNotifier(element);
-    if (!shown.value) {
+    final shown = TickerMode.getValuesNotifier(element);
+    if (!shown.value.enabled) {
       _asleep = shown..addListener(_awake);
       return;
     }
@@ -149,7 +149,7 @@ class _Watcher {
   }
 
   void _awake() {
-    if (!(_asleep?.value ?? true)) return;
+    if (!(_asleep?.value.enabled ?? true)) return;
     _asleep?.removeListener(_awake);
     _asleep = null;
     if (!seen.isClosed) scope._tell(this);

@@ -9,7 +9,7 @@
 //   - a summary line.
 // Durations of what still runs tick on the phone.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 import '../../data/sync/models.dart';

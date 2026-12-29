@@ -14,7 +14,7 @@
 //
 // Owner: foundation.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart';
 
 import 'frame_glyphs.dart';

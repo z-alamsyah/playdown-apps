@@ -2,7 +2,7 @@
 // phone_c rows of lib/app/router.dart (the app router imports every screen
 // group, see pc_golden.dart). Owner: phone_c screen builder.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playdown_mobile/app/di/app_deps.dart';

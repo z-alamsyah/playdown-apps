@@ -4,7 +4,7 @@
 // taller in total (see the report for the shared change request).
 // Owner: tablet_b screen builder.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons.dart';
 import '../../../app/theme/tokens.dart';

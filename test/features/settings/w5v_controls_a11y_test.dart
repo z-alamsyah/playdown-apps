@@ -2,7 +2,7 @@
 // chrome controls and the phone Terminal & editor slider staying out of the
 // right edge-gesture strip.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
@@ -39,12 +39,12 @@ void main() {
       await tester.pumpWidget(_host(PdSwitch(value: true, onChanged: (_) {})));
       expect(
         tester.getSemantics(find.byType(PdSwitch)),
-        containsSemantics(hasToggledState: true, isToggled: true, hasEnabledState: true, isEnabled: true, hasTapAction: true),
+        isSemantics(hasToggledState: true, isToggled: true, hasEnabledState: true, isEnabled: true, hasTapAction: true),
       );
       await tester.pumpWidget(_host(const PdSwitch(value: false)));
       expect(
         tester.getSemantics(find.byType(PdSwitch)),
-        containsSemantics(hasToggledState: true, isToggled: false, hasEnabledState: true, isEnabled: false),
+        isSemantics(hasToggledState: true, isToggled: false, hasEnabledState: true, isEnabled: false),
       );
       sem.dispose();
     });
@@ -64,11 +64,11 @@ void main() {
       );
       expect(
         tester.getSemantics(find.text('Bar')),
-        containsSemantics(label: 'Bar', isSelected: true, isInMutuallyExclusiveGroup: true, isButton: true, hasTapAction: true, hasSelectedState: true, hasEnabledState: true, isEnabled: true),
+        isSemantics(label: 'Bar', isSelected: true, isInMutuallyExclusiveGroup: true, isButton: true, hasTapAction: true, hasSelectedState: true, hasEnabledState: true, isEnabled: true),
       );
       expect(
         tester.getSemantics(find.text('Block')),
-        containsSemantics(label: 'Block', isSelected: false, isInMutuallyExclusiveGroup: true, isButton: true, hasTapAction: true, hasSelectedState: true, hasEnabledState: true, isEnabled: true),
+        isSemantics(label: 'Block', isSelected: false, isInMutuallyExclusiveGroup: true, isButton: true, hasTapAction: true, hasSelectedState: true, hasEnabledState: true, isEnabled: true),
       );
       sem.dispose();
     });
@@ -88,9 +88,9 @@ void main() {
       );
       expect(
         tester.getSemantics(find.text('Dark')),
-        containsSemantics(label: 'Dark', isSelected: true, hasSelectedState: true, isInMutuallyExclusiveGroup: true, isButton: true, hasTapAction: true, hasEnabledState: true, isEnabled: true),
+        isSemantics(label: 'Dark', isSelected: true, hasSelectedState: true, isInMutuallyExclusiveGroup: true, isButton: true, hasTapAction: true, hasEnabledState: true, isEnabled: true),
       );
-      expect(tester.getSemantics(find.text('Auto')), containsSemantics(isSelected: false, isInMutuallyExclusiveGroup: true));
+      expect(tester.getSemantics(find.text('Auto')), isSemantics(isSelected: false, isInMutuallyExclusiveGroup: true));
       sem.dispose();
     });
 
@@ -98,7 +98,7 @@ void main() {
       final sem = tester.ensureSemantics();
       double? got;
       await tester.pumpWidget(_host(PdValueSlider(value: .3, onChanged: (v) => got = v)));
-      expect(tester.getSemantics(find.byType(PdValueSlider)), containsSemantics(isSlider: true, value: '30%', increasedValue: '40%', decreasedValue: '20%', hasIncreaseAction: true, hasDecreaseAction: true));
+      expect(tester.getSemantics(find.byType(PdValueSlider)), isSemantics(isSlider: true, value: '30%', increasedValue: '40%', decreasedValue: '20%', hasIncreaseAction: true, hasDecreaseAction: true));
       tester.semantics.increase(find.semantics.byValue('30%'));
       expect(got, closeTo(.4, 1e-9));
       sem.dispose();
@@ -111,11 +111,11 @@ void main() {
       await MutedProjects(h.prefs).setMuted('a', '/Users/me/oss/playdown', true);
       await tester.pumpWidget(h.app(const MutedProjectsPage()));
       await tester.pumpAndSettle();
-      expect(tester.getSemantics(find.text('playdown')), containsSemantics(hasToggledState: true, isToggled: true));
-      expect(tester.getSemantics(find.text('web-app')), containsSemantics(hasToggledState: true, isToggled: false, hasTapAction: true));
+      expect(tester.getSemantics(find.text('playdown')), isSemantics(hasToggledState: true, isToggled: true));
+      expect(tester.getSemantics(find.text('web-app')), isSemantics(hasToggledState: true, isToggled: false, hasTapAction: true));
       await tester.tap(find.text('web-app'));
       await tester.pumpAndSettle();
-      expect(tester.getSemantics(find.text('web-app')), containsSemantics(hasToggledState: true, isToggled: true));
+      expect(tester.getSemantics(find.text('web-app')), isSemantics(hasToggledState: true, isToggled: true));
       sem.dispose();
     });
 
@@ -128,12 +128,12 @@ void main() {
       final terminal = find.byType(PdValueSlider).first;
       expect(
         tester.getSemantics(terminal),
-        containsSemantics(isSlider: true, label: 'Text size', value: '13 px', increasedValue: '14 px', decreasedValue: '12 px', hasIncreaseAction: true, hasDecreaseAction: true),
+        isSemantics(isSlider: true, label: 'Text size', value: '13 px', increasedValue: '14 px', decreasedValue: '12 px', hasIncreaseAction: true, hasDecreaseAction: true),
       );
       tester.semantics.increase(find.semantics.byValue('13 px').first);
       await tester.pumpAndSettle();
       expect(h.prefs.get(TerminalPrefs.textSize), 14);
-      expect(tester.getSemantics(terminal), containsSemantics(value: '14 px'));
+      expect(tester.getSemantics(terminal), isSemantics(value: '14 px'));
       sem.dispose();
     });
   });

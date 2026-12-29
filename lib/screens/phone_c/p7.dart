@@ -5,7 +5,7 @@
 // The page itself (app bar, tabs, Projects / Meters / Sessions) lives in
 // widgets/computer_detail.dart and is shared with P7b.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'widgets/computer_detail.dart';
 

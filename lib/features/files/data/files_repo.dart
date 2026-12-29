@@ -109,13 +109,13 @@ class _Watch {
 /// The files of one computer.
 class FilesRepo {
   FilesRepo({
-    required FilesLink Function() linkOf,
+    required this._linkOf,
     this.computer = '',
     this.clock = const SyncClock(),
     this.rpcTimeout = const Duration(seconds: 30),
     this.slowTimeout = const Duration(seconds: 60),
     this.uploadTimeout = const Duration(seconds: 120),
-  }) : _linkOf = linkOf {
+  }) {
     _bind(_linkOf());
   }
 

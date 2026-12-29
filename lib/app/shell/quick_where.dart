@@ -1,7 +1,7 @@
 // Which computer or folder a page of the quick bar is about, asked in a sheet
 // when the page it is opened from does not say (a list, the settings).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../features/browser/ui/open_browser.dart';
 import '../../features/computers/ui/computer_avatar.dart';

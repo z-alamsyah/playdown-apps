@@ -10,7 +10,7 @@
 // radius 16, padding 14px 16px), .pick, .fbar + .stabs in a 10px-radius box.
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 import '../../data/mock/fixtures.dart';

@@ -8,7 +8,7 @@
 // Otherwise (goldens, the gallery, mock ids) → the mock transcript the
 // mockup shows (session_view.dart).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/di/di.dart';
 import '../../data/sync/chat_sync.dart' show ChatRef;

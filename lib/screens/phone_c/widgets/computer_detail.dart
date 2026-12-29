@@ -16,7 +16,7 @@
 //
 // Owner: W1-D (was phone_c).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di/di.dart';
 import '../../../app/icons.dart';

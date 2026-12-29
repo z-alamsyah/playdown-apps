@@ -18,7 +18,7 @@
 //
 // Owner: W2-D (tablet home + workspace frame).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/di.dart';

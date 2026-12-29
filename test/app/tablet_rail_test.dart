@@ -1,7 +1,7 @@
 // The tablet's rail: the phone's order, Space's own items only on Space, and
 // the way in and out of Space and the browser.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/router.dart';

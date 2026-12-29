@@ -1,6 +1,6 @@
 // Smoke tests for the golden harness: the device frames render, the app area
 // gets the right MediaQuery, and the frame-only goldens match.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart';
 

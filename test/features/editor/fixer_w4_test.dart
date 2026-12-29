@@ -5,7 +5,7 @@
 //   the computer shows why instead of a blank buffer, and a save of a stale
 //   tab never quietly creates it again.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/di/di.dart';

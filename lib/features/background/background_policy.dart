@@ -99,8 +99,8 @@ class BackgroundPolicy {
     this.supported = true,
     this.grace = const NoBackgroundGrace(),
     this.graceTime = iosGrace,
-    bool background = false,
-  }) : _background = background {
+    this._background = false,
+  }) {
     _computers = store.all;
     _keepOn = prefs.get(SettingsPrefs.keepConnected);
     _plan = _compute();

@@ -5,7 +5,7 @@
 // Rail "Show bar" on: no folder bar, the folder name leads the tab list; no
 // side panel, so the chat column is 800 wide.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'mock_extra.dart';
 import 'workspace.dart';

@@ -2,7 +2,7 @@
 // inline permission card. Each one also has a `block()` helper returning the
 // widget with its CSS margins (see blocks.dart) for use in a chat list.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 import '../../data/models.dart';

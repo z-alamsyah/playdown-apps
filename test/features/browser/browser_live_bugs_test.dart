@@ -1,6 +1,6 @@
 // Bugs found live on the emulators (BR-D1…BR-D6), fixed in round 1.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/di/app_deps.dart';
 import 'package:playdown_mobile/app/di/di.dart';

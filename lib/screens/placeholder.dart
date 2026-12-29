@@ -1,7 +1,7 @@
 // Placeholder body used by screen stubs until a builder replaces them.
 // Owner: foundation.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../app/theme/tokens.dart';

@@ -2,7 +2,7 @@
 // stages, Cancel / Back cancels, Done, Try again. Goldens of the stages for
 // review (no design reference: test/goldens/pair_*.png). Owner: W1-D.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';

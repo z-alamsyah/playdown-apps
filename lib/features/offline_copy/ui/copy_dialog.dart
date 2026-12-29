@@ -2,7 +2,7 @@
 // takes. Turning it on first asks the computer how big the project is, and
 // the person whether to go on.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di/di.dart';
 import '../../../app/theme/tokens.dart';

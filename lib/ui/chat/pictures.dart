@@ -11,7 +11,7 @@
 
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 import '../../data/sync/chat_sync.dart' show PictureError;
@@ -168,8 +168,8 @@ class _PictureViewerState extends State<PictureViewer> {
       const s = 2.5;
       final p = d.localPosition;
       _zoom.value = Matrix4.identity()
-        ..translate(-p.dx * (s - 1), -p.dy * (s - 1))
-        ..scale(s, s, 1);
+        ..translateByDouble(-p.dx * (s - 1), -p.dy * (s - 1), 0, 1)
+        ..scaleByDouble(s, s, 1, 1);
     }
   }
 

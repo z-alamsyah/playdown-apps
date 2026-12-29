@@ -5,7 +5,7 @@
 //          python3 tool/compare.py test/goldens/chat_p4e.png design/reference/12-P4e.png
 // (the app bar area is left empty in chat_p4/chat_p4e; it belongs to the
 // screen, so only the chat + composer area is meant to match.)
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart';

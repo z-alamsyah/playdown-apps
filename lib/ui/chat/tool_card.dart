@@ -15,7 +15,7 @@
 // away and back.
 
 import '../../features/settings/theme/themed_color.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 import '../../data/models.dart' show Dot;

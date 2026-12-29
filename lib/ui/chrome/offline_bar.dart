@@ -1,7 +1,7 @@
 // "Studio is offline. Last updated 14:03." with Reconnect: above anything
 // shown from what this device kept while its computer cannot be reached.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 
