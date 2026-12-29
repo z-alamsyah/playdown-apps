@@ -4,13 +4,15 @@
 #
 #   tool/flutter.sh build ios --release
 #
-# PD_FLUTTER = where that Flutter is; else ../../tools/flutter-3.50.4.
+# PD_FLUTTER = where that Flutter is; else tools/flutter-3.50.4 beside the
+# checkout, or one folder up (a worktree).
 # PD_JDK = a JDK 21 for the Android build (the lint of AGP 9.3 needs it); else
-# ../../tools/jdk-21, and without that the one Flutter is set to.
+# tools/jdk-21, and without that the one Flutter is set to.
 here="$(cd "$(dirname "$0")/.." && pwd)"
-f="${PD_FLUTTER:-$here/../../tools/flutter-3.50.4}/bin/flutter"
+tools="$here/../tools"; [[ -d "$tools/flutter-3.50.4" ]] || tools="$here/../../tools"
+f="${PD_FLUTTER:-$tools/flutter-3.50.4}/bin/flutter"
 [[ -x "$f" ]] || { echo "Flutter 3.50.4 is not at $f (set PD_FLUTTER)"; exit 1; }
 export FLUTTER_SWIFT_PACKAGE_MANAGER=true
-j="${PD_JDK:-$here/../../tools/jdk-21/Contents/Home}"
+j="${PD_JDK:-$tools/jdk-21/Contents/Home}"
 [[ -x "$j/bin/java" ]] && export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.java.home=$(cd "$j" && pwd)"
 exec "$f" "$@"

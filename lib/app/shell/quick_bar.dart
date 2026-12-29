@@ -144,6 +144,7 @@ class _QuickBarOverlayState extends State<QuickBarOverlay> {
   void initState() {
     super.initState();
     widget.router.routerDelegate.addListener(_moved);
+    SchedulerBinding.instance.addPostFrameCallback((_) => _shown = true);
   }
 
   @override
@@ -153,9 +154,13 @@ class _QuickBarOverlayState extends State<QuickBarOverlay> {
     super.dispose();
   }
 
-  /// The router also tells while the tree is built.
+  /// The first frame was drawn.
+  bool _shown = false;
+
+  /// The router also tells while the tree is built, the first time outside a
+  /// frame (runApp).
   void _moved() {
-    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+    if (!_shown || SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
       SchedulerBinding.instance.addPostFrameCallback((_) => _look());
     } else {
       _look();
