@@ -658,6 +658,7 @@ class _FailingStore implements ComputerStore {
           ComputerColor? color,
           String? access,
           bool? keepConnected,
+          bool? wifiToo,
           DateTime? lastOnline,
           String? lastAddr,
           String? version,

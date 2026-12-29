@@ -324,6 +324,20 @@ class _Detail extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: PdSpace.s20, vertical: PdSpace.s6),
           trailing: PdSwitch(value: keepConnected, onChanged: onKeepConnected),
         ),
+        if (c.wifiIsChoice)
+          PdSettingsRow(
+            title: ComputerTexts.wifiTooRow,
+            subtitle: ComputerTexts.wifiTooSub,
+            titleSize: PdFontSize.s14,
+            minHeight: 48,
+            padding: const EdgeInsets.symmetric(horizontal: PdSpace.s20, vertical: PdSpace.s6),
+            trailing: PdSwitch(value: c.wifiToo, onChanged: (_) => toggleWifiToo(context, c)),
+          ),
+        if (c.wifiHeld)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(PdSpace.s20, PdSpace.s4, PdSpace.s12, PdSpace.s8),
+            child: WifiHeldNote(c),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(PdSpace.s20, PdSpace.s4, PdSpace.s20, PdSpace.s8),
           // Three 130-wide tabs do not fit a narrow pane (iPad in portrait).

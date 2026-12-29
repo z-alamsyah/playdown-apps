@@ -67,11 +67,12 @@ void main() {
     final s = await open();
     await s.add(computer('a', 'Mac', '10.0.0.2:7423'), 't-a');
     await s.add(computer('c', 'Studio', '10.0.0.9:7423'), 't-c');
-    await s.update('a', alias: 'Work');
+    await s.update('a', alias: 'Work', wifiToo: true);
     // Re-pair: new deviceId, same name and a shared address.
     await s.add(computer('b', 'Mac', '10.0.0.2:7423'), 't-b');
     expect(s.all.map((c) => c.id), ['b', 'c'], reason: 'keeps the old entry\'s place');
     expect(s.all.first.alias, 'Work', reason: 'a re-pair keeps the local rename');
+    expect(s.all.first.wifiToo, isTrue, reason: 'and the Wi-Fi choice');
     expect(await s.token('a'), isNull);
     expect(await s.token('b'), 't-b');
     expect((await open()).all.map((c) => c.id), ['b', 'c']);

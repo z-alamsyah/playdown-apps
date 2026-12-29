@@ -42,6 +42,19 @@ abstract final class ComputerTexts {
   /// D-5: access is changed on the computer only.
   static const accessHelp = 'Change it on the computer: Settings ▸ Devices';
 
+  // Wi-Fi beside an encrypted way (Tailscale, https): off unless turned on.
+  static const wifiToo = 'Use Wi-Fi too';
+  static const wifiTooRow = 'Also connect over Wi-Fi (not encrypted)';
+  static const wifiTooSub = 'When off, only Tailscale or HTTPS is used';
+  static const wifiTooTitle = 'Also connect over Wi-Fi?';
+  static const wifiTooBody =
+      'Wi-Fi is not encrypted. On a shared network, someone else could read this device’s key and use it to control '
+      'this computer. Turn it on only if you use this device on networks you trust.';
+  static const wifiTooOn = 'Turn on';
+  static const wifiHeld = 'Could not be reached over Tailscale. Wi-Fi is not used, because it is not encrypted.';
+  static const wifiUse = 'Use Wi-Fi…';
+  static const notEncrypted = 'not encrypted';
+
   static const noComputersTitle = 'No computers yet';
   static const noComputersBody =
       'On the computer open Playdown ▸ Settings ▸ Devices and choose “Pair a device…”, then “In the Playdown app”, then scan its QR code here.';
@@ -174,6 +187,8 @@ class ComputerView {
     this.projects = 0,
     this.version,
     this.keepConnected = true,
+    this.wifiIsChoice = false,
+    this.wifiToo = false,
     this.addr = '',
     this.cpu,
     this.ram,
@@ -192,7 +207,9 @@ class ComputerView {
     final access = view ? ComputerTexts.viewOnly : ComputerTexts.fullAccess;
     final addr = s.addr.isNotEmpty ? s.addr : (c.lastAddr ?? '');
     final kind = (s.kind != null && s.kind!.isNotEmpty) ? s.kind! : kindFor(c, addr);
-    final kl = kindLabel(kind);
+    // Said wherever the connection is named, not only while pairing.
+    final open = kind == 'lan';
+    final kl = open ? '${kindLabel(kind)}, ${ComputerTexts.notEncrypted}' : kindLabel(kind);
     final version = s.version.isNotEmpty ? s.version : c.version;
     final last = s.lastOnline ?? c.lastOnline;
     final since = last == null ? null : formatSince(last, now ?? DateTime.now());
@@ -200,7 +217,8 @@ class ComputerView {
     final blocked = s.sessions.where((x) => x['status'] == 'blocked').length;
     final (status, short, detail) = switch (phase) {
       LinkPhase.online => (
-        ['Connected', if (kl.isNotEmpty) kl, access].join(' · '),
+        // The longer Wi-Fi text takes the room of "Connected" (the dot says it).
+        [if (!open) 'Connected', if (kl.isNotEmpty) kl, access].join(' · '),
         [if (kl.isNotEmpty) kl, access].join(' · '),
         [
           kl.isEmpty ? 'Connected' : 'Connected through $kl',
@@ -234,6 +252,8 @@ class ComputerView {
       projects: s.workspaces.length,
       version: version,
       keepConnected: c.keepConnected,
+      wifiIsChoice: c.wifiIsChoice,
+      wifiToo: c.wifiToo,
       addr: addr,
     );
   }
@@ -303,6 +323,12 @@ class ComputerView {
   final String? version;
   final bool keepConnected;
 
+  /// It has an encrypted address and a Wi-Fi one, so [wifiToo] can be set.
+  final bool wifiIsChoice;
+
+  /// "Also connect over Wi-Fi (not encrypted)".
+  final bool wifiToo;
+
   /// The address that answered (or was last good).
   final String addr;
 
@@ -319,6 +345,9 @@ class ComputerView {
 
   /// Offline and not removed: the card shows Retry.
   bool get canRetry => phase == LinkPhase.offline;
+
+  /// Offline, with a Wi-Fi address that is not tried: the screens say why.
+  bool get wifiHeld => canRetry && wifiIsChoice && !wifiToo;
 
   String get accessLabel => viewOnly ? ComputerTexts.viewOnly : ComputerTexts.fullAccess;
 

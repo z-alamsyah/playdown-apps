@@ -1,6 +1,7 @@
 // Wave 1 integration: the store drives the links and the links write back
 // (lib/app/live.dart), and the router's start / pairing-link rules.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -39,6 +40,16 @@ class _Server {
   final Set<String> dead = {};
   bool revoked = false;
 
+  /// Dials hang until [answer].
+  bool silent = false;
+  final List<Completer<void>> _held = [];
+  void answer() {
+    for (final c in _held) {
+      c.complete();
+    }
+    _held.clear();
+  }
+
   Future<LinkSocket> open(
     LinkTarget t,
     LinkAddr a, {
@@ -48,6 +59,11 @@ class _Server {
   }) async {
     dialed.add((a.addr, t.token));
     if (revoked) throw const LinkRevoked();
+    if (silent) {
+      final c = Completer<void>();
+      _held.add(c);
+      await c.future;
+    }
     if (dead.contains(a.addr)) throw const LinkError('could not connect');
     final s = _Sock(a.addr, onText, onClosed);
     socks.add(s);
@@ -80,6 +96,9 @@ void main() {
       final many = [for (var i = 1; i <= 8; i++) SavedAddr(addr: '10.0.0.$i:1', kind: 'lan')];
       expect(mergeAddrs(many, [t]).length, maxSavedAddrs);
       expect(mergeAddrs(many, [t]).first, t);
+      // A long list of Wi-Fi addresses does not push the encrypted one out.
+      expect(mergeAddrs([t], many), contains(t));
+      expect(mergeAddrs([t], many).length, maxSavedAddrs);
     });
   });
 
@@ -99,6 +118,98 @@ void main() {
     tearDown(() {
       feeder.dispose();
       hub.dispose();
+    });
+
+    group('Wi-Fi beside Tailscale', () {
+      const ts = '100.70.1.2:7499', lan = '192.168.1.5:7499';
+      SavedComputer pc({bool wifiToo = false, String? last = lan}) => SavedComputer(
+        id: 'a',
+        name: 'Mac a',
+        addrs: const [SavedAddr(addr: lan, kind: 'lan'), SavedAddr(addr: ts, kind: 'tailscale')],
+        access: 'full',
+        added: DateTime(2026, 12, 25),
+        lastAddr: last,
+        wifiToo: wifiToo,
+      );
+      Set<String> dialled() => {for (final d in server.dialed) d.$1};
+
+      void startOn(SavedComputer c, {bool silent = false}) {
+        server = _Server()..silent = silent;
+        hub = LinkHub(opener: server.open);
+        store = JsonComputerStore.memory(computers: [c], tokens: {'a': 'tok'});
+        feeder = ComputerLinkFeeder(store: store, hub: hub);
+      }
+
+      test('off: Wi-Fi was the last good address, still only Tailscale is dialled', () async {
+        startOn(pc());
+        await _settle();
+        expect(dialled(), {ts});
+        expect(hub.link('a').status.addr, ts);
+      });
+
+      test('off: Tailscale fails, also when tried again: Wi-Fi is not dialled', () async {
+        startOn(pc());
+        server.dead.add(ts);
+        await _settle();
+        hub.retryNow('a');
+        await _settle();
+        expect(server.dialed.length, 2);
+        expect(dialled(), {ts});
+        expect(hub.link('a').status.state, LinkState.down);
+      });
+
+      test('off: Tailscale is silent: Wi-Fi is not tried beside it', () async {
+        startOn(pc(), silent: true);
+        await Future<void>.delayed(PdLink.nextAddrAfter * 2);
+        expect(dialled(), {ts});
+      });
+
+      test('on: the last good address first, and the other one when it fails', () async {
+        startOn(pc(wifiToo: true));
+        server.dead.add(lan);
+        await _settle();
+        expect([for (final d in server.dialed) d.$1], [lan, ts]);
+      });
+
+      test('turned on while offline: tried at once; off again: the link leaves Wi-Fi', () async {
+        startOn(pc());
+        server.dead.add(ts);
+        await _settle();
+        expect(dialled(), {ts});
+        await store.update('a', wifiToo: true);
+        await _settle();
+        expect(hub.link('a').status.addr, lan);
+        final wifi = server.socks.single;
+        expect(wifi.closed, isFalse);
+        server.dialed.clear();
+        await store.update('a', wifiToo: false);
+        await _settle();
+        expect(wifi.closed, isTrue);
+        expect(dialled(), {ts});
+      });
+
+      test('turned off while still connecting over Wi-Fi: that try is dropped', () async {
+        startOn(pc(wifiToo: true), silent: true);
+        await _settle();
+        expect(dialled(), {lan});
+        server
+          ..silent = false
+          ..dialed.clear();
+        await store.update('a', wifiToo: false);
+        await _settle();
+        expect(dialled(), {ts});
+        server.answer();
+        await _settle();
+        expect(server.socks.where((s) => s.addr == lan).single.closed, isTrue);
+        expect(hub.link('a').status.addr, ts);
+      });
+
+      test('only a Wi-Fi address: still connects', () async {
+        start([_pc('a', [lan])], {'a': 'tok'});
+        await _settle();
+        expect(dialled(), {lan});
+        expect(hub.link('a').status.state, LinkState.up);
+      });
     });
 
     test('every saved computer is dialled with its token, last good address first', () async {
@@ -142,9 +253,10 @@ void main() {
       expect(c.proto, 4);
       expect(c.addrs.map((a) => a.addr), ['100.73.91.102:7499', '10.0.2.2:7499']);
       expect(c.addrs.first.kind, 'tailscale');
-      // The new addresses do not reconnect the open socket.
-      expect(server.socks.single.closed, isFalse);
-      expect(server.socks, hasLength(1));
+      // It has an encrypted address now: the link moves there.
+      expect(server.socks.first.closed, isTrue);
+      expect(server.socks.last.addr, '100.73.91.102:7499');
+      expect(server.socks, hasLength(2));
     });
 
     test('an older companion (no view_only, no addrs) keeps what is stored', () async {

@@ -272,6 +272,9 @@ class ComputerActions {
 
   Future<void> setKeepConnected(String id, bool on) async => _store?.update(id, keepConnected: on);
 
+  /// Also dial the addresses that are not encrypted (or no longer).
+  Future<void> setWifiToo(String id, bool on) async => _store?.update(id, wifiToo: on);
+
   /// Retry now (offline cards).
   void retry(String id) {
     if (_store == null) return;

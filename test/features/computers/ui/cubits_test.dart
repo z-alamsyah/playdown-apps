@@ -62,7 +62,7 @@ void main() {
       links.set('mini', up(addr: '10.0.2.2:7499', kind: 'lan', viewOnly: true));
       await pumpEventQueue();
       views = c.read<ComputerViewsCubit>().state;
-      expect(views[1].statusLine, 'Connected · Wi-Fi · View only');
+      expect(views[1].statusLine, 'Wi-Fi, not encrypted · View only');
       expect(c.read<ComputerViewOnlyCubit>('mini').state, isTrue);
 
       await store.update('mb', alias: 'Work');
