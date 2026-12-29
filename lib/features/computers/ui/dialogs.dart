@@ -178,6 +178,47 @@ Future<void> showAccessInfo(BuildContext context, ComputerView c) => showPdConfi
   actions: const [PdDialogAction(ComputerTexts.ok, true)],
 );
 
+/// Turns "Also connect over Wi-Fi" for [c] off, or on after saying what it
+/// means.
+Future<void> toggleWifiToo(BuildContext context, ComputerView c) async {
+  final actions = context.read<ComputerActions>();
+  if (!c.wifiToo) {
+    final ok = await showPdConfirm<bool>(
+      context,
+      title: ComputerTexts.wifiTooTitle,
+      message: ComputerTexts.wifiTooBody,
+      actions: const [PdDialogAction(ComputerTexts.cancel, false), PdDialogAction(ComputerTexts.wifiTooOn, true)],
+    );
+    if (ok != true) return;
+  }
+  await actions.setWifiToo(c.id, !c.wifiToo);
+}
+
+/// Why an offline computer is not tried over Wi-Fi, and the way to do so
+/// ([ComputerView.wifiHeld]).
+class WifiHeldNote extends StatelessWidget {
+  const WifiHeldNote(this.computer, {super.key});
+
+  final ComputerView computer;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Icon(Icons.wifi, size: PdSize.chipIcon, color: PdColors.warn),
+      const SizedBox(width: PdSpace.s10),
+      Expanded(
+        child: Text(ComputerTexts.wifiHeld, style: PdText.small.copyWith(height: PdLineHeight.preview)),
+      ),
+      const SizedBox(width: PdSpace.s8),
+      PdButton.text(
+        ComputerTexts.wifiUse,
+        size: PdButtonSize.small,
+        onPressed: () => toggleWifiToo(context, computer),
+      ),
+    ],
+  );
+}
+
 /// Confirms, then forgets [c] (self-unpair first when the computer supports
 /// it). True when it was forgotten.
 Future<bool> confirmForgetComputer(BuildContext context, ComputerView c) async {
@@ -394,6 +435,7 @@ List<PdMenuEntry> computerMenuEntries({
   required VoidCallback onAccess,
   required VoidCallback onKeepConnected,
   required VoidCallback onForget,
+  VoidCallback? onWifiToo,
   bool showKeepConnected = true,
 }) => [
   PdMenuEntry.item(icon: PdIcons.edit, label: ComputerTexts.editTitle, onTap: onEdit),
@@ -401,6 +443,12 @@ List<PdMenuEntry> computerMenuEntries({
   // Not on iOS: no background connection there (D-15, REL-2).
   if (showKeepConnected)
     PdMenuEntry.item(icon: PdIcons.link, label: 'Keep connected: ${keepConnected ? 'On' : 'Off'}', onTap: onKeepConnected),
+  if (computer.wifiIsChoice && onWifiToo != null)
+    PdMenuEntry.item(
+      icon: Icons.wifi,
+      label: '${ComputerTexts.wifiToo}: ${computer.wifiToo ? 'On' : 'Off'}',
+      onTap: onWifiToo,
+    ),
   PdMenuEntry.item(icon: PdIcons.info, label: '${ComputerTexts.companion} ${computer.version ?? '–'}'),
   const PdMenuEntry.divider(),
   PdMenuEntry.item(icon: PdIcons.close, label: ComputerTexts.forget, danger: true, onTap: onForget),

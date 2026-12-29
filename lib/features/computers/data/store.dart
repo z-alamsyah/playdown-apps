@@ -160,6 +160,7 @@ class JsonComputerStore implements ComputerStore {
       // A re-pair keeps what the user set on this phone.
       if (n.alias == null && old.alias != null) n = n.copyWith(alias: old.alias);
       if (n.color == null) n = n.copyWith(color: old.color);
+      if (old.wifiToo) n = n.copyWith(wifiToo: true);
       _list.removeWhere(replaced);
     }
     if (n.color == null) n = n.copyWith(color: ComputerColor.next([for (final e in _list) e.c.color]));
@@ -198,6 +199,7 @@ class JsonComputerStore implements ComputerStore {
     ComputerColor? color,
     String? access,
     bool? keepConnected,
+    bool? wifiToo,
     DateTime? lastOnline,
     String? lastAddr,
     String? version,
@@ -215,6 +217,7 @@ class JsonComputerStore implements ComputerStore {
         color: color,
         access: (access == 'full' || access == 'view') ? access : null,
         keepConnected: keepConnected,
+        wifiToo: wifiToo,
         lastOnline: lastOnline,
         lastAddr: (lastAddr == null || lastAddr.isEmpty) ? null : lastAddr,
         version: version,

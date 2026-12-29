@@ -40,14 +40,14 @@ void main() {
 
     test('online over Wi-Fi, view only from hello (store said full)', () {
       final v = ComputerView.live(saved(), up(addr: '192.168.1.20:7423', kind: 'lan', viewOnly: true), now: now);
-      expect(v.statusLine, 'Connected · Wi-Fi · View only');
+      expect(v.statusLine, 'Wi-Fi, not encrypted · View only');
       expect(v.viewOnly, isTrue);
       expect(v.summary, '0 sessions · 0 projects');
     });
 
     test('the kind falls back to the saved address kind', () {
       final v = ComputerView.live(saved(), up(addr: '192.168.1.20:7423', kind: null), now: now);
-      expect(v.statusLine, 'Connected · Wi-Fi · Full access');
+      expect(v.statusLine, 'Wi-Fi, not encrypted · Full access');
     });
 
     test('offline since the last time it was heard (store access)', () {

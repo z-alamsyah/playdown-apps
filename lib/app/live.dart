@@ -28,7 +28,8 @@ import 'di/di.dart';
 const maxSavedAddrs = 6;
 
 /// [current] (the computer's own list, S-C2) first, then the stored
-/// addresses it does not list, at most [maxSavedAddrs].
+/// addresses it does not list, at most [maxSavedAddrs]. Encrypted ones are
+/// never the ones left out: without them the Wi-Fi ones would be dialled.
 List<SavedAddr> mergeAddrs(List<SavedAddr> stored, List<SavedAddr> current) {
   final seen = <String>{};
   final out = <SavedAddr>[
@@ -37,10 +38,13 @@ List<SavedAddr> mergeAddrs(List<SavedAddr> stored, List<SavedAddr> current) {
     for (final a in stored)
       if (seen.add(a.addr)) a,
   ];
+  for (var i = out.length - 1; i >= 0 && out.length > maxSavedAddrs; i--) {
+    if (!out[i].encrypted) out.removeAt(i);
+  }
   return out.length > maxSavedAddrs ? out.sublist(0, maxSavedAddrs) : out;
 }
 
-/// The link target of a saved computer.
+/// The link target of a saved computer: the addresses its key may go to.
 LinkTarget targetFor(SavedComputer c, String token) => LinkTarget(
   addrs: [for (final a in c.dialOrder) LinkAddr(addr: a.addr, kind: a.kind)],
   deviceToken: token,

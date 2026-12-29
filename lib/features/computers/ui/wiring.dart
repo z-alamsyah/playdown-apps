@@ -83,19 +83,13 @@ class Unpair extends Held<Unpairer> {
   const Unpair(super.it);
 }
 
-/// `POST http(s)://<addr>/unpair` with `{"dt":"<token>"}` → 204 (S-C1), the
-/// last good address first, 4 s per address. The token goes in the body, not
+/// `POST http(s)://<addr>/unpair` with `{"dt":"<token>"}` → 204 (S-C1), on
+/// the addresses the link uses too ([SavedComputer.dialOrder]), 4 s each. The token goes in the body, not
 /// the URL, so it never lands in a request log. An `https` address
 /// (`host:443`, S-C2) is asked over https.
 Future<bool> httpUnpair(SavedComputer c, String token, {Duration timeout = const Duration(seconds: 4)}) async {
-  final kinds = {for (final a in c.addrs) a.addr: a.kind};
-  final addrs = <String>[
-    ?c.lastAddr,
-    for (final a in c.addrs)
-      if (a.addr != c.lastAddr) a.addr,
-  ];
-  for (final addr in addrs) {
-    final uri = unpairUri(addr, https: kinds[addr] == 'https');
+  for (final a in c.dialOrder) {
+    final uri = unpairUri(a.addr, https: a.kind == 'https');
     if (uri == null) continue;
     final client = HttpClient()..connectionTimeout = timeout;
     try {

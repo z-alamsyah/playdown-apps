@@ -9,6 +9,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import '../../../data/link/link.dart' show LinkAddr;
 import 'computer_color.dart';
 
 /// One address a computer answered on, saved at pairing.
@@ -21,6 +22,9 @@ class SavedAddr {
 
   /// 'tailscale' | 'lan' | 'https'.
   final String kind;
+
+  /// See [LinkAddr.encrypted].
+  bool get encrypted => LinkAddr(addr: addr, kind: kind).encrypted;
 
   Map<String, Object?> toJson() => {'addr': addr, 'kind': kind};
 
@@ -55,6 +59,7 @@ class SavedComputer {
     required this.access,
     required this.added,
     this.keepConnected = true,
+    this.wifiToo = false,
     this.lastOnline,
     this.lastAddr,
     this.version,
@@ -79,6 +84,10 @@ class SavedComputer {
   final String access;
   final DateTime added;
   final bool keepConnected;
+
+  /// "Also connect over Wi-Fi (not encrypted)": also dial the addresses that
+  /// are not encrypted when there is one that is (see [dialOrder]).
+  final bool wifiToo;
   final DateTime? lastOnline;
   final String? lastAddr;
 
@@ -91,14 +100,21 @@ class SavedComputer {
 
   bool get viewOnly => access == 'view';
 
+  /// It has both encrypted addresses and others: [wifiToo] is a choice.
+  bool get wifiIsChoice => addrs.any((a) => a.encrypted) && addrs.any((a) => !a.encrypted);
+
   /// The addresses to try, the last one that answered first, then the rest
   /// in the stored order (PAIR-4).
+  ///
+  /// The device key goes out with every try, so a computer with an encrypted
+  /// address is asked on those only, unless [wifiToo]: on another network the
+  /// same Wi-Fi address may be somebody else. Everything that sends the key
+  /// (the link and `httpUnpair`) takes its addresses from here.
   List<SavedAddr> get dialOrder {
-    final last = lastAddr;
-    if (last == null) return addrs;
-    final i = addrs.indexWhere((a) => a.addr == last);
-    if (i <= 0) return addrs;
-    return [addrs[i], ...addrs.take(i), ...addrs.skip(i + 1)];
+    final use = wifiIsChoice && !wifiToo ? [for (final a in addrs) if (a.encrypted) a] : addrs;
+    final i = use.indexWhere((a) => a.addr == lastAddr);
+    if (i <= 0) return use;
+    return [use[i], ...use.take(i), ...use.skip(i + 1)];
   }
 
   /// The kind of [lastAddr] ('tailscale' | 'lan' | 'https'), null when unknown.
@@ -121,6 +137,7 @@ class SavedComputer {
     String? access,
     DateTime? added,
     bool? keepConnected,
+    bool? wifiToo,
     DateTime? lastOnline,
     String? lastAddr,
     String? version,
@@ -134,6 +151,7 @@ class SavedComputer {
     access: access ?? this.access,
     added: added ?? this.added,
     keepConnected: keepConnected ?? this.keepConnected,
+    wifiToo: wifiToo ?? this.wifiToo,
     lastOnline: lastOnline ?? this.lastOnline,
     lastAddr: lastAddr ?? this.lastAddr,
     version: version ?? this.version,
@@ -151,6 +169,7 @@ class SavedComputer {
     'access': access,
     'added': _secs(added),
     'keepConnected': keepConnected,
+    if (wifiToo) 'wifiToo': true,
     if (lastOnline != null) 'lastOnline': _secs(lastOnline!),
     if (lastAddr != null) 'lastAddr': lastAddr,
     if (version != null) 'version': version,
@@ -176,6 +195,7 @@ class SavedComputer {
       access: access == 'view' ? 'view' : 'full',
       added: _time(j['added']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       keepConnected: j['keepConnected'] is bool ? j['keepConnected'] as bool : true,
+      wifiToo: j['wifiToo'] == true,
       lastOnline: _time(j['lastOnline']),
       lastAddr: j['lastAddr'] is String ? j['lastAddr'] as String : null,
       version: j['version'] is String ? j['version'] as String : null,
@@ -198,6 +218,7 @@ class SavedComputer {
       other.access == access &&
       other.added == added &&
       other.keepConnected == keepConnected &&
+      other.wifiToo == wifiToo &&
       other.lastOnline == lastOnline &&
       other.lastAddr == lastAddr &&
       other.version == version &&
@@ -213,6 +234,7 @@ class SavedComputer {
     access,
     added,
     keepConnected,
+    wifiToo,
     lastOnline,
     lastAddr,
     version,
@@ -257,6 +279,7 @@ abstract class ComputerStore {
     ComputerColor? color,
     String? access,
     bool? keepConnected,
+    bool? wifiToo,
     DateTime? lastOnline,
     String? lastAddr,
     String? version,

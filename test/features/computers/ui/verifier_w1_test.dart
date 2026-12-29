@@ -116,6 +116,40 @@ void main() {
       expect(seen.single.$2, '/unpair');
       expect(jsonDecode(seen.single.$3!), {'dt': 'tok-123'});
     });
+
+    // A server on the "Wi-Fi" address that counts what reaches it; Tailscale
+    // is a port nobody listens on.
+    Future<(bool, int)> forget({required bool wifiToo, bool only = false}) async {
+      final wifi = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final gone = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final ts = '127.0.0.1:${gone.port}';
+      await gone.close();
+      var hits = 0;
+      wifi.listen((r) {
+        hits++;
+        r.response
+          ..statusCode = 204
+          ..close();
+      });
+      addTearDown(() => wifi.close(force: true));
+      final lan = '127.0.0.1:${wifi.port}';
+      final c = SavedComputer(
+        id: 'a',
+        name: 'Mac',
+        addrs: [if (!only) SavedAddr(addr: ts, kind: 'tailscale'), SavedAddr(addr: lan, kind: 'lan')],
+        access: 'full',
+        added: DateTime(2026),
+        lastAddr: lan,
+        wifiToo: wifiToo,
+      );
+      return (await httpUnpair(c, 'tok', timeout: const Duration(seconds: 2)), hits);
+    }
+
+    test('Tailscale fails: Wi-Fi gets the key only when it is turned on, or is all there is', () async {
+      expect(await forget(wifiToo: false), (false, 0));
+      expect(await forget(wifiToo: true), (true, 1));
+      expect(await forget(wifiToo: false, only: true), (true, 1));
+    });
   });
 
   group('pairing form above the keyboard', () {

@@ -16,12 +16,15 @@ SavedComputer mac({String id = 'a', String? lastAddr}) => SavedComputer(
   lastAddr: lastAddr,
 );
 
+final _mac = mac;
+
 void main() {
   group('SavedComputer', () {
     test('JSON round trip keeps every field (times in Unix seconds)', () {
       final c = mac().copyWith(
         alias: 'Studio',
         keepConnected: false,
+        wifiToo: true,
         lastOnline: DateTime.fromMillisecondsSinceEpoch(1766674800000),
         lastAddr: '192.168.1.20:7423',
         version: '0.7.0',
@@ -75,6 +78,7 @@ void main() {
     });
 
     test('dialOrder puts the last good address first, then the stored order', () {
+      SavedComputer mac({String? lastAddr}) => _mac(lastAddr: lastAddr).copyWith(wifiToo: true);
       expect(mac().dialOrder.map((a) => a.addr), ['100.88.14.7:7423', '192.168.1.20:7423', '192.168.1.21:7423']);
       expect(
         mac(lastAddr: '192.168.1.21:7423').dialOrder.map((a) => a.addr),
@@ -83,6 +87,30 @@ void main() {
       expect(mac(lastAddr: '1.2.3.4:1').dialOrder, mac().addrs, reason: 'unknown last address');
       expect(mac(lastAddr: '192.168.1.21:7423').lastKind, 'lan');
       expect(mac().lastKind, isNull);
+    });
+
+    test('dialOrder leaves Wi-Fi out beside an encrypted address, unless wifiToo', () {
+      List<String> order(List<SavedAddr> addrs, {String? last, bool wifiToo = false}) => [
+        for (final a in mac(lastAddr: last).copyWith(addrs: addrs, wifiToo: wifiToo).dialOrder) a.addr,
+      ];
+      const ts = SavedAddr(addr: '100.88.14.7:7423', kind: 'tailscale');
+      const tls = SavedAddr(addr: 'mac.tail1.ts.net:443', kind: 'https');
+      const lan = SavedAddr(addr: '192.168.1.20:7423', kind: 'lan');
+      // Called https, but its own scheme says plain.
+      const plain = SavedAddr(addr: 'http://192.168.1.9:7423', kind: 'https');
+      expect(order([lan, ts, tls], last: lan.addr), [ts.addr, tls.addr]);
+      expect(order([lan, tls], last: lan.addr), [tls.addr]);
+      expect(order([plain, ts], last: plain.addr), [ts.addr]);
+      expect(order([lan, ts], last: lan.addr, wifiToo: true), [lan.addr, ts.addr]);
+      expect(order([lan]), [lan.addr]);
+      expect(mac().wifiIsChoice, isTrue);
+      expect(mac().copyWith(addrs: [lan]).wifiIsChoice, isFalse);
+      expect(mac().copyWith(addrs: [ts, tls]).wifiIsChoice, isFalse);
+    });
+
+    test('saved before the switch existed: off', () {
+      expect(SavedComputer.fromJson(mac().toJson())!.wifiToo, isFalse);
+      expect(mac().toJson().containsKey('wifiToo'), isFalse);
     });
 
     test('value equality', () {

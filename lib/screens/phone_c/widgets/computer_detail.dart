@@ -90,6 +90,8 @@ class _ComputerDetailState extends State<ComputerDetail> {
           setState(() => _keepConnected = !keep);
           this.context.read<ComputerActions>().setKeepConnected(c.id, !keep);
         },
+        // The page's own context: the menu's is gone once the dialog closes.
+        onWifiToo: () => toggleWifiToo(this.context, c),
         onForget: () async {
           // The menu's context goes away when the computer does: leave with
           // the page's own context.
@@ -172,6 +174,8 @@ class _ProjectsTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
       children: [
+        if (c.wifiHeld)
+          Padding(padding: const EdgeInsets.fromLTRB(6, 4, 0, 8), child: WifiHeldNote(c)),
         if (projects.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),

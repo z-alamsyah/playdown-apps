@@ -9,6 +9,7 @@ import 'package:playdown_mobile/app/router.dart' show Routes;
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/features/computers/data/computer_color.dart';
 import 'package:playdown_mobile/features/computers/data/computer.dart';
+import 'package:playdown_mobile/features/computers/ui/computer_view.dart' show ComputerTexts;
 import 'package:playdown_mobile/screens/phone_c/p6.dart';
 import 'package:playdown_mobile/screens/phone_c/p7.dart';
 import 'package:playdown_mobile/screens/tablet_a/t5.dart';
@@ -84,7 +85,7 @@ void main() {
       await pump(tester);
       links.set('mini', up(addr: '10.0.2.2:7499', kind: 'lan', viewOnly: true));
       await tester.pumpAndSettle();
-      expect(find.text('Connected · Wi-Fi · View only'), findsOneWidget);
+      expect(find.text('Wi-Fi, not encrypted · View only'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
     });
 
@@ -217,6 +218,46 @@ void main() {
       expect(find.text('Keep connected: Off'), findsOneWidget);
     });
 
+    testWidgets('⋮ Use Wi-Fi too: warns, turns on, off without a question', (tester) async {
+      await pump(tester, 'mb');
+      Future<void> tapEntry(String label) async {
+        await tester.tap(find.byTooltip('More'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await tapEntry('Use Wi-Fi too: Off');
+      expect(find.text('Also connect over Wi-Fi?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(store.all.first.wifiToo, isFalse);
+      await tapEntry('Use Wi-Fi too: Off');
+      await tester.tap(find.text('Turn on'));
+      await tester.pumpAndSettle();
+      expect(store.all.first.wifiToo, isTrue);
+      await tapEntry('Use Wi-Fi too: On');
+      expect(store.all.first.wifiToo, isFalse);
+    });
+
+    testWidgets('offline with Wi-Fi off: says why and offers it; a Wi-Fi only computer has no such choice', (tester) async {
+      links.set('mb', const LinkStatus(state: LinkState.down, error: 'refused'));
+      await pump(tester, 'mb');
+      expect(find.text(ComputerTexts.wifiHeld), findsOneWidget);
+      await tester.tap(find.text('Use Wi-Fi…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Turn on'));
+      await tester.pumpAndSettle();
+      expect(store.all.first.wifiToo, isTrue);
+      expect(find.text(ComputerTexts.wifiHeld), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, 'mini');
+      expect(find.text(ComputerTexts.wifiHeld), findsNothing);
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Use Wi-Fi'), findsNothing);
+    });
+
     testWidgets('⋮ Forget: confirm, self-unpair, forget, back to the list', (tester) async {
       await pump(tester, 'mb');
       await tester.tap(find.byTooltip('More'));
@@ -303,9 +344,27 @@ void main() {
       expect(find.text('at ${Routes.tFolderOf('mb', '/Users/me/work/web-app', session: 's1')}'), findsOneWidget);
     });
 
+    testWidgets('Wi-Fi switch: asks before turning on; offline says why', (tester) async {
+      links.set('mb', const LinkStatus(state: LinkState.down, error: 'refused'));
+      await pump(tester);
+      expect(find.text(ComputerTexts.wifiHeld), findsOneWidget);
+      final row = find.ancestor(of: find.text(ComputerTexts.wifiTooRow), matching: find.byType(PdSettingsRow));
+      final sw = find.descendant(of: row, matching: find.byType(PdSwitch));
+      await tester.tap(sw);
+      await tester.pumpAndSettle();
+      expect(store.all.first.wifiToo, isFalse);
+      await tester.tap(find.text('Turn on'));
+      await tester.pumpAndSettle();
+      expect(store.all.first.wifiToo, isTrue);
+      expect(find.text(ComputerTexts.wifiHeld), findsNothing);
+      await tester.tap(sw);
+      await tester.pumpAndSettle();
+      expect(store.all.first.wifiToo, isFalse);
+    });
+
     testWidgets('keep connected switch writes the store; Edit and Forget work', (tester) async {
       await pump(tester);
-      await tester.tap(find.byType(PdSwitch));
+      await tester.tap(find.byType(PdSwitch).first);
       await tester.pumpAndSettle();
       expect(store.all.first.keepConnected, isFalse);
 

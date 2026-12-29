@@ -124,6 +124,10 @@ class LinkAddr {
     return _kind == 'https';
   }
 
+  /// What goes to it cannot be read on the way: TLS, or Tailscale's own
+  /// tunnel. Anything else (Wi-Fi) shows the device key to the network.
+  bool get encrypted => secure || kind == 'tailscale';
+
   String get host {
     final u = _urlForm(addr);
     if (u != null) return u.host;
@@ -634,14 +638,30 @@ class PdLink implements ChatLink {
     unawaited(_open());
   }
 
-  /// New addresses (or preferred address) for the same computer and key:
-  /// kept for the next connect, the open socket stays.
+  /// New addresses (or preferred address) for the same computer and key: kept
+  /// for the next connect. The open socket stays while its address is still
+  /// listed; else (Wi-Fi was turned off for it) the link moves at once, as
+  /// downloads and the browser send the key to the address the link is up on.
   void retarget(LinkTarget t) {
     final old = _target;
     if (old == null || !old.sameKey(t)) return connect(t);
     _target = t;
     final good = _good;
-    if (good != null && !t.addrs.any((a) => a.addr == good.addr)) _good = null;
+    bool listed(String addr) => t.addrs.any((a) => a.addr == addr);
+    if (good != null && !listed(good.addr)) _good = null;
+    if (!_wanted || _disposed) return;
+    final up = _sock != null;
+    final moved = up
+        ? good != null && _good == null
+        : _status.state == LinkState.connecting && old.addrs.any((a) => !listed(a.addr));
+    if (moved) {
+      _drop(LinkState.down);
+      if (up) _emit({'ev': 'close'});
+      _backoff = backoffMin;
+      unawaited(_open());
+    } else if (t.addrs.any((a) => !old.addrs.any((o) => o.addr == a.addr))) {
+      retryNow(); // another way to reach it: no waiting for the backoff
+    }
   }
 
   void disconnect() {
@@ -1313,7 +1333,7 @@ class LinkHub {
   Set<String> get kept => Set.unmodifiable(_keep);
 
   /// Start (or keep) [computer]'s link on [target]. The same key with other
-  /// addresses keeps the open socket; a removed computer is not retried for
+  /// addresses keeps the open socket (see [PdLink.retarget]); a removed computer is not retried for
   /// the same key (a new pairing brings a new key).
   void connect(String computer, LinkTarget target) {
     final l = link(computer);
