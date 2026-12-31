@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/sync/chat_sync.dart' show PictureError;
 import '../chrome/screen_image.dart';
+import 'look.dart';
 import 'markdown.dart';
 
 /// Texts of the viewer (PhoneChat.svelte; the failure lines are this app's).
@@ -46,6 +47,7 @@ class BubbleAttachments extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (ChatLook.attachments case final look?) return look(context, this);
     return Wrap(
       alignment: WrapAlignment.end,
       spacing: 6,

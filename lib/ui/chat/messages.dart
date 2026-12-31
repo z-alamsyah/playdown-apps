@@ -8,6 +8,7 @@ import '../../app/theme/tokens.dart';
 import '../../data/models.dart';
 import 'blocks.dart';
 import 'css_box.dart';
+import 'look.dart';
 import 'markdown.dart';
 
 /// Colour of a status dot (`.d`, `.dd`, `.sic i`).
@@ -52,7 +53,11 @@ class UserBubble extends StatelessWidget {
         final style = _chatText();
         final cmd = command;
         final Widget? said = cmd == null
-            ? (text.isEmpty && attachments != null ? null : Text(text, style: style))
+            ? (text.isEmpty && attachments != null
+                  ? null
+                  : ChatLook.words == null
+                  ? Text(text, style: style)
+                  : Text.rich(ChatLook.span(text, style), style: style))
             : Text.rich(
                 TextSpan(
                   children: [
@@ -62,7 +67,7 @@ class UserBubble extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    TextSpan(text: text),
+                    ChatLook.span(text, style),
                   ],
                 ),
                 style: style,
@@ -80,8 +85,8 @@ class UserBubble extends StatelessWidget {
         final bubble = ConstrainedBox(
           constraints: BoxConstraints(maxWidth: c.maxWidth * 0.8),
           child: SnapBox(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: const BoxDecoration(
+            padding: ChatLook.bubblePadding ?? const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: ChatLook.bubble ?? const BoxDecoration(
               color: PdColors.userBubble,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(PdRadius.r18),

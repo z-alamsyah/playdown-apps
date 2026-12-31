@@ -26,6 +26,7 @@ import 'package:flutter/services.dart';
 
 import '../../app/icons.dart';
 import '../../app/theme/tokens.dart';
+import 'look.dart';
 
 /// Live voice state shown in the composer (P4e).
 @immutable
@@ -232,14 +233,14 @@ class _ComposerState extends State<Composer> {
     super.dispose();
   }
 
-  TextStyle get _inputStyle => TextStyle(
+  TextStyle get _inputStyle => ChatLook.of(TextStyle(
     fontFamily: PdFonts.sans,
     fontSize: PdFontSize.s15,
     color: PdColors.text,
     height: 18 / 15, // CSS line-height: normal → 18px line box in the reference
     letterSpacing: 0,
     leadingDistribution: TextLeadingDistribution.even,
-  );
+  ));
 
   @override
   Widget build(BuildContext context) {

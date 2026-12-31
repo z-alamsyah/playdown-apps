@@ -14,6 +14,7 @@ import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderTable;
 import 'package:flutter/widgets.dart';
 import 'package:markdown/markdown.dart' as md;
 
@@ -23,6 +24,7 @@ import 'blocks.dart';
 import 'chat_scope.dart';
 import 'css_box.dart';
 import 'link_target.dart';
+import 'look.dart';
 
 /// Callback for a tapped link: the raw `href`.
 typedef MdLinkTap = void Function(String href);
@@ -37,6 +39,8 @@ class MdHeadingStyle {
     this.bottom = 0,
     this.rule = false,
     this.rulePadding = 0,
+    this.lineHeight,
+    this.color,
   });
 
   final double fontSize;
@@ -49,6 +53,10 @@ class MdHeadingStyle {
 
   /// Space between the text and the rule (`.prev h1` padding-bottom 6).
   final double rulePadding;
+
+  /// Null: those of the text around it.
+  final double? lineHeight;
+  final Color? color;
 }
 
 /// Everything the renderer needs to know about one markdown look.
@@ -83,6 +91,12 @@ class MdStyle {
     this.codeBlockPadding = const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     this.quoteBorderColor = PdColors.outline,
     this.ruleMargin = 12,
+    this.ruleHeight = 1,
+    this.listItemGap = 0,
+    this.tableHeaderWeight = FontWeight.w700,
+    this.tableStripe,
+    this.tableFills = true,
+    this.codeLinkColor,
   });
 
   /// Base font size of paragraphs and list items.
@@ -125,6 +139,20 @@ class MdStyle {
   final EdgeInsets codeBlockPadding;
   final Color quoteBorderColor;
   final double ruleMargin;
+  final double ruleHeight;
+
+  /// Margin above and below a list item.
+  final double listItemGap;
+  final FontWeight tableHeaderWeight;
+
+  /// Background of every second row of a table.
+  final Color? tableStripe;
+
+  /// As wide as the chat; false: as its words.
+  final bool tableFills;
+
+  /// `code` that names a page or a file; null: as the other `code`.
+  final Color? codeLinkColor;
 
   /// `.chat`: 14.5 / 1.5, `p` 0 0 8, `table.md` 2 0 10, inline code in
   /// --primary (T3/T3c/T3d/T3e chat: `code.k style="color:var(--primary)"`).
@@ -188,11 +216,17 @@ class MdStyle {
     codeBlockPadding: codeBlockPadding,
     quoteBorderColor: quoteBorderColor,
     ruleMargin: ruleMargin,
+    ruleHeight: ruleHeight,
+    listItemGap: listItemGap,
+    tableHeaderWeight: tableHeaderWeight,
+    tableStripe: tableStripe,
+    tableFills: tableFills,
+    codeLinkColor: codeLinkColor,
   );
 
   /// Base text style at [size] (defaults to [fontSize]) with the inherited
   /// line-height factor, like CSS `line-height: 1.5` on the container.
-  TextStyle text({double? size, FontWeight weight = FontWeight.w400, Color? color}) => TextStyle(
+  TextStyle text({double? size, FontWeight weight = FontWeight.w400, Color? color}) => ChatLook.of(TextStyle(
     fontFamily: PdFonts.sans,
     fontFamilyFallback: PdFonts.sansFallback,
     fontSize: size ?? fontSize,
@@ -202,9 +236,9 @@ class MdStyle {
     letterSpacing: 0,
     leadingDistribution: TextLeadingDistribution.even,
     decoration: TextDecoration.none,
-  );
+  ));
 
-  TextStyle mono({required double size, double? height, Color? color}) => TextStyle(
+  TextStyle mono({required double size, double? height, Color? color}) => ChatLook.of(TextStyle(
     fontFamily: PdFonts.mono,
     fontFamilyFallback: PdFonts.monoFallback,
     fontSize: size,
@@ -213,7 +247,7 @@ class MdStyle {
     letterSpacing: 0,
     leadingDistribution: TextLeadingDistribution.even,
     decoration: TextDecoration.none,
-  );
+  ));
 }
 
 // ---------------------------------------------------------------- parsing
@@ -253,8 +287,10 @@ String _decodeEntities(String s) {
 
 /// Renders parsed markdown into [ChatBlock]s (so a chat list can collapse the
 /// margins with the blocks around it, as the browser does).
-List<ChatBlock> markdownBlocks(String source, {MdStyle style = MdStyle.chat, MdLinkTap? onTapLink}) =>
-    _MdBlockBuilder(style, onTapLink).blocks(parseMarkdown(source), style.text(), 0);
+List<ChatBlock> markdownBlocks(String source, {MdStyle style = MdStyle.chat, MdLinkTap? onTapLink}) {
+  final s = identical(style, MdStyle.chat) ? ChatLook.markdown ?? style : style;
+  return _MdBlockBuilder(s, onTapLink).blocks(parseMarkdown(source), s.text(), 0);
+}
 
 class _MdBlockBuilder {
   _MdBlockBuilder(this.s, this.onTapLink);
@@ -317,7 +353,7 @@ class _MdBlockBuilder {
         return ChatBlock(
           SnapBox(
             decoration: BoxDecoration(color: s.tableBorderColor),
-            child: const SizedBox(height: 1),
+            child: SizedBox(height: s.ruleHeight),
           ),
           top: s.ruleMargin,
           bottom: s.ruleMargin,
@@ -335,7 +371,8 @@ class _MdBlockBuilder {
   ChatBlock _heading(md.Element e, TextStyle base) {
     final level = int.parse(e.tag.substring(1));
     final h = s.heading(level);
-    Widget child = _inline(e.children ?? const [], base.copyWith(fontSize: h.fontSize, fontWeight: h.weight));
+    final look = base.copyWith(fontSize: h.fontSize, fontWeight: h.weight, height: h.lineHeight, color: h.color);
+    Widget child = _inline(e.children ?? const [], ChatLook.of(look));
     if (h.rule) {
       child = SnapBox(
         padding: EdgeInsets.only(bottom: h.rulePadding),
@@ -385,7 +422,7 @@ class _MdBlockBuilder {
       );
       final first = content.isEmpty ? 0.0 : content.first.top;
       final last = content.isEmpty ? 0.0 : content.last.bottom;
-      items.add(ChatBlock(row, top: first, bottom: last));
+      items.add(ChatBlock(row, top: math.max(first, s.listItemGap), bottom: math.max(last, s.listItemGap)));
       i++;
     }
     return BlockColumn.asBlock(items, bottom: depth == 0 ? s.listBottom : 0);
@@ -407,8 +444,8 @@ class _MdBlockBuilder {
           scrollDirection: Axis.horizontal,
           child: CssText.wrap(
             s.mono(size: s.codeBlockFontSize, height: s.codeBlockLineHeight),
-            Text(
-              code,
+            Text.rich(
+              ChatLook.span(code, s.mono(size: s.codeBlockFontSize, height: s.codeBlockLineHeight)),
               softWrap: false,
               style: s.mono(size: s.codeBlockFontSize, height: s.codeBlockLineHeight),
             ),
@@ -436,18 +473,25 @@ class _MdBlockBuilder {
     if (cols == 0) return const SizedBox.shrink();
     final cellBorder = BorderSide(color: s.tableBorderColor);
     final tableRows = <TableRow>[];
-    for (final r in rows) {
+    for (final (y, r) in rows.indexed) {
       final cells = (r.children ?? const <md.Node>[]).whereType<md.Element>().toList();
       tableRows.add(
-        TableRow(children: [for (var x = 0; x < cols; x++) _tableCell(x < cells.length ? cells[x] : null, cellBorder)]),
+        TableRow(
+          // The first row is the header.
+          decoration: s.tableStripe == null || y == 0 || y.isOdd ? null : BoxDecoration(color: s.tableStripe),
+          children: [for (var x = 0; x < cols; x++) _tableCell(x < cells.length ? cells[x] : null, cellBorder)]),
       );
     }
-    return SnapBox(
+    final drawn = SnapBox(
       decoration: BoxDecoration(
         border: Border(top: cellBorder, left: cellBorder),
       ),
-      child: Table(defaultColumnWidth: const _ContentColumnWidth(), children: tableRows),
+      child: Table(
+        defaultColumnWidth: s.tableFills ? const _ContentColumnWidth() : const _WordsColumnWidth(),
+        children: tableRows,
+      ),
     );
+    return s.tableFills ? drawn : Align(alignment: Alignment.topLeft, child: drawn);
   }
 
   Widget _tableCell(md.Element? cell, BorderSide border) {
@@ -457,7 +501,7 @@ class _MdBlockBuilder {
       'right' => TextAlign.right,
       _ => TextAlign.left,
     };
-    final style = s.text(size: s.tableFontSize, weight: header ? FontWeight.w700 : FontWeight.w400);
+    final style = s.text(size: s.tableFontSize, weight: header ? s.tableHeaderWeight : FontWeight.w400);
     return TableCell(
       verticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
       child: SnapBox(
@@ -516,6 +560,35 @@ class _ContentColumnWidth extends TableColumnWidth {
 
   @override
   double? flex(Iterable<RenderBox> cells) => math.max(1.0, maxIntrinsicWidth(cells, 0));
+}
+
+/// CSS `width: max-content; max-width: 100%`: as wide as the words. When that
+/// is too wide every column has its longest word, and what is left is shared
+/// by how much more each would like.
+class _WordsColumnWidth extends TableColumnWidth {
+  const _WordsColumnWidth();
+
+  static double _least(Iterable<RenderBox> cells) =>
+      cells.fold(0.0, (m, c) => math.max(m, c.getMinIntrinsicWidth(double.infinity)));
+  static double _most(Iterable<RenderBox> cells) =>
+      cells.fold(0.0, (m, c) => math.max(m, c.getMaxIntrinsicWidth(double.infinity)));
+
+  @override
+  double minIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) => _least(cells);
+
+  @override
+  double maxIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) {
+    final most = _most(cells), table = cells.firstOrNull?.parent;
+    if (!containerWidth.isFinite || table is! RenderTable) return most;
+    var allLeast = 0.0, allMost = 0.0;
+    for (var x = 0; x < table.columns; x++) {
+      allLeast += _least(table.column(x));
+      allMost += _most(table.column(x));
+    }
+    if (allMost <= containerWidth) return most;
+    final least = _least(cells), left = containerWidth - allLeast;
+    return left <= 0 ? least : least + left * (most - least) / (allMost - allLeast);
+  }
 }
 
 // ---------------------------------------------------------------- inline
@@ -626,16 +699,12 @@ class _MarkdownInlineState extends State<MarkdownInline> {
         final text = _decodeEntities(n.text).replaceAll('\n', ' ');
         if (text.isEmpty) continue;
         if (href != null || widget.onTapLink == null) {
-          out.add(TextSpan(text: text, style: style, recognizer: _link(href)));
+          out.add(ChatLook.span(text, style, _link(href)));
           continue;
         }
         for (final (part, link) in linksIn(text)) {
           out.add(
-            TextSpan(
-              text: part,
-              style: link ? style.copyWith(color: s.linkColor) : style,
-              recognizer: link ? _link(part) : null,
-            ),
+            ChatLook.span(part, link ? style.copyWith(color: s.linkColor) : style, link ? _link(part) : null),
           );
         }
         continue;
@@ -714,9 +783,9 @@ class _MarkdownInlineState extends State<MarkdownInline> {
   /// One that names a page or a file is tapped like a link.
   InlineSpan _code(String text, String? href) {
     final s = widget.mdStyle;
-    final color = href != null ? s.linkColor : s.inlineCodeColor;
     final tap = widget.onTapLink;
     final link = tap == null ? null : href ?? (linkTarget(text) == null ? null : text);
+    final color = href != null ? s.linkColor : (link == null ? null : s.codeLinkColor) ?? s.inlineCodeColor;
     Widget tappable(Widget child) => link == null
         ? child
         : GestureDetector(

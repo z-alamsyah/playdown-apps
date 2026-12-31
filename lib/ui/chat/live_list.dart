@@ -47,6 +47,7 @@ import 'blocks.dart';
 import 'chat_list.dart';
 import 'chat_scope.dart';
 import 'live_format.dart';
+import 'look.dart';
 import 'markdown.dart';
 import 'turns.dart';
 
@@ -976,7 +977,12 @@ class PinnedMessage extends StatelessWidget {
             ),
             boxShadow: const [BoxShadow(color: PdColors.shadow50, blurRadius: 14, offset: Offset(0, 4))],
           ),
-          child: Text(oneLine(text), maxLines: 1, overflow: TextOverflow.ellipsis, style: MdStyle.chat.text(size: PdFontSize.s13_5)),
+          child: Text.rich(
+            ChatLook.span(oneLine(text), MdStyle.chat.text(size: PdFontSize.s13_5)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: MdStyle.chat.text(size: PdFontSize.s13_5),
+          ),
         ),
       ),
     );
