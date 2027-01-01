@@ -4,6 +4,7 @@
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -235,6 +236,25 @@ void main() {
     expect(c.following, isTrue);
     await t.pump();
     expect(find.text('Latest'), findsNothing);
+  });
+
+  testWidgets('scrolled up only a little nothing moves either, and back at the bottom it follows', (t) async {
+    _size(t);
+    final v = await _pumpList(t, _view(0, 30));
+    await t.pumpAndSettle();
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)..hover(t.getCenter(find.byType(CustomScrollView)));
+    await t.sendEventToBinding(mouse.scroll(const Offset(0, -30)));
+    await t.pump();
+    final (key, before) = _firstVisible(t);
+    v.value = _view(0, 31);
+    await t.pump();
+    expect(_offsetOf(t, key), before);
+
+    await t.sendEventToBinding(mouse.scroll(const Offset(0, 5000)));
+    await t.pump();
+    v.value = _view(0, 32);
+    await t.pump();
+    expect(_position(t).pixels, _position(t).maxScrollExtent);
   });
 
   testWidgets('a sent message becomes its turn with no visible change (no frame with both or neither)', (t) async {

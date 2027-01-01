@@ -25,6 +25,21 @@ abstract final class ChatLook {
   /// The pictures and files in it.
   static Widget Function(BuildContext context, BubbleAttachments all)? attachments;
 
+  /// Holding a message opens its menu. Not with a mouse: there one holds and
+  /// moves to select words, and the menu has a button of its own.
+  static bool holdForMenu = true;
+
+  /// Your message with more than [over] lines shows the first [show] and "…";
+  /// a click shows all of it, the next one folds it again. Null: never.
+  static ({int over, int show})? fold;
+
+  /// Around everything with words to select that scrolls.
+  static Widget Function(Widget scrollable)? scrolls;
+  static Widget scrolling(Widget scrollable) => scrolls?.call(scrollable) ?? scrollable;
+
+  /// "Latest" scrolls to the end; else it is there at once.
+  static bool glides = false;
+
   static TextStyle of(TextStyle style) => text?.call(style) ?? style;
 
   static TextSpan span(String words, TextStyle style, [GestureRecognizer? tap]) =>

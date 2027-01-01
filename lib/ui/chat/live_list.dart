@@ -300,12 +300,74 @@ class _LiveChatListState extends State<LiveChatList> {
   // ------------------------------------------------------------ scrolling
 
   void _follow() {
+    _gliding = null;
     _scroll.following = true;
     _showLatest.value = false;
     if (_scroll.hasClients) {
       final p = _scroll.position;
       if (p.pixels != p.maxScrollExtent) p.jumpTo(p.maxScrollExtent);
     }
+  }
+
+  /// The number of the glide that goes on.
+  int? _gliding;
+  int _glides = 0;
+
+  /// To the bottom, as seen by the eye: of a long way only its last screens.
+  Future<void> _glide() async {
+    if (!ChatLook.glides || !_scroll.hasClients || MediaQuery.disableAnimationsOf(context)) return _follow();
+    final mine = _gliding = ++_glides, p = _scroll.position;
+    // Following would be there at once.
+    _scroll.following = false;
+    _showLatest.value = false;
+    final far = 2 * p.viewportDimension;
+    if (p.maxScrollExtent - p.pixels > far) {
+      p.jumpTo(p.maxScrollExtent - far);
+      // What is there is known, and with it how long the rest is.
+      await SchedulerBinding.instance.endOfFrame;
+    }
+    // Its rows are measured on the way: the end can move.
+    for (var i = 0; i < 4; i++) {
+      if (!mounted || _gliding != mine || !_scroll.hasClients) return;
+      final p = _scroll.position, to = p.maxScrollExtent;
+      if (to - p.pixels <= 1) break;
+      await p.animateTo(
+        to,
+        duration: Duration(milliseconds: i == 0 ? 420 : 120),
+        curve: i == 0 ? Curves.easeOutCubic : Curves.easeOut,
+      );
+      // Someone scrolls.
+      if (!mounted || !_scroll.hasClients || (_scroll.position.pixels - to).abs() > 1) break;
+    }
+    if (!mounted || _gliding != mine) return;
+    _gliding = null;
+    if (!_scroll.hasClients) return;
+    final q = _scroll.position;
+    _scroll.following = q.maxScrollExtent - q.pixels <= LiveChatList.followSlop;
+    if (_scroll.following) _follow();
+    _updateLatest(q);
+  }
+
+  /// [ChatUiState.keepTop]: [change] makes the message at [row] longer or
+  /// shorter. Its top stays; [show]: comes into view if it is above it.
+  void _keepTop(BuildContext row, VoidCallback change, {required bool show}) {
+    double? top() {
+      final box = row.mounted ? row.findRenderObject() : null, port = mounted ? context.findRenderObject() : null;
+      return box is RenderBox && box.attached && port != null ? box.localToGlobal(Offset.zero, ancestor: port).dy : null;
+    }
+
+    final was = top();
+    _scroll.following = false;
+    change();
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final now = top();
+      if (was == null || now == null || !_scroll.hasClients) return;
+      final p = _scroll.position;
+      final to = (p.pixels + now - (show ? math.max(was, 8) : was)).clamp(p.minScrollExtent, p.maxScrollExtent);
+      if ((to - p.pixels).abs() > .5) p.jumpTo(to);
+      _scroll.following = p.maxScrollExtent - p.pixels <= 1;
+      _updateLatest(p);
+    });
   }
 
   /// Lets go of turns far above, if the view is at the bottom. Never one of
@@ -322,7 +384,14 @@ class _LiveChatListState extends State<LiveChatList> {
     _schedulePin();
     final m = n.metrics;
     if (n is ScrollUpdateNotification) {
-      _scroll.following = m.maxScrollExtent - m.pixels <= LiveChatList.followSlop;
+      final left = m.maxScrollExtent - m.pixels;
+      // Up, even a little: what grows below must not pull the view back down.
+      if ((n.scrollDelta ?? 0) < 0) {
+        if (left > 1) _scroll.following = false;
+        _gliding = null;
+      } else if (_gliding == null) {
+        _scroll.following = left <= LiveChatList.followSlop;
+      }
     }
     if (n is ScrollUpdateNotification || n is ScrollEndNotification) _checkTop(user: true);
     if (n is ScrollEndNotification && widget.view.turns.length > LiveChatList.manyTurns) {
@@ -446,7 +515,16 @@ class _LiveChatListState extends State<LiveChatList> {
   }
 
   void _updateLatest(ScrollMetrics m) {
-    _showLatest.value = !_scroll.following && m.maxScrollExtent - m.pixels > LiveChatList.followSlop;
+    final show = !_scroll.following && _gliding == null && m.maxScrollExtent - m.pixels > LiveChatList.followSlop;
+    if (show == _showLatest.value) return;
+    // Scrolling can start or end during layout.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) _updateLatest(_scroll.position);
+      });
+      return;
+    }
+    _showLatest.value = show;
   }
 
   void _checkTop({required bool user}) {
@@ -609,7 +687,7 @@ class _LiveChatListState extends State<LiveChatList> {
   /// Holding Claude's reply opens its menu (your bubble takes its own).
   Widget _holdable(int ix, Widget row) => Listener(
     onPointerDown: (_) => _ui.pressedLink = null,
-    child: GestureDetector(
+    child: !ChatLook.holdForMenu ? row : GestureDetector(
       onLongPressStart: (d) {
         final open = _ui.onPress;
         final turns = widget.view.turns;
@@ -669,6 +747,7 @@ class _LiveChatListState extends State<LiveChatList> {
     final turns = v.turns;
     final sends = v.sends;
     final extra = w.extra;
+    _ui.keepTop = _keepTop;
     _place(turns);
     _trim(turns, sends);
 
@@ -799,7 +878,7 @@ class _LiveChatListState extends State<LiveChatList> {
           onNotification: _onMetrics,
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
-            child: CustomScrollView(
+            child: ChatLook.scrolling(CustomScrollView(
               controller: _scroll,
               physics: w.physics,
               center: _centerKey,
@@ -834,7 +913,7 @@ class _LiveChatListState extends State<LiveChatList> {
                 ),
                 SliverToBoxAdapter(child: SizedBox(height: w.padding.bottom + trailing)),
               ],
-            ),
+            )),
           ),
         ),
         ValueListenableBuilder(
@@ -861,7 +940,7 @@ class _LiveChatListState extends State<LiveChatList> {
           child: ValueListenableBuilder<bool>(
             valueListenable: _showLatest,
             builder: (context, show, _) =>
-                show ? Center(child: LatestButton(onTap: _follow)) : const SizedBox.shrink(),
+                show ? Center(child: LatestButton(onTap: () => unawaited(_glide()))) : const SizedBox.shrink(),
           ),
         ),
       ],

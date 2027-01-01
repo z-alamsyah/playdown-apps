@@ -106,6 +106,25 @@ class ChatUiState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- your long messages ([ChatLook.fold]) ----
+
+  /// Folds or unfolds a message ([change]) with its top where it is, or in
+  /// view if [show] (set by the list).
+  void Function(BuildContext context, VoidCallback change, {required bool show})? keepTop;
+
+  /// Words are selected: a click lets go of them and does nothing else.
+  bool Function()? hasSelection;
+
+  bool _unfolded = false;
+
+  /// All of them are open (while words are looked for).
+  bool get unfolded => _unfolded;
+  set unfolded(bool on) {
+    if (on == _unfolded) return;
+    _unfolded = on;
+    notifyListeners();
+  }
+
   // ---- question cards ----
 
   final Map<String, List<String>> _picks = {};

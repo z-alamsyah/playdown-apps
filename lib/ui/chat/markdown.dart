@@ -440,7 +440,7 @@ class _MdBlockBuilder {
           border: Border.all(color: s.codeBlockBorder),
           borderRadius: BorderRadius.circular(s.codeBlockRadius),
         ),
-        child: SingleChildScrollView(
+        child: ChatLook.scrolling(SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: CssText.wrap(
             s.mono(size: s.codeBlockFontSize, height: s.codeBlockLineHeight),
@@ -450,7 +450,7 @@ class _MdBlockBuilder {
               style: s.mono(size: s.codeBlockFontSize, height: s.codeBlockLineHeight),
             ),
           ),
-        ),
+        )),
       ),
       bottom: s.paragraphBottom,
     );

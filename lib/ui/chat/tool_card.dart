@@ -24,6 +24,7 @@ import 'blocks.dart';
 import 'chat_scope.dart';
 import 'css_box.dart';
 import 'live_format.dart';
+import 'look.dart';
 import 'markdown.dart';
 import 'messages.dart';
 import 'turns.dart' show liveRowBlocks;
@@ -67,7 +68,7 @@ class ChatCodeBlock extends StatelessWidget {
     final t = Text(text, style: chatCodeStyle(), softWrap: wrap);
     return _CodeBox(
       maxHeight: maxHeight,
-      child: wrap ? t : SingleChildScrollView(scrollDirection: Axis.horizontal, child: t),
+      child: wrap ? t : ChatLook.scrolling(SingleChildScrollView(scrollDirection: Axis.horizontal, child: t)),
     );
   }
 }
@@ -89,7 +90,7 @@ class _CodeBox extends StatelessWidget {
       borderRadius: BorderRadius.circular(PdRadius.r8),
     ),
     clipBehavior: Clip.antiAlias,
-    child: SingleChildScrollView(padding: padding, child: child),
+    child: ChatLook.scrolling(SingleChildScrollView(padding: padding, child: child)),
   );
 }
 
@@ -106,7 +107,7 @@ class ChatDiffBlock extends StatelessWidget {
     return _CodeBox(
       maxHeight: maxHeight,
       padding: const EdgeInsets.symmetric(vertical: 9),
-      child: SingleChildScrollView(
+      child: ChatLook.scrolling(SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: IntrinsicWidth(
           child: Column(
@@ -117,7 +118,7 @@ class ChatDiffBlock extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 

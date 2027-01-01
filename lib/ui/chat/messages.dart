@@ -2,6 +2,7 @@
 // inline permission card. Each one also has a `block()` helper returning the
 // widget with its CSS margins (see blocks.dart) for use in a chat list.
 
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout, kLongPressTimeout, kPrimaryButton;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
@@ -30,7 +31,7 @@ TextStyle _chatText({
 /// `.ububble`: right aligned, max 80 % of the chat width, #1f3a5f, padding
 /// 9 14, radius 18 18 4 18, 14.5 / 1.5. Margin 4 0 4 auto.
 class UserBubble extends StatelessWidget {
-  const UserBubble(this.text, {super.key, this.onLongPressStart, this.attachments, this.command});
+  const UserBubble(this.text, {super.key, this.onLongPressStart, this.attachments, this.command, this.open = false, this.onFold});
 
   final String text;
   final GestureLongPressStartCallback? onLongPressStart;
@@ -42,7 +43,39 @@ class UserBubble extends StatelessWidget {
   /// the code font (live chats).
   final String? command;
 
+  /// A message longer than [ChatLook.fold] is shown in full.
+  final bool open;
+
+  /// Asked as the mouse goes down: what a click does then, null = nothing.
+  /// Without it nothing is folded.
+  final VoidCallback? Function()? onFold;
+
   static const margin = 4.0;
+
+  /// Where the lines to show end, if [text] has too many for [width].
+  int? _foldAt(BuildContext context, TextStyle style, double width) {
+    final fold = ChatLook.fold;
+    if (fold == null || onFold == null || text.length <= fold.over) return null;
+    // More than that need not be measured.
+    var end = -1;
+    for (var n = 0; n <= fold.over; n++) {
+      end = text.indexOf('\n', end + 1);
+      if (end < 0) break;
+    }
+    final painter = TextPainter(
+      text: ChatLook.span(end < 0 ? text : text.substring(0, end), style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width);
+    final lines = painter.computeLineMetrics();
+    int? at;
+    if (lines.length > fold.over) {
+      final next = lines[fold.show];
+      at = painter.getPositionForOffset(Offset(0, next.baseline - next.ascent / 2)).offset;
+    }
+    painter.dispose();
+    return at;
+  }
 
   ChatBlock block() => ChatBlock(this, top: margin, bottom: margin);
 
@@ -52,7 +85,10 @@ class UserBubble extends StatelessWidget {
       builder: (context, c) {
         final style = _chatText();
         final cmd = command;
-        final Widget? said = cmd == null
+        final padding = ChatLook.bubblePadding ?? const EdgeInsets.symmetric(horizontal: 14, vertical: 9);
+        final foldAt = _foldAt(context, style, c.maxWidth * 0.8 - padding.horizontal);
+        final text = foldAt == null || open ? this.text : this.text.substring(0, foldAt).trimRight();
+        Widget? said = cmd == null
             ? (text.isEmpty && attachments != null
                   ? null
                   : ChatLook.words == null
@@ -72,6 +108,26 @@ class UserBubble extends StatelessWidget {
                 ),
                 style: style,
               );
+        if (foldAt != null) {
+          said = _Foldable(
+            onFold: onFold!,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                said!,
+                // Not a part of what is copied.
+                if (!open)
+                  SelectionContainer.disabled(
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: Text('…', semanticsLabel: 'Show all', style: style.copyWith(color: PdColors.primary)),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        }
         final content = attachments == null
             ? CssText.wrap(style, said!)
             : Column(
@@ -85,7 +141,7 @@ class UserBubble extends StatelessWidget {
         final bubble = ConstrainedBox(
           constraints: BoxConstraints(maxWidth: c.maxWidth * 0.8),
           child: SnapBox(
-            padding: ChatLook.bubblePadding ?? const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            padding: padding,
             decoration: ChatLook.bubble ?? const BoxDecoration(
               color: PdColors.userBubble,
               borderRadius: BorderRadius.only(
@@ -105,6 +161,44 @@ class UserBubble extends StatelessWidget {
       },
     );
   }
+}
+
+/// A click (not a drag, which selects) folds or unfolds. It listens beside the
+/// gestures, so that words can be selected as anywhere else.
+class _Foldable extends StatefulWidget {
+  const _Foldable({required this.onFold, required this.child});
+
+  final VoidCallback? Function() onFold;
+  final Widget child;
+
+  @override
+  State<_Foldable> createState() => _FoldableState();
+}
+
+class _FoldableState extends State<_Foldable> {
+  PointerDownEvent? _down;
+  Duration? _last;
+  VoidCallback? _then;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.opaque,
+    onPointerDown: (e) {
+      final last = _last;
+      // The second of two clicks selects a word.
+      final again = last != null && e.timeStamp - last < kDoubleTapTimeout;
+      _down = e;
+      _then = e.buttons != kPrimaryButton || again ? null : widget.onFold();
+    },
+    onPointerUp: (e) {
+      final down = _down, then = _then;
+      _down = _then = null;
+      _last = e.timeStamp;
+      if (down == null || then == null) return;
+      if (e.timeStamp - down.timeStamp < kLongPressTimeout && (e.position - down.position).distance < 4) then();
+    },
+    child: widget.child,
+  );
 }
 
 /// `.utime`: right aligned 12px --faint (line 1.5), margin-bottom 8.

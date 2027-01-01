@@ -35,6 +35,7 @@ import '../../data/sync/models.dart';
 import 'blocks.dart';
 import 'chat_scope.dart';
 import 'live_format.dart';
+import 'look.dart';
 import 'markdown.dart';
 import 'messages.dart';
 import 'pictures.dart';
@@ -382,11 +383,27 @@ class _TurnBubbleState extends State<TurnBubble> {
             files: w.files,
             onOpen: w.onOpenPicture ?? (n, thumb) => _open(context, n, thumb),
           );
-    return UserBubble(
-      w.text,
-      attachments: atts,
-      command: w.command,
-      onLongPressStart: w.command == null ? _held : null,
+    final hold = w.command == null && ChatLook.holdForMenu ? _held : null;
+    final ui = _ui;
+    if (ui == null || ChatLook.fold == null || w.command != null) {
+      return UserBubble(w.text, attachments: atts, command: w.command, onLongPressStart: hold);
+    }
+    final key = 'fold:${w.copyKey}';
+    return ListenableBuilder(
+      listenable: ui,
+      builder: (context, _) {
+        final open = ui.unfolded || ui.isOpen(key, false);
+        void flip() => ui.flip(key, open);
+        return UserBubble(
+          w.text,
+          attachments: atts,
+          onLongPressStart: hold,
+          open: open,
+          onFold: () => ui.unfolded || (ui.hasSelection?.call() ?? false)
+              ? null
+              : () => ui.keepTop == null ? flip() : ui.keepTop!(this.context, flip, show: open),
+        );
+      },
     );
   }
 }
