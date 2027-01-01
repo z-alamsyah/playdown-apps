@@ -250,7 +250,7 @@ class _LiveChatBodyState extends State<LiveChatBody> with Listens {
     final turns = context.read<ChatViewCubit>(widget.chat).state.turns;
     for (var i = turns.length - 1; i >= 0; i--) {
       final rows = turns[i].json['rows'];
-      if (rows is List && _hasTool(rows, id)) return _list.revealTurn(turns[i].ix);
+      if (rows is List && _hasTool(rows, id)) return _list.revealTurn(turns[i].ix, glide: true);
     }
     // It may be in a part that was left out.
     for (final t in turns.reversed.where((t) => t.cut > 0)) {
@@ -258,7 +258,7 @@ class _LiveChatBodyState extends State<LiveChatBody> with Listens {
       final rows = _turn(t.ix)?.json['rows'];
       if (rows is! List || !_hasTool(rows, id)) continue;
       await WidgetsBinding.instance.endOfFrame;
-      return _list.revealTurn(t.ix);
+      return _list.revealTurn(t.ix, glide: true);
     }
     return false;
   }

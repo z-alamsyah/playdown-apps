@@ -9,6 +9,7 @@ import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/cubits.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
 import 'package:playdown_mobile/ui/chat/chat.dart';
+import 'package:playdown_mobile/ui/chat/look.dart';
 
 import '../../data/support.dart';
 
@@ -145,5 +146,53 @@ void main() {
     expect(await go, isTrue);
     expect(t.getTopLeft(find.text('Do the long thing').last).dy, inInclusiveRange(0, 200));
     expect(find.text('src/file_0.rs'), findsOneWidget);
+  });
+
+  testWidgets('going to a card glides the last part of the way', (t) async {
+    ChatLook.glides = true;
+    addTearDown(() => ChatLook.glides = false);
+    _size(t);
+    final e = _engine();
+    await t.pump();
+    e.push([_short, _long(150)], 'a');
+    final c = LiveChatController();
+    await _show(t, e.sync.view, c);
+    await t.pump();
+    final p = t.state<ScrollableState>(find.byType(Scrollable).first).position;
+    var there = false;
+    unawaited(c.revealTurn(1, glide: true).then((_) => there = true));
+    final steps = <double>[];
+    for (var i = 0; i < 120 && !there; i++) {
+      final was = p.pixels;
+      await t.pump(const Duration(milliseconds: 16));
+      if (p.pixels != was) steps.add((p.pixels - was).abs());
+    }
+    expect(there, isTrue);
+    expect(t.getTopLeft(find.text('Do the long thing').last).dy, inInclusiveRange(0, 200));
+    expect(steps.where((s) => s < 60).length, greaterThan(8), reason: 'it slows down: $steps');
+    expect(find.text('Latest'), findsOneWidget);
+  });
+
+  testWidgets('who scrolls during the glide stays where they are', (t) async {
+    ChatLook.glides = true;
+    addTearDown(() => ChatLook.glides = false);
+    _size(t);
+    final e = _engine();
+    await t.pump();
+    e.push([_short, _long(60)], 'a');
+    final c = LiveChatController();
+    await _show(t, e.sync.view, c);
+    await t.pump();
+    unawaited(c.revealTurn(1, glide: true));
+    final p = t.state<ScrollableState>(find.byType(Scrollable).first).position;
+    for (var i = 0; i < 200 && p.activity?.velocity == 0; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await t.pump(const Duration(milliseconds: 32));
+    p.jumpTo(p.pixels + 90);
+    final at = p.pixels;
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(p.pixels, at);
   });
 }

@@ -157,6 +157,30 @@ void main() {
       expect(_px(d, w, 5, 65), '#ffe6edf3');
     });
 
+    testWidgets('the stripes of a table repaint', (tester) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: RepaintBoundary(
+            child: Table(
+              children: const [
+                TableRow(
+                  decoration: BoxDecoration(color: bg),
+                  children: [SizedBox(height: 20)],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(tester.renderObject(find.byType(Table)), paints..rect(color: const Color(0xFF0D1117)));
+      PdPaletteRuntime.apply(PdPalettes.light);
+      addTearDown(() => PdPaletteRuntime.apply(null));
+      refreshThemedColors();
+      await tester.pump();
+      expect(tester.renderObject(find.byType(Table)), paints..rect(color: const Color(0xFFFFFFFF)));
+    });
+
     testWidgets('icons and Material surfaces repaint', (tester) async {
       tester.view.physicalSize = const Size(100, 100);
       tester.view.devicePixelRatio = 1;

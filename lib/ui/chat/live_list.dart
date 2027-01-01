@@ -67,7 +67,9 @@ class LiveChatController {
 
   /// Scrolls until turn [ix] is near the top of the screen (rows are built
   /// lazily, so it may take a few frames). False when the turn is not held.
-  Future<bool> revealTurn(int ix) => _state?._reveal(ix) ?? Future.value(false);
+  /// [glide]: the last part of the way is seen ([ChatLook.glides]).
+  Future<bool> revealTurn(int ix, {bool glide = false}) =>
+      _state?._reveal(ix, glide: glide && ChatLook.glides) ?? Future.value(false);
 }
 
 class LiveChatList extends StatefulWidget {
@@ -472,7 +474,7 @@ class _LiveChatListState extends State<LiveChatList> {
     _pinned.value = (ix: cur, text: text, shift: math.min(0, gap - (h ?? 40) - 8));
   }
 
-  Future<bool> _reveal(int ix) async {
+  Future<bool> _reveal(int ix, {bool glide = false}) async {
     final turns = widget.view.turns;
     if (turns.isEmpty || ix < turns.first.ix || ix > turns.last.ix) return false;
     final piece = ix * _span;
@@ -480,6 +482,10 @@ class _LiveChatListState extends State<LiveChatList> {
       final ctx = _hosts[piece];
       if (ctx != null && ctx.mounted) {
         _scroll.following = false;
+        if (glide && mounted && !MediaQuery.disableAnimationsOf(context)) {
+          await _glideTo(ctx);
+          return true;
+        }
         await Scrollable.ensureVisible(ctx, alignment: 0.05);
         // Measure after the jump is laid out.
         await SchedulerBinding.instance.endOfFrame;
@@ -512,6 +518,30 @@ class _LiveChatListState extends State<LiveChatList> {
       await SchedulerBinding.instance.endOfFrame;
     }
     return false;
+  }
+
+  /// Scrolls the turn at [row], which is built, to the top as the eye follows.
+  /// What was scrolled past to find it went by fast; this is where it slows down.
+  Future<void> _glideTo(BuildContext row) async {
+    final mine = _gliding = ++_glides;
+    // Rows are measured on the way, and it can move.
+    for (var i = 0; i < 4; i++) {
+      final box = row.mounted ? row.findRenderObject() : null, port = mounted ? context.findRenderObject() : null;
+      if (box is! RenderBox || !box.attached || port == null || !_scroll.hasClients) break;
+      final p = _scroll.position, top = box.localToGlobal(Offset.zero, ancestor: port).dy;
+      final to = (p.pixels + top - .05 * p.viewportDimension).clamp(p.minScrollExtent, p.maxScrollExtent);
+      if ((to - p.pixels).abs() <= 1) break;
+      await p.animateTo(
+        to,
+        duration: Duration(milliseconds: i == 0 ? 420 : 120),
+        curve: i == 0 ? Curves.easeOutCubic : Curves.easeOut,
+      );
+      // Someone scrolls, or goes somewhere else.
+      if (!mounted || !_scroll.hasClients || _glides != mine || (_scroll.position.pixels - to).abs() > 1) break;
+    }
+    if (!mounted || _glides != mine) return;
+    _gliding = null;
+    if (_scroll.hasClients) _updateLatest(_scroll.position);
   }
 
   void _updateLatest(ScrollMetrics m) {
@@ -929,7 +959,7 @@ class _LiveChatListState extends State<LiveChatList> {
                     bubbleKey: _pinKey,
                     maxWidth: w.maxWidth == null ? null : w.maxWidth! + side.horizontal,
                     side: side.horizontal / 2 + w.contentPadding.horizontal / 2,
-                    onTap: () => unawaited(_reveal(pin.ix)),
+                    onTap: () => unawaited(_reveal(pin.ix, glide: ChatLook.glides)),
                   ),
           ),
         ),
@@ -1032,11 +1062,9 @@ class PinnedMessage extends StatelessWidget {
   static String oneLine(String t) =>
       (t.length > 600 ? t.substring(0, 600) : t).trim().replaceAll(RegExp(r'\s+'), ' ');
 
-  static Color get _back => Color.lerp(PdColors.bg, PdColors.primary, .14)!;
-  static Color get _edge => Color.lerp(PdColors.border, PdColors.primary, .35)!;
-
   @override
   Widget build(BuildContext context) {
+    final main = ChatLook.accentOf(context).main;
     final bubble = Semantics(
       button: true,
       label: 'Go to this message',
@@ -1046,8 +1074,8 @@ class PinnedMessage extends StatelessWidget {
           key: bubbleKey,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: _back,
-            border: Border.all(color: _edge),
+            color: Color.lerp(PdColors.bg, main, .14),
+            border: Border.all(color: Color.lerp(PdColors.border, main, .35)!),
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(12),
               topRight: Radius.circular(12),
@@ -1106,57 +1134,44 @@ class PinnedMessage extends StatelessWidget {
   }
 }
 
-/// "↓ Latest" (the Tauri app's `#toBottom`): 32 high, radius 16, --border,
-/// --high background, 13px 500, centred 10 px above the composer.
+/// "↓ Latest", centred 10 px above the composer: the same pill as
+/// [BackgroundPill], which can be right under it.
 class LatestButton extends StatelessWidget {
   const LatestButton({super.key, this.onTap});
 
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Jump to the latest message',
-      child: Material(
-        color: PdColors.high,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(PdRadius.r16),
-          side: const BorderSide(color: PdColors.border),
-        ),
-        elevation: 0,
-        clipBehavior: Clip.antiAlias,
-        shadowColor: PdColors.shadow50,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            height: 32,
-            padding: const EdgeInsets.fromLTRB(11, 0, 14, 0),
-            decoration: const BoxDecoration(
-              boxShadow: [BoxShadow(color: PdColors.shadow50, blurRadius: 10, offset: Offset(0, 3))],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(PdIcons.arrowDown, size: 14, color: PdColors.text),
-                const SizedBox(width: 5),
-                Text(
-                  'Latest',
-                  style: TextStyle(
-                    fontFamily: PdFonts.sans,
-                    fontSize: PdFontSize.s13,
-                    fontWeight: FontWeight.w500,
-                    color: PdColors.text,
-                    letterSpacing: 0,
-                  ),
-                ),
-              ],
-            ),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Jump to the latest message',
+    child: Material(
+      color: PdColors.elev,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PdRadius.r16),
+        side: const BorderSide(color: PdColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.fromLTRB(11, 0, 14, 0),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(PdIcons.arrowDown, size: 14, color: PdColors.softText),
+              const SizedBox(width: 5),
+              Text(
+                'Latest',
+                style: MdStyle.chat.text(size: PdFontSize.s13, color: PdColors.softText).copyWith(height: 1.35),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Scroll controller whose position follows the bottom while [following].

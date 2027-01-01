@@ -246,7 +246,7 @@ class _ComposerState extends State<Composer> {
   Widget build(BuildContext context) {
     final w = widget;
     final voice = w.voice;
-    final red = voice != null || w.bypass;
+    final red = voice != null || w.bypass, accent = ChatLook.accentOf(context);
     final above = <Widget>[
       if (w.attachments.isNotEmpty) ...[
         Wrap(spacing: 6, runSpacing: 6, children: [for (final a in w.attachments) _AttachChip(a)]),
@@ -277,7 +277,7 @@ class _ComposerState extends State<Composer> {
             focusNode: w.focusNode,
             enabled: w.enabled,
             style: _inputStyle,
-            cursorColor: PdColors.primary,
+            cursorColor: accent.main,
             cursorHeight: 18,
             minLines: 1,
             maxLines: 6,
@@ -311,7 +311,7 @@ class _ComposerState extends State<Composer> {
       // The buttons sit 10 from the left, right and bottom edge.
       padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
       decoration: BoxDecoration(
-        border: Border.all(color: red ? PdColors.danger : PdColors.border),
+        border: Border.all(color: red ? PdColors.danger : accent.edge ?? PdColors.border),
         borderRadius: BorderRadius.circular(PdRadius.r22),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
@@ -435,14 +435,15 @@ class ComposerIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = ChatLook.accentOf(context);
     final (bg, fg) = disabled
         ? (PdColors.highest, PdColors.faint)
         : send
-        ? (PdColors.primary, PdColors.onBadge)
+        ? (accent.main, accent.onMain)
         : recording
         ? (PdColors.danger, PdColors.onBadge)
         : open
-        ? (PdColors.sc, PdColors.onPc)
+        ? (accent.soft, accent.onSoft)
         : (PdColors.highest, danger ? PdColors.danger : (bright ? PdColors.text : PdColors.muted));
     return Semantics(
       button: true,
@@ -475,7 +476,7 @@ class ComposerPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: open ? PdColors.sc : PdColors.highest,
+    color: open ? ChatLook.accentOf(context).soft : PdColors.highest,
     borderRadius: BorderRadius.circular(PdRadius.r18),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -496,7 +497,7 @@ class ComposerPill extends StatelessWidget {
                   fontFamily: PdFonts.sans,
                   fontSize: PdFontSize.s13_5,
                   fontWeight: FontWeight.w600,
-                  color: open ? PdColors.onPc : PdColors.text,
+                  color: open ? ChatLook.accentOf(context).onSoft : PdColors.text,
                   letterSpacing: 0,
                 ),
               ),

@@ -10,7 +10,7 @@
 //     the paragraph;
 //   - a BoxDecoration's painter caches its background Paint: each
 //     RenderDecoratedBox gets its decoration set again, which drops the
-//     painter;
+//     painter; the rows of a RenderTable the same;
 //   - the rest of the render tree is marked for layout, paint and
 //     compositing, as hot reload does.
 // Widget and element state (scroll positions, text fields, routes) is kept.
@@ -51,6 +51,11 @@ void refreshThemedColors() {
       final d = r.decoration;
       r.decoration = const _NoDecoration();
       r.decoration = d;
+    } else if (r is RenderTable) {
+      // The same for the stripes of a table: a new list drops their painters.
+      final d = r.rowDecorations;
+      r.rowDecorations = null;
+      r.rowDecorations = d.isEmpty ? null : d;
     } else if (r is RenderParagraph) {
       final t = r.text;
       r.text = _blank;

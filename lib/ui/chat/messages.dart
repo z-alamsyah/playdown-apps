@@ -142,7 +142,7 @@ class UserBubble extends StatelessWidget {
           constraints: BoxConstraints(maxWidth: c.maxWidth * 0.8),
           child: SnapBox(
             padding: padding,
-            decoration: ChatLook.bubble ?? const BoxDecoration(
+            decoration: ChatLook.bubble?.call(context) ?? const BoxDecoration(
               color: PdColors.userBubble,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(PdRadius.r18),
