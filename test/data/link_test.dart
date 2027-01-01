@@ -265,16 +265,16 @@ void main() {
       expect(target.wsUri.toString(), 'ws://127.0.0.1:7423/ws?token=t0k');
       expect((target.host, target.port, target.addr, target.paired), ('127.0.0.1', 7423, '127.0.0.1:7423', false));
       final p = LinkTarget.parse('100.88.14.7:7500', 'key', paired: true);
-      expect(p.wsUri.toString(), 'ws://100.88.14.7:7500/ws?dt=key');
+      expect(p.wsUri.toString(), 'ws://100.88.14.7:7500/ws?dt=key&engine=1');
       expect(p.authUri.toString(), 'http://100.88.14.7:7500/auth?dt=key');
       expect((p.token, p.deviceToken, p.paired), ('key', 'key', true));
       expect(LinkTarget.parse('10.0.0.5', 'x').addr, '10.0.0.5:7423');
       final t = paired(['[fd7a::1]:7423', 'https://mac.tail1.ts.net', 'mac.tail1.ts.net:7423'], key: 'd');
-      expect(t.wsUriFor(t.addrs[0]).toString(), 'ws://[fd7a::1]:7423/ws?dt=d');
-      expect(t.wsUriFor(t.addrs[1]).toString(), 'wss://mac.tail1.ts.net/ws?dt=d');
+      expect(t.wsUriFor(t.addrs[0]).toString(), 'ws://[fd7a::1]:7423/ws?dt=d&engine=1');
+      expect(t.wsUriFor(t.addrs[1]).toString(), 'wss://mac.tail1.ts.net/ws?dt=d&engine=1');
       expect(t.authUriFor(t.addrs[1]).toString(), 'https://mac.tail1.ts.net/auth?dt=d');
-      expect(t.wsUriFor(const LinkAddr(addr: 'mac.tail1.ts.net:8443', kind: 'https')).toString(), 'wss://mac.tail1.ts.net:8443/ws?dt=d');
-      expect(t.wsUriFor(t.addrs[2]).toString(), 'ws://mac.tail1.ts.net:7423/ws?dt=d');
+      expect(t.wsUriFor(const LinkAddr(addr: 'mac.tail1.ts.net:8443', kind: 'https')).toString(), 'wss://mac.tail1.ts.net:8443/ws?dt=d&engine=1');
+      expect(t.wsUriFor(t.addrs[2]).toString(), 'ws://mac.tail1.ts.net:7423/ws?dt=d&engine=1');
       // Contract form and short form agree.
       expect(LinkTarget(addrs: const [LinkAddr(addr: '127.0.0.1:7423')], token: 't0k'), target);
       expect(paired(['a:1']) == paired(['a:1'], preferred: 'a:1'), isFalse);

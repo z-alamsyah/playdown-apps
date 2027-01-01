@@ -26,14 +26,19 @@ String? browserComputer(BuildContext context, {String? near}) {
   final now = context.read<BrowserCubit>().state;
   bool known(String id) => all.any((c) => c.id == id);
   if (now.tabs.any((t) => !t.blank) && known(now.computer)) return now.computer;
-  if (near != null) return near;
+  if (near != null) return _browsing(context, near);
   final kept = context.read<PrefsStore>().get(browserTabsPref);
-  final order = [...all.where((c) => c.online), ...all.where((c) => !c.online)];
+  final own = all.where((c) => c.via == null);
+  final order = [...own.where((c) => c.online), ...own.where((c) => !c.online)];
   for (final c in order) {
     if (kept.containsKey(c.id)) return c.id;
   }
   return order.isEmpty ? null : order.first.id;
 }
+
+/// A Member of a group has no browser of its own yet: its Master's.
+String _browsing(BuildContext context, String cid) =>
+    context.read<ComputerViewsCubit>().state.where((c) => c.id == cid).firstOrNull?.via ?? cid;
 
 /// The pages kept open (or to open again) in the browser of computer [cid].
 int browserTabCount(BuildContext context, String cid) {
@@ -47,6 +52,7 @@ int browserTabCount(BuildContext context, String cid) {
 /// The computer whose browser opens. [near]'s, unless pages of another
 /// one are open now; then, and with no [near], the person picks. Null = none.
 Future<String?> pickBrowserComputer(BuildContext context, {String? near}) async {
+  if (near != null) near = _browsing(context, near);
   final now = context.read<BrowserCubit>().state;
   final elsewhere =
       now.computer != near &&

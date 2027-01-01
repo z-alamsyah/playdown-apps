@@ -45,6 +45,7 @@ abstract final class BrowserTexts {
   static String problem(TunnelFailure why, String host, String computer) => switch (why) {
     TunnelFailure.offline => '$computer is not connected.',
     TunnelFailure.old => oldBody(computer),
+    TunnelFailure.group => 'The browser cannot reach $computer through its group yet. Its files open as usual.',
     TunnelFailure.viewOnly => viewOnlyBody,
     TunnelFailure.notPaired => '$computer no longer lists this device.',
     TunnelFailure.noSuchName => "$computer can't find $host. Check the address.",

@@ -14,9 +14,10 @@ import '../icons.dart';
 import '../theme/tokens.dart';
 
 /// The computer to show; asks when there are more than one. Null: none
-/// saved, or the sheet was closed.
+/// saved, or the sheet was closed. [tabs]: for the browser, which a Member of a
+/// group does not have.
 Future<String?> askComputer(BuildContext context, {required String title, bool tabs = false}) async {
-  final all = context.read<ComputerViewsCubit>().state;
+  final all = [for (final c in context.read<ComputerViewsCubit>().state) if (!tabs || c.via == null) c];
   if (all.length < 2) return all.firstOrNull?.id;
   final order = [...all.where((c) => c.online), ...all.where((c) => !c.online)];
   return showPdSheet<String>(

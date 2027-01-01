@@ -64,6 +64,8 @@ class SavedComputer {
     this.lastAddr,
     this.version,
     this.proto,
+    this.node,
+    this.via,
   });
 
   /// `deviceId` from pairing (changes on every re-pair, D-8).
@@ -94,6 +96,15 @@ class SavedComputer {
   /// Companion version from `hello.version`.
   final String? version;
   final int? proto;
+
+  /// The ID of its engine, the same in every group; null while not known (and
+  /// with a companion that is no engine).
+  final String? node;
+
+  /// The computer (its Master) whose group it is in and through which it is
+  /// reached. Null: by its own addresses and key. One that was paired by
+  /// itself before keeps those for when it leaves the group.
+  final String? via;
 
   /// What the lists show: the alias when set, else the computer's own name.
   String get displayName => (alias != null && alias!.trim().isNotEmpty) ? alias!.trim() : name;
@@ -142,6 +153,9 @@ class SavedComputer {
     String? lastAddr,
     String? version,
     int? proto,
+    String? node,
+    String? via,
+    bool clearVia = false,
   }) => SavedComputer(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -156,6 +170,8 @@ class SavedComputer {
     lastAddr: lastAddr ?? this.lastAddr,
     version: version ?? this.version,
     proto: proto ?? this.proto,
+    node: node ?? this.node,
+    via: clearVia ? null : (via ?? this.via),
   );
 
   /// The metadata as stored (no token; the store adds the sealed `token`).
@@ -174,9 +190,11 @@ class SavedComputer {
     if (lastAddr != null) 'lastAddr': lastAddr,
     if (version != null) 'version': version,
     if (proto != null) 'proto': proto,
+    if (node != null) 'node': node,
+    if (via != null) 'via': via,
   };
 
-  /// Null when [j] lacks an id, a name or a usable address.
+  /// Null when [j] lacks an id, a name or a usable address (or a Master).
   static SavedComputer? fromJson(Object? j) {
     if (j is! Map) return null;
     final id = j['id'], name = j['name'];
@@ -184,7 +202,9 @@ class SavedComputer {
     final addrs = <SavedAddr>[
       for (final a in (j['addrs'] is List ? j['addrs'] as List : const [])) ?SavedAddr.fromJson(a),
     ];
-    if (addrs.isEmpty) return null;
+    String? text(Object? v) => v is String && v.isNotEmpty ? v : null;
+    final via = text(j['via']);
+    if (addrs.isEmpty && via == null) return null;
     final access = j['access'];
     return SavedComputer(
       id: id,
@@ -200,6 +220,8 @@ class SavedComputer {
       lastAddr: j['lastAddr'] is String ? j['lastAddr'] as String : null,
       version: j['version'] is String ? j['version'] as String : null,
       proto: j['proto'] is int ? j['proto'] as int : null,
+      node: text(j['node']),
+      via: via,
     );
   }
 
@@ -222,7 +244,9 @@ class SavedComputer {
       other.lastOnline == lastOnline &&
       other.lastAddr == lastAddr &&
       other.version == version &&
-      other.proto == proto;
+      other.proto == proto &&
+      other.node == node &&
+      other.via == via;
 
   @override
   int get hashCode => Object.hash(
@@ -239,6 +263,8 @@ class SavedComputer {
     lastAddr,
     version,
     proto,
+    node,
+    via,
   );
 
   @override
@@ -253,6 +279,20 @@ String? accessFromHello(Map<String, Object?> hello) => switch (hello['view_only'
   false => 'full',
   _ => null,
 };
+
+/// A Member of a group, as its Master lists it.
+@immutable
+class Member {
+  const Member({required this.node, required this.name, this.viewOnly = false, this.saved});
+
+  final String node;
+  final String name;
+  final bool viewOnly;
+
+  /// The id of the computer that was paired by itself before and is this one,
+  /// when its [SavedComputer.node] does not say so yet.
+  final String? saved;
+}
 
 abstract class ComputerStore {
   /// Every saved computer, in the order they were added (a re-pair keeps the
@@ -285,9 +325,17 @@ abstract class ComputerStore {
     String? version,
     int? proto,
     List<SavedAddr>? addrs,
+    String? node,
   });
 
+  /// The group of computer [master], whole: its Members stand after it and
+  /// follow its `keepConnected`. Each computer is there once: one that was
+  /// paired by itself becomes the Member, and is on its own again when it is
+  /// no longer listed.
+  Future<void> setMembers(String master, List<Member> members);
+
   /// Removes computer [id] and its token (local only; the companion
-  /// self-unpair of D-6 is the caller's job, before this).
+  /// self-unpair of D-6 is the caller's job, before this). Its Members go
+  /// with it.
   Future<void> forget(String id);
 }

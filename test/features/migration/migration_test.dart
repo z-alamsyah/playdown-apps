@@ -663,7 +663,11 @@ class _FailingStore implements ComputerStore {
           String? lastAddr,
           String? version,
           int? proto,
-          List<SavedAddr>? addrs}) async {}
+          List<SavedAddr>? addrs,
+          String? node}) async {}
+
+  @override
+  Future<void> setMembers(String master, List<Member> members) async {}
 
   @override
   Future<void> forget(String id) async {}

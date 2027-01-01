@@ -55,9 +55,14 @@ class ComputerViewsCubit extends ComputedCubit<List<ComputerView>> {
               ComputerView.fromMock(c, color: ComputerColor.values[i % ComputerColor.values.length]),
           ];
         }
-        return [
-          for (final c in deps.watch<SavedListCubit>().state) ComputerView.live(c, deps.watch<ComputerLinkStatusCubit>(c.id).state),
-        ];
+        final saved = deps.watch<SavedListCubit>().state;
+        final masters = <String, ComputerView>{};
+        ComputerView view(SavedComputer c, [ComputerView? master]) =>
+            ComputerView.live(c, deps.watch<ComputerLinkStatusCubit>(c.id).state, master: master);
+        for (final c in saved) {
+          if (c.via == null) masters[c.id] = view(c);
+        }
+        return [for (final c in saved) masters[c.id] ?? view(c, masters[c.via])];
       });
 }
 
@@ -305,10 +310,14 @@ class ComputerActions {
         }
       }
     }
+    final before = {for (final c in store.all) c.id};
     await store.forget(id);
-    _deps.read<ComputerLinks>().remove(id);
-    // The editor's notes on that computer's files go with it (wave 4).
-    unawaited(_deps.read<NotesStore>().clearAll(id).catchError((Object _) {}));
+    // With a Master go its Members, but for those with a key of their own.
+    for (final gone in before.difference({for (final c in store.all) c.id})) {
+      _deps.read<ComputerLinks>().remove(gone);
+      // The editor's notes on that computer's files go with it (wave 4).
+      unawaited(_deps.read<NotesStore>().clearAll(gone).catchError((Object _) {}));
+    }
     return remote;
   }
 

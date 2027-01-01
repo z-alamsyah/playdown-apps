@@ -33,6 +33,9 @@ import '../sync/chat_sync.dart';
 import '../sync/clock.dart';
 import '../sync/models.dart';
 import 'io_socket.dart';
+import 'nodes.dart';
+
+export 'nodes.dart' show GroupNode;
 
 enum LinkState { idle, connecting, up, down, refused }
 
@@ -189,6 +192,8 @@ class LinkTarget {
     this._host,
     this._port = defaultLinkPort,
     bool paired = false,
+    this.via,
+    this.node,
   }) : token = deviceToken ?? token ?? '',
        paired = paired || deviceToken != null;
 
@@ -216,6 +221,15 @@ class LinkTarget {
   /// The address that answered last time (`SavedComputer.lastAddr`): tried first.
   final String? preferred;
 
+  /// A Member of a group: the ID it has there, and the computer (its Master)
+  /// whose addresses and key these are and whose link it is reached on.
+  final String? via;
+  final String? node;
+
+  /// [node] of the group of this computer, which is saved as [master].
+  LinkTarget member(String master, String node) =>
+      LinkTarget(addrs: addrs, deviceToken: token, preferred: preferred, via: master, node: node);
+
   String? get deviceToken => paired ? token : null;
 
   /// Every address, in the stored order.
@@ -233,7 +247,9 @@ class LinkTarget {
 
   Map<String, String> get _key => {paired ? 'dt' : 'token': token};
 
-  Uri wsUriFor(LinkAddr a) => a._uri('ws', 'wss', '/ws', _key);
+  /// `engine=1`: an engine then says what it can do, its group too; an older
+  /// companion does not look at it.
+  Uri wsUriFor(LinkAddr a) => a._uri('ws', 'wss', '/ws', {..._key, if (paired) 'engine': '1'});
 
   /// A connection to [to] (`host:port`) made from the computer, for the
   /// browser (proto 7, `GET /tunnel`; a paired app only).
@@ -242,11 +258,11 @@ class LinkTarget {
 
   /// The file [path] of the computer as it is (proto 8, `GET /file`; a paired
   /// app only).
-  Uri fileUriFor(LinkAddr a, String path) => a._uri('http', 'https', '/file', {'dt': token, 'path': path});
+  Uri fileUriFor(LinkAddr a, String path) => a._uri('http', 'https', '/file', {'dt': token, 'path': path, 'node': ?node});
 
   /// Every file of the folder [root] with its version (proto 9, `GET /files`;
   /// a paired app only).
-  Uri filesUriFor(LinkAddr a, String root) => a._uri('http', 'https', '/files', {'dt': token, 'root': root});
+  Uri filesUriFor(LinkAddr a, String root) => a._uri('http', 'https', '/files', {'dt': token, 'root': root, 'node': ?node});
 
   /// 204 for a paired app, 401 for one that was removed.
   Uri authUriFor(LinkAddr a) => a._uri('http', 'https', '/auth', {'dt': token});
@@ -255,10 +271,17 @@ class LinkTarget {
   Uri get authUri => authUriFor(_first ?? const LinkAddr(addr: ''));
 
   /// The same computer and key (only the addresses or the preferred one differ).
-  bool sameKey(LinkTarget o) => o.token == token && o.paired == paired;
+  bool sameKey(LinkTarget o) => o.token == token && o.paired == paired && o.via == via && o.node == node;
 
   LinkTarget withAddrs(List<LinkAddr> addrs, {String? preferred}) =>
-      LinkTarget(addrs: addrs, deviceToken: deviceToken, token: paired ? null : token, preferred: preferred ?? this.preferred);
+      LinkTarget(
+        addrs: addrs,
+        deviceToken: deviceToken,
+        token: paired ? null : token,
+        preferred: preferred ?? this.preferred,
+        via: via,
+        node: node,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -266,10 +289,12 @@ class LinkTarget {
       other.token == token &&
       other.paired == paired &&
       other.preferred == preferred &&
+      other.via == via &&
+      other.node == node &&
       listEquals(other.addrs, addrs);
 
   @override
-  int get hashCode => Object.hash(token, paired, preferred, Object.hashAll(addrs));
+  int get hashCode => Object.hash(token, paired, preferred, via, node, Object.hashAll(addrs));
 }
 
 String _hostPort(String host, int port) => host.contains(':') ? '[$host]:$port' : '$host:$port';
@@ -434,6 +459,11 @@ final class LinkHello extends LinkNotice {
 
   /// 'view' | 'full', or null when the companion does not say.
   String? get access => accessFromHello(hello);
+  /// The ID of its engine, the same in every group; null without an engine.
+  String? get node => switch (hello['engine']) {
+    {'node': final String n} => n,
+    _ => null,
+  };
   String? get version => hello['version'] is String ? hello['version'] as String : null;
   int? get proto => hello['proto'] is int ? hello['proto'] as int : null;
   String? get tailscale => hello['tailscale'] is String ? hello['tailscale'] as String : null;
@@ -450,6 +480,14 @@ final class LinkHello extends LinkNotice {
           LinkAddr(addr: a['addr'] as String, kind: a['kind'] is String ? a['kind'] as String : null),
     ];
   }
+}
+
+/// The computers of the group this computer is the Master of (itself is one of
+/// them; only itself: no group).
+final class LinkGroup extends LinkNotice {
+  const LinkGroup(super.computer, this.nodes);
+
+  final List<GroupNode> nodes;
 }
 
 /// The link came up at [at] through [addr] ([kind]).
@@ -512,6 +550,7 @@ class PdLink implements ChatLink {
   PdLink({
     this.id = '',
     SocketOpener? opener,
+    this.group = false,
     this.clock = const SyncClock(),
     Random? random,
     this.pingEvery = const Duration(seconds: 15),
@@ -552,6 +591,10 @@ class PdLink implements ChatLink {
 
   /// The computer id (carried by [notices]).
   final String id;
+
+  /// Ask the computer for its group ([LinkGroup]); [nodes] are its Members.
+  final bool group;
+  late final Nodes nodes = Nodes((text) => _sock?.send(text));
   final SyncClock clock;
   final Duration pingEvery;
   final Duration silentLimit;
@@ -918,12 +961,13 @@ class PdLink implements ChatLink {
       // the background (see 'hello') is said now.
       if (_quiet && _status.hello != null) sock.send(_pingText);
       _emit({'ev': 'open'});
+      _askGroup();
       return;
     }
     _set(
       _status.copyWith(
         state: LinkState.down,
-        error: order.length == 1 ? '${got.error}' : 'could not reach ${order.map((a) => a.addr).join(', ')}',
+        error: order.length == 1 || t.via != null ? '${got.error}' : 'could not reach ${order.map((a) => a.addr).join(', ')}',
       ),
     );
     _emit({'ev': 'offline'});
@@ -990,8 +1034,19 @@ class PdLink implements ChatLink {
     return done.future;
   }
 
-  void _onText(String text) {
+  /// The hello and the socket are both here, in either order.
+  void _askGroup() {
+    if (!group || !online || _target?.via != null) return;
+    if (_status.hello case {'engine': {'caps': final List<dynamic> caps}} when caps.contains('nodes')) {
+      nodes.on = true;
+      rpc<Object?>('nodes_watch', {'on': true}).ignore();
+    }
+  }
+
+  void _onText(String said) {
     _lastRx = clock.now();
+    final text = nodes.mine(said);
+    if (text == null) return;
     if (_unasked(text)) return;
     if (_decoding == null && text.length < JsonWorker.big) return _onEvent(JsonWorker.decodeHere(text));
     _inbox.add(text);
@@ -1108,6 +1163,7 @@ class PdLink implements ChatLink {
           ),
         );
         _notice(LinkHello(id, ev));
+        _askGroup();
         if (_quiet) {
           // How often to ask depends on what the companion can do.
           _startHeartbeat();
@@ -1138,6 +1194,12 @@ class PdLink implements ChatLink {
         if (ev['workspaces'] is List) {
           _set(_status.copyWith(workspaces: List.unmodifiable([for (final w in ev['workspaces'] as List) if (w is Map) Workspace.fromJson(Map<String, dynamic>.from(w))])));
         }
+      case 'nodes':
+        if (nodes.on && ev['nodes'] is List) {
+          final all = [for (final n in ev['nodes'] as List) ?GroupNode.fromJson(n)];
+          nodes.listed(all, proto: proto, viewOnly: viewOnly);
+          _notice(LinkGroup(id, all));
+        }
       case 'rpc_result':
         final p = _rpcs.remove(ev['rid']);
         if (p != null) {
@@ -1155,6 +1217,7 @@ class PdLink implements ChatLink {
     _upUntil = DateTime.fromMillisecondsSinceEpoch(0);
     _stopHeartbeat();
     _sock = null;
+    nodes.closed();
     _failRpcs('connection lost');
     final quick = _quick;
     _quick = false;
@@ -1181,6 +1244,9 @@ class PdLink implements ChatLink {
   void _scheduleReconnect() {
     _clearReconnect();
     if (_background || !_wanted) return;
+    // A Member is tried once after a drop, then when its Master says that it
+    // can be reached.
+    if (_target?.via != null && _status.error.isNotEmpty) return;
     final d = _backoff;
     final next = _backoff * 2;
     final most = _quiet ? quietBackoffMax : backoffMax;
@@ -1224,6 +1290,7 @@ class PdLink implements ChatLink {
     _forgetInbox();
     final old = _sock;
     _sock = null;
+    nodes.closed();
     _quick = false;
     _stopHeartbeat();
     _clearReconnect();
@@ -1315,11 +1382,35 @@ class LinkHub {
 
   /// The link of [computer] (created idle; [connect] starts it).
   PdLink link(String computer) => _links.putIfAbsent(computer, () {
-    final l = PdLink(id: computer, opener: opener, clock: clock)..onAwake = (() => onAwake?.call());
-    _subs[computer] = l.notices.listen(_noticeCtl.add);
+    final l = PdLink(id: computer, opener: _dial, group: true, clock: clock)..onAwake = (() => onAwake?.call());
+    _subs[computer] = l.notices.listen((n) {
+      _noticeCtl.add(n);
+      if (n is LinkGroup) _membersOf(computer).forEach((m) => m.retryNow());
+    });
     if (_background) _keep.contains(computer) ? l.quiet(true) : l.paused();
     return l;
   });
+
+  Iterable<PdLink> _membersOf(String master) => _links.values.where((l) => l._target?.via == master);
+
+  /// A computer by its address, a Member on the link of its Master. That one
+  /// counts as reached at the address its Master is: files are asked for there.
+  Future<LinkSocket> _dial(
+    LinkTarget target,
+    LinkAddr addr, {
+    required Duration timeout,
+    required void Function(String text) onText,
+    required void Function() onClosed,
+  }) async {
+    final via = target.via, node = target.node;
+    if (via == null || node == null) {
+      return (opener ?? openIoSocket)(target, addr, timeout: timeout, onText: onText, onClosed: onClosed);
+    }
+    final master = _links[via];
+    if (master == null || !master.online) throw const LinkError('not reachable');
+    if (master.status.addr != addr.addr && master.nodes.has(node)) throw const LinkError('not reachable');
+    return master.nodes.open(node, onText: onText, onClosed: onClosed);
+  }
 
   Iterable<String> get computers => _links.keys;
 
@@ -1346,7 +1437,11 @@ class LinkHub {
   void disconnect(String computer) => _links[computer]?.disconnect();
 
   /// Retry [computer] now (the Retry button).
-  void retryNow(String computer) => _links[computer]?.retryNow();
+  /// For a Member that is its Master.
+  void retryNow(String computer) {
+    final l = _links[computer];
+    (_links[l?.target?.via] ?? l)?.retryNow();
+  }
 
   void remove(String computer) {
     unawaited(_subs.remove(computer)?.cancel());

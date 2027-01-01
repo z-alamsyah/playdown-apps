@@ -65,6 +65,7 @@ class FakeStore implements ComputerStore {
     String? version,
     int? proto,
     List<SavedAddr>? addrs,
+    String? node,
   }) async {
     updates.add((id, alias, keepConnected));
     final i = _list.indexWhere((c) => c.id == id);
@@ -88,6 +89,9 @@ class FakeStore implements ComputerStore {
     );
     _emit();
   }
+
+  @override
+  Future<void> setMembers(String master, List<Member> members) async {}
 
   @override
   Future<void> forget(String id) async {

@@ -441,7 +441,7 @@ List<PdMenuEntry> computerMenuEntries({
   PdMenuEntry.item(icon: PdIcons.edit, label: ComputerTexts.editTitle, onTap: onEdit),
   PdMenuEntry.item(icon: PdIcons.shield, label: 'Access: ${computer.accessLabel}', onTap: onAccess),
   // Not on iOS: no background connection there (D-15, REL-2).
-  if (showKeepConnected)
+  if (showKeepConnected && computer.via == null)
     PdMenuEntry.item(icon: PdIcons.link, label: 'Keep connected: ${keepConnected ? 'On' : 'Off'}', onTap: onKeepConnected),
   if (computer.wifiIsChoice && onWifiToo != null)
     PdMenuEntry.item(
@@ -449,7 +449,10 @@ List<PdMenuEntry> computerMenuEntries({
       label: '${ComputerTexts.wifiToo}: ${computer.wifiToo ? 'On' : 'Off'}',
       onTap: onWifiToo,
     ),
-  PdMenuEntry.item(icon: PdIcons.info, label: '${ComputerTexts.companion} ${computer.version ?? '–'}'),
-  const PdMenuEntry.divider(),
-  PdMenuEntry.item(icon: PdIcons.close, label: ComputerTexts.forget, danger: true, onTap: onForget),
+  // A Member is managed on its Master.
+  if (computer.via == null) ...[
+    PdMenuEntry.item(icon: PdIcons.info, label: '${ComputerTexts.companion} ${computer.version ?? '–'}'),
+    const PdMenuEntry.divider(),
+    PdMenuEntry.item(icon: PdIcons.close, label: ComputerTexts.forget, danger: true, onTap: onForget),
+  ],
 ];

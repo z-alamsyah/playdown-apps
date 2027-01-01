@@ -20,6 +20,7 @@ import '../../app/shell/phone_shell.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/mock/fixtures.dart';
 import '../../features/computers/ui/computer_avatar.dart';
+import '../../features/computers/ui/computer_group.dart';
 import '../../features/computers/ui/computer_view.dart';
 import '../../features/computers/ui/cubits.dart';
 import '../../features/computers/ui/dialogs.dart';
@@ -56,13 +57,16 @@ class P6Screen extends StatelessWidget {
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
                         children: [
-                          for (final c in computers)
-                            ComputerCard(
+                          ...groupedComputers(
+                            computers,
+                            (c, {required inGroup}) => ComputerCard(
                               computer: c,
+                              inGroup: inGroup,
                               onTap: () => pcPush(context, PcRoutes.computer(c.id)),
                               onRetry: () => actions.retry(c.id),
                               onForget: () => confirmForgetComputer(context, c),
                             ),
+                          ),
                         ],
                       ),
               ),
@@ -102,12 +106,16 @@ class ComputerCard extends StatelessWidget {
   const ComputerCard({
     super.key,
     required this.computer,
+    this.inGroup = false,
     this.onTap,
     this.onRetry,
     this.onForget,
   });
 
   final ComputerView computer;
+
+  /// Inside the card of a group ([groupedComputers]).
+  final bool inGroup;
   final VoidCallback? onTap;
   final VoidCallback? onRetry;
   final VoidCallback? onForget;
@@ -120,6 +128,8 @@ class ComputerCard extends StatelessWidget {
       radius: PdRadius.r16,
       child: PdCard(
         padding: const EdgeInsets.all(14),
+        margin: inGroup ? EdgeInsets.zero : const EdgeInsets.only(bottom: PdSpace.s8),
+        color: inGroup ? const Color(0x00000000) : null,
         opacity: c.online ? 1 : .75,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,7 +148,7 @@ class ComputerCard extends StatelessWidget {
                 children: [
                   PdCardTitle(c.name, style: pcCss(PdText.cardTitle)),
                   const SizedBox(height: 2),
-                  PdWhere(c.statusLine, dot: c.dot),
+                  PdWhere(inGroup && c.via != null ? c.groupStatus : c.statusLine, dot: c.dot),
                   if (c.online) ...[
                     if (c.summary.isNotEmpty) ...[
                       const SizedBox(height: 8),
@@ -147,6 +157,8 @@ class ComputerCard extends StatelessWidget {
                         style: PdText.small,
                         maxLines: 1,
                         softWrap: false,
+                        // A Member has less room.
+                        overflow: inGroup ? TextOverflow.ellipsis : TextOverflow.clip,
                       ),
                     ],
                     if (c.cpu != null && c.ram != null) ...[

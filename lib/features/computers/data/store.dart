@@ -32,6 +32,9 @@ class _Entry {
   /// What goes into the file: the sealed form, or the plain token when
   /// sealing is not available.
   String stored;
+
+  /// Only reached through its Master.
+  bool get keyless => stored.isEmpty;
 }
 
 /// [ComputerStore] over a JSON file, or in memory when there is no path
@@ -72,11 +75,15 @@ class JsonComputerStore implements ComputerStore {
     for (final item in raw) {
       final c = SavedComputer.fromJson(item);
       final tok = item is Map ? item['token'] : null;
-      if (c == null || tok is! String || tok.isEmpty) {
+      if (c == null || tok is! String || (tok.isEmpty && c.via == null)) {
         dirty = true;
         continue;
       }
       list.removeWhere((e) => e.c.id == c.id);
+      if (tok.isEmpty) {
+        list.add(_Entry(c, '', ''));
+        continue;
+      }
       if (isSealed(tok)) {
         if (platform == null) {
           list.add(_Entry(c, null, tok));
@@ -98,6 +105,13 @@ class JsonComputerStore implements ComputerStore {
         if (stored != tok) dirty = true;
         list.add(_Entry(c, tok, stored));
       }
+    }
+    // Without its Master there is no way to a Member.
+    final masters = {for (final e in list) if (e.c.via == null) e.c.id};
+    for (final e in [...list]) {
+      if (e.c.via == null || masters.contains(e.c.via)) continue;
+      _alone(list, e);
+      dirty = true;
     }
     // Saved before computers had a colour.
     for (final e in list) {
@@ -161,6 +175,11 @@ class JsonComputerStore implements ComputerStore {
       if (n.alias == null && old.alias != null) n = n.copyWith(alias: old.alias);
       if (n.color == null) n = n.copyWith(color: old.color);
       if (old.wifiToo) n = n.copyWith(wifiToo: true);
+      if (old.via != null) n = n.copyWith(via: old.via);
+      if (n.node == null) n = n.copyWith(node: old.node);
+      for (final m in _list) {
+        if (m.c.via == old.id) m.c = m.c.copyWith(via: n.id);
+      }
       _list.removeWhere(replaced);
     }
     if (n.color == null) n = n.copyWith(color: ComputerColor.next([for (final e in _list) e.c.color]));
@@ -205,6 +224,7 @@ class JsonComputerStore implements ComputerStore {
     String? version,
     int? proto,
     List<SavedAddr>? addrs,
+    String? node,
   }) async {
     final i = _list.indexWhere((e) => e.c.id == id);
     if (i < 0) return;
@@ -223,11 +243,76 @@ class JsonComputerStore implements ComputerStore {
         version: version,
         proto: proto,
         addrs: (addrs == null || addrs.isEmpty) ? null : List.unmodifiable(addrs),
+        node: node,
       ),
     );
     if (next == old) return;
     _list[i].c = next;
+    for (final m in _list) {
+      if (m.c.via == id) m.c = m.c.copyWith(keepConnected: next.keepConnected);
+    }
     await _changed();
+  }
+
+  /// [e] is in no group anymore: on its own again, or gone.
+  static void _alone(List<_Entry> list, _Entry e) {
+    if (e.keyless) {
+      list.remove(e);
+    } else {
+      e.c = e.c.copyWith(clearVia: true);
+    }
+  }
+
+  @override
+  Future<void> setMembers(String master, List<Member> members) async {
+    final before = all;
+    final m = byId(master);
+    if (m == null || m.via != null) return;
+    final now = <_Entry>[];
+    for (final n in members) {
+      final same = [
+        for (final e in _list)
+          if (e.c.id != master && !now.contains(e) && (e.c.node == n.node || (e.c.id == n.saved && e.c.node == null))) e,
+      ];
+      // The one with a key of its own: its chats and files are kept under its id.
+      final e = same.where((e) => !e.keyless).firstOrNull ?? same.firstOrNull;
+      _list.removeWhere((o) => same.contains(o) && o != e);
+      if (e == null) {
+        final c = SavedComputer(
+          id: n.node,
+          name: n.name,
+          color: ComputerColor.next([for (final o in _list) o.c.color]),
+          addrs: const [],
+          access: n.viewOnly ? 'view' : 'full',
+          added: DateTime.now(),
+          keepConnected: m.keepConnected,
+          node: n.node,
+          via: master,
+        );
+        final added = _Entry(_normal(c), '', '');
+        _list.add(added);
+        now.add(added);
+      } else {
+        // A Member with Members of its own was a Master before.
+        for (final o in _list.where((o) => o.c.via == e.c.id).toList()) {
+          _alone(_list, o);
+        }
+        e.c = e.c.copyWith(
+          name: n.name,
+          access: n.viewOnly ? 'view' : 'full',
+          keepConnected: m.keepConnected,
+          node: n.node,
+          via: master,
+        );
+        now.add(e);
+      }
+    }
+    for (final e in _list.where((e) => e.c.via == master && !now.contains(e)).toList()) {
+      _alone(_list, e);
+    }
+    _list.removeWhere(now.contains);
+    _list.insertAll(_list.indexWhere((e) => e.c.id == master) + 1, now);
+    if (!listEquals(before, all)) await _changed();
   }
 
   @override
@@ -235,6 +320,9 @@ class JsonComputerStore implements ComputerStore {
     final before = _list.length;
     _list.removeWhere((e) => e.c.id == id);
     if (_list.length == before) return;
+    for (final e in _list.where((e) => e.c.via == id).toList()) {
+      _alone(_list, e);
+    }
     await _changed();
   }
 

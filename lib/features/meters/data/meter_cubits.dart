@@ -629,6 +629,8 @@ ComputerView withMeters(ComputerView view, SysView sys) => ComputerView(
   wifiIsChoice: view.wifiIsChoice,
   wifiToo: view.wifiToo,
   addr: view.addr,
+  via: view.via,
+  groupStatus: view.groupStatus,
   cpu: sys.known ? sys.cpu : null,
   ram: sys.known ? sys.ram : null,
   cores: sys.known ? sys.cores : null,

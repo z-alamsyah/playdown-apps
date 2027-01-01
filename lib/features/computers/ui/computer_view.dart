@@ -7,6 +7,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../data/link/link.dart';
+import '../../../data/link/nodes.dart' show Nodes;
 import '../../../data/models.dart';
 import '../../pairing/data/pairing.dart' show kindOf;
 import '../data/computer.dart';
@@ -54,6 +55,11 @@ abstract final class ComputerTexts {
   static const wifiHeld = 'Could not be reached over Tailscale. Wi-Fi is not used, because it is not encrypted.';
   static const wifiUse = 'Use Wi-Fi…';
   static const notEncrypted = 'not encrypted';
+
+  /// A Member of a group while its Master cannot be reached.
+  static String waitingFor(String master) => 'Waiting for $master';
+  static const updateThere = 'Update Playdown there';
+  static String via(String master) => 'via $master';
 
   static const noComputersTitle = 'No computers yet';
   static const noComputersBody =
@@ -190,6 +196,8 @@ class ComputerView {
     this.wifiIsChoice = false,
     this.wifiToo = false,
     this.addr = '',
+    this.via,
+    this.groupStatus = '',
     this.cpu,
     this.ram,
     this.cores,
@@ -199,8 +207,10 @@ class ComputerView {
   });
 
   /// Built from the saved computer and its link's status.
-  factory ComputerView.live(SavedComputer c, LinkStatus s, {DateTime? now, ComputerColor? color}) {
-    final phase = phaseOf(s);
+  /// [master]: of a Member, what is known of the computer it is reached
+  /// through.
+  factory ComputerView.live(SavedComputer c, LinkStatus s, {DateTime? now, ComputerColor? color, ComputerView? master}) {
+    final phase = master?.phase == LinkPhase.connecting ? LinkPhase.connecting : phaseOf(s);
     // The link's own word once its hello came (proto > 0); until then, and
     // while not connected, what the store last heard.
     final view = phase == LinkPhase.online && s.proto > 0 ? s.viewOnly : c.access == 'view';
@@ -231,15 +241,31 @@ class ComputerView {
       LinkPhase.offline => (offline, '${ComputerTexts.offline} · $access', offline),
     };
     final online = phase == LinkPhase.online;
+    String? inGroup;
+    if (master != null && phase != LinkPhase.connecting) {
+      // Inside the Master's card the way there is clear.
+      inGroup = online
+          ? access
+          : master.online && s.error == Nodes.memberOld
+          ? ComputerTexts.updateThere
+          : master.online
+          ? (since == null ? ComputerTexts.offline : 'Offline since $since')
+          : ComputerTexts.waitingFor(master.name);
+    }
+    final through = inGroup == null || (master != null && !online && !master.online)
+        ? inGroup
+        : '${online ? '' : '$inGroup · '}${ComputerTexts.via(master!.name)}${online ? ' · $access' : ''}';
     return ComputerView(
       id: c.id,
       name: c.displayName,
       computerName: c.name,
       phase: phase,
       viewOnly: view,
-      statusLine: status,
-      shortStatus: short,
-      detailLine: detail,
+      statusLine: through ?? status,
+      shortStatus: through ?? short,
+      detailLine: through ?? detail,
+      via: master?.id,
+      groupStatus: inGroup ?? status,
       color: c.color ?? color ?? ComputerColor.iris,
       kind: kind,
       summary: !online
@@ -252,7 +278,7 @@ class ComputerView {
       projects: s.workspaces.length,
       version: version,
       keepConnected: c.keepConnected,
-      wifiIsChoice: c.wifiIsChoice,
+      wifiIsChoice: master == null && c.wifiIsChoice,
       wifiToo: c.wifiToo,
       addr: addr,
     );
@@ -332,6 +358,14 @@ class ComputerView {
   /// The address that answered (or was last good).
   final String addr;
 
+  /// The computer (its Master) whose group it is in; null when it was paired
+  /// by itself.
+  final String? via;
+
+  /// Its line inside the Master's card: "Full access", "Offline since 13:10",
+  /// "Waiting for Mac mini".
+  final String groupStatus;
+
   // Meters (wave 5; only the mock fixtures have them for now).
   final int? cpu;
   final int? ram;
@@ -344,7 +378,7 @@ class ComputerView {
   bool get removed => phase == LinkPhase.removed;
 
   /// Offline and not removed: the card shows Retry.
-  bool get canRetry => phase == LinkPhase.offline;
+  bool get canRetry => phase == LinkPhase.offline && via == null;
 
   /// Offline, with a Wi-Fi address that is not tried: the screens say why.
   bool get wifiHeld => canRetry && wifiIsChoice && !wifiToo;

@@ -62,7 +62,7 @@ class HubComputerLinks implements ComputerLinks {
   Stream<LinkStatus> changes(String id) => hub.link(id).statusChanges;
 
   @override
-  void retry(String id) => hub.link(id).retryNow();
+  void retry(String id) => hub.retryNow(id);
 
   @override
   Future<Object?> rpc(String id, String cmd, Map<String, Object?> args, {Duration timeout = const Duration(seconds: 30)}) =>

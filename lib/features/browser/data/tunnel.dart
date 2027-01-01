@@ -20,6 +20,9 @@ enum TunnelFailure {
   /// The companion is older than [tunnelProto].
   old,
 
+  /// A Member of a group, reached through its Master.
+  group,
+
   /// This device may look only.
   viewOnly,
 
@@ -91,6 +94,8 @@ class LinkTunnels {
     }
     final target = link.target;
     if (target == null || !target.paired) throw const TunnelException(TunnelFailure.notPaired);
+    // A Master takes files to its Members, not connections.
+    if (target.node != null) throw const TunnelException(TunnelFailure.group);
     if (s.proto < tunnelProto) throw const TunnelException(TunnelFailure.old);
     if (s.viewOnly) throw const TunnelException(TunnelFailure.viewOnly);
     // The address the link is up on now.

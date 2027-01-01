@@ -27,6 +27,7 @@ import '../../data/models.dart';
 import '../../features/background/background_cubits.dart';
 import '../../features/browser/ui/browser_texts.dart';
 import '../../features/computers/ui/computer_avatar.dart';
+import '../../features/computers/ui/computer_group.dart';
 import '../../features/computers/ui/computer_view.dart';
 import '../../features/computers/ui/cubits.dart';
 import '../../features/computers/ui/dialogs.dart';
@@ -94,15 +95,18 @@ class _T5ScreenState extends State<T5Screen> {
                   padding: const EdgeInsets.symmetric(horizontal: PdSpace.s12),
                   child: Column(
                     children: [
-                      for (final c in computers)
-                        _ComputerCard(
+                      ...groupedComputers(
+                        computers,
+                        (c, {required inGroup}) => _ComputerCard(
                           computer: c,
                           current: c.id == computer?.id,
+                          inGroup: inGroup,
                           onTap: () => setState(() {
                             _selected = c.id;
                             _tab = 0;
                           }),
                         ),
+                      ),
                     ],
                   ),
                 ),
@@ -164,10 +168,13 @@ class _NoComputers extends StatelessWidget {
 /// Left list card: avatar, name, link dot + "Tailscale · Full access",
 /// CPU / RAM coloured by level. Offline computers at .75 opacity.
 class _ComputerCard extends StatelessWidget {
-  const _ComputerCard({required this.computer, required this.current, required this.onTap});
+  const _ComputerCard({required this.computer, required this.current, required this.inGroup, required this.onTap});
 
   final ComputerView computer;
   final bool current;
+
+  /// Inside the card of a group ([groupedComputers]).
+  final bool inGroup;
   final VoidCallback onTap;
 
   Widget _meter(String label, int value) => Text.rich(
@@ -189,7 +196,13 @@ class _ComputerCard extends StatelessWidget {
     return TaTap(
       onTap: onTap,
       child: PdCard(
-        current: current,
+        current: current && !inGroup,
+        margin: inGroup ? EdgeInsets.zero : const EdgeInsets.only(bottom: PdSpace.s8),
+        color: !inGroup
+            ? null
+            : current
+            ? PdColors.sc
+            : const Color(0x00000000),
         opacity: c.online ? 1 : .75,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,7 +215,7 @@ class _ComputerCard extends StatelessWidget {
                 children: [
                   PdCardTitle(c.name),
                   const SizedBox(height: PdSpace.s2),
-                  PdWhere(c.shortStatus, dot: c.dot),
+                  PdWhere(inGroup && c.via != null ? c.groupStatus : c.shortStatus, dot: c.dot),
                   if (c.cpu != null && c.ram != null) ...[
                     const SizedBox(height: PdSpace.s6),
                     Row(
@@ -242,7 +255,7 @@ class _Detail extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = computer;
     final line = c.detailLine;
-    final browser = context.read<ComputersLive>().it && c.online && !c.viewOnly;
+    final browser = context.read<ComputersLive>().it && c.online && !c.viewOnly && c.via == null;
     // One more button: the name keeps its room.
     final oneLine = browser ? _detailHeaderNarrow + 120 : _detailHeaderNarrow;
     final Widget body = switch (tab) {
@@ -278,11 +291,14 @@ class _Detail extends StatelessWidget {
                   onTap: () => showEditComputer(context, c),
                   child: const PdButton(ComputerTexts.edit, size: PdButtonSize.small),
                 ),
-                const SizedBox(width: PdSpace.s12),
-                TaTap(
-                  onTap: () => confirmForgetComputer(context, c),
-                  child: const PdButton(Mock.forget, size: PdButtonSize.small, foreground: PdColors.danger),
-                ),
+                // A Member is managed on its Master.
+                if (c.via == null) ...[
+                  const SizedBox(width: PdSpace.s12),
+                  TaTap(
+                    onTap: () => confirmForgetComputer(context, c),
+                    child: const PdButton(Mock.forget, size: PdButtonSize.small, foreground: PdColors.danger),
+                  ),
+                ],
               ];
               final title = Row(
                 children: [
@@ -315,7 +331,7 @@ class _Detail extends StatelessWidget {
           ),
         ),
         // Not on iOS: no background connection there (D-15, REL-2).
-        if (context.read<BackgroundSupported>().it)
+        if (context.read<BackgroundSupported>().it && c.via == null)
         PdSettingsRow(
           title: Mock.keepConnectedTitle,
           subtitle: Mock.keepConnectedTabletSub,

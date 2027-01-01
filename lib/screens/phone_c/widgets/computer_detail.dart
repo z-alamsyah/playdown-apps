@@ -131,7 +131,7 @@ class _ComputerDetailState extends State<ComputerDetail> {
             title: c.name,
             subtitle: [c.dot, c.statusLine],
             actions: [
-              if (live && !c.viewOnly && !c.removed)
+              if (live && !c.viewOnly && !c.removed && c.via == null)
                 PdIconButton(
                   PdIcons.globe,
                   tooltip: BrowserTexts.title,
