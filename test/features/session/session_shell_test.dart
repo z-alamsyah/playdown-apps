@@ -52,6 +52,9 @@ void main() {
       final t = shellSessionFromRow(row('t1', label: 'Terminal 1', ws: 'win-9'), computer: 'mb')!;
       expect(t.kind, ShellKind.terminal);
       expect(t.badge, isNull);
+      expect(t.agent, 'Claude');
+      String agent(String label) => shellSessionFromRow(row('c2', label: label, chat: true), computer: 'mb')!.agent;
+      expect((agent('Claude'), agent('OpenCode'), agent('')), ('Claude', 'OpenCode', 'Claude'));
       expect(t.folder, isNull);
       expect(sessionWhereLine(t, computerName: 'Office Mac'), 'Office Mac');
       expect(shellSessionFromRow({'label': 'no id'}, computer: 'mb'), isNull);

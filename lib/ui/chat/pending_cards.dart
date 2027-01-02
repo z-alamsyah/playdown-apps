@@ -34,10 +34,10 @@ TextStyle _t(double size, {FontWeight weight = FontWeight.w400, Color color = Pd
 
 /// Texts of the cards (Perm.svelte).
 abstract final class PendingTexts {
-  static const question = 'Claude has a question';
+  static String question(String agent) => '$agent has a question';
   static const submit = 'Submit answers';
   static const skip = 'Skip';
-  static const planTitle = "Ready to code? Claude's plan:";
+  static String planTitle(String agent) => "Ready to code? $agent's plan:";
   static const planAuto = 'Yes, auto-accept edits';
   static const planAsk = 'Yes, ask before each edit';
   static const planNo = 'No, keep planning';
@@ -130,7 +130,7 @@ class _LivePendingCardState extends State<LivePendingCard> {
   );
 
   List<Widget> _question() {
-    final out = <Widget>[_title(PendingTexts.question)];
+    final out = <Widget>[_title(PendingTexts.question(ui.agent))];
     for (var qi = 0; qi < p.questions.length; qi++) {
       final q = p.questions[qi];
       final picks = ui.picks(p.req, qi);
@@ -184,7 +184,7 @@ class _LivePendingCardState extends State<LivePendingCard> {
   List<Widget> _plan() {
     final allow = widget.onAllow, deny = widget.onDeny;
     return [
-      _title(PendingTexts.planTitle),
+      _title(PendingTexts.planTitle(ui.agent)),
       Container(
         constraints: const BoxConstraints(maxHeight: 220),
         decoration: BoxDecoration(

@@ -14,6 +14,7 @@ import 'package:playdown_mobile/app/icons.dart';
 import 'package:playdown_mobile/app/theme/theme.dart';
 import 'package:playdown_mobile/data/cubits.dart';
 import 'package:playdown_mobile/data/sync/store.dart';
+import 'package:playdown_mobile/features/session/data/cubits.dart' show ChatAgentCubit;
 import 'package:playdown_mobile/ui/chat/chat.dart';
 
 import '../../data/support.dart';
@@ -492,5 +493,35 @@ void main() {
     expect(link.ops('ui_send').length, sends + 1);
     expect(link.last('ui_send')!['text'], 'next');
     expect(find.textContaining('Sends when'), findsNothing);
+  });
+
+  testWidgets('a chat with another agent names that one', (t) async {
+    _size(t);
+    final link = FakeLink();
+    final desk = FakeDesktop('r1', 2);
+    final hub = ChatSyncHub(store: _noStore(), linkOf: (_) => link, clock: FakeClock());
+    addTearDown(hub.dispose);
+    await t.pumpWidget(
+      AppScope(
+        setups: [
+          put<ChatSyncHub>(hub),
+          (deps) => deps.keyed<ChatAgentCubit, ChatRef>((deps, _) => ChatAgentCubit.by(deps, (_) => 'OpenCode')),
+        ],
+        child: _app(const LiveChatBody(chat: ChatRef('pc', 'r1'))),
+      ),
+    );
+    await t.pump();
+    link.deliver(desk.attachReply(link.last('ui_attach')!));
+    await _frames(t);
+    expect(find.text('Message OpenCode…'), findsOneWidget);
+    link.deliver(desk.ui(fromIx: desk.n, meta: {...desk.meta, 'busy': true, 'starting': true}));
+    await _frames(t);
+    expect(find.text('Starting OpenCode…'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'next');
+    await t.pump();
+    await t.tap(find.byIcon(PdIcons.up));
+    await _frames(t);
+    expect(find.text('Sends when OpenCode is done · '), findsOneWidget);
+    expect(find.textContaining('Claude'), findsNothing);
   });
 }

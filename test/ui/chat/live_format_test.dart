@@ -45,6 +45,7 @@ void main() {
     test('starting, working, then folder · tokens · cost', () {
       expect(chatStatus(null), '');
       expect(chatStatus({'starting': true, 'busy': true}), 'Starting Claude…');
+      expect(chatStatus({'starting': true}, agent: 'OpenCode'), 'Starting OpenCode…');
       expect(chatStatus({'busy': true, 'cwd': '/x/y'}), 'Working…');
       expect(chatStatus({'cwd': '/Users/me/app', 'tok': 12345, 'cost': 0.4211}), 'app · 12.3k tokens · \$0.42');
       expect(chatStatus({'tok': 950}), '950 tokens');

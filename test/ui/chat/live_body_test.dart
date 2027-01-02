@@ -110,7 +110,7 @@ void main() {
       r.update(pending: [_questions()]);
       await _frames(t);
 
-      expect(find.text(PendingTexts.question), findsOneWidget);
+      expect(find.text(PendingTexts.question('Claude')), findsOneWidget);
       expect(find.text('Which database?'), findsOneWidget);
       expect(find.text('Which tests?'), findsOneWidget);
       expect(find.text('STORAGE'), findsOneWidget);
@@ -150,7 +150,7 @@ void main() {
         {'r': 'req-p', 'n': 'ExitPlanMode', 'plan': '# The plan\n\n1. Do it'},
       ]);
       await _frames(t);
-      expect(find.text(PendingTexts.planTitle), findsOneWidget);
+      expect(find.text(PendingTexts.planTitle('Claude')), findsOneWidget);
       expect(find.text('The plan'), findsOneWidget);
       await t.tap(find.text(PendingTexts.planAuto));
       await t.tap(find.text(PendingTexts.planAsk));

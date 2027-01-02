@@ -566,7 +566,7 @@ class SendStatus extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onCancel;
 
-  static const queued = 'Sends when Claude is done';
+  static String queued(String agent) => 'Sends when $agent is done';
 
   ChatBlock block() => ChatBlock(this, bottom: TimeRow.bottom);
 
@@ -589,7 +589,7 @@ class SendStatus extends StatelessWidget {
       child = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('$queued · ', style: _small(PdColors.faint)),
+          Text('${queued(ChatScope.maybeOf(context)?.agent ?? 'Claude')} · ', style: _small(PdColors.faint)),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onCancel,

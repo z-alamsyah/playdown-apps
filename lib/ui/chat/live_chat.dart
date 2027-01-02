@@ -37,6 +37,7 @@ import '../../features/composer/live_meta.dart' show sendModeOf;
 import '../../features/composer/mode_sheet.dart';
 import '../../features/composer/model_sheet.dart';
 import '../../features/computers/ui/cubits.dart';
+import '../../features/session/data/cubits.dart' show ChatAgentCubit;
 import '../../features/session/ui/message_menu.dart';
 import '../../features/session/ui/open_link.dart';
 import '../chrome/chrome.dart';
@@ -307,7 +308,8 @@ class _LiveChatBodyState extends State<LiveChatBody> with Listens {
     final viewOnly = lookOnly || status.$2;
     final meta = view.meta;
     final centered = widget.centeredWidth;
-    final ui = this.ui;
+    final agent = context.watch<ChatAgentCubit>(chat).state;
+    final ui = this.ui..agent = agent;
 
     // Playdown closed: the header already says so; view-only gets the desktop's note.
     // Offline: what it waited for then cannot be answered.
@@ -354,7 +356,7 @@ class _LiveChatBodyState extends State<LiveChatBody> with Listens {
       // takes long, or once it turned out to be empty.
       hint = _Hint(label, delay: view.loaded ? Duration.zero : const Duration(milliseconds: 300));
     } else if (empty && view.seen && view.n == 0 && view.pending.isEmpty) {
-      hint = const _Hint('Say something to Claude to begin.');
+      hint = _Hint('Say something to $agent to begin.');
     }
 
     final modes = meta?['modes'];
@@ -435,7 +437,7 @@ class _LiveChatBodyState extends State<LiveChatBody> with Listens {
         if (err is String && err.isNotEmpty) ChatErrorBox(err, maxWidth: centered),
         if (!bg.isEmpty) BackgroundPill(background: bg, onTap: _backgroundSheet),
         ChatStatusBar(
-          status: chatStatus(meta, asking: asking, reachable: reachable),
+          status: chatStatus(meta, agent: agent, asking: asking, reachable: reachable),
           kind: chatStatusKind(meta, asking: asking, reachable: reachable),
           flash: ui.flash,
           maxWidth: centered,

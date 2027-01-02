@@ -10,6 +10,7 @@ import '../../app/di/di.dart';
 import '../../data/cubits.dart';
 import '../../data/mock/fixtures.dart' show Mock;
 import '../../ui/chrome/chrome.dart';
+import '../session/data/cubits.dart' show ChatAgentCubit;
 import 'composer_cubits.dart';
 import 'composer_texts.dart';
 import 'live_meta.dart';
@@ -20,11 +21,11 @@ Future<void> showModeSheet(BuildContext context, ChatRef chat) =>
     showPdSheet<void>(context, (_) => LiveModeSheet(chat: chat));
 
 /// Asks before Bypass permissions (P4c). True = go ahead.
-Future<bool> confirmBypass(BuildContext context) async {
+Future<bool> confirmBypass(BuildContext context, ChatRef chat) async {
   final ok = await showPdConfirm<bool>(
     context,
     title: ComposerTexts.bypassTitle,
-    message: ComposerTexts.bypassMessage,
+    message: ComposerTexts.bypassMessage(context.read<ChatAgentCubit>(chat).state),
     actions: const [
       PdDialogAction(ComposerTexts.bypassCancel, false),
       PdDialogAction(ComposerTexts.bypassConfirm, true, style: PdButtonStyle.fill, danger: false),
@@ -43,7 +44,7 @@ class LiveModeSheet extends StatelessWidget {
       Navigator.of(context).pop();
       return;
     }
-    if (m.danger && !await confirmBypass(context)) return;
+    if (m.danger && !await confirmBypass(context, chat)) return;
     if (!context.mounted) return;
     context.read<ComposerPicksCubit>(chat).pick({'op': 'ui_mode', 'mode': m.id}, 'mode', m.id);
     Navigator.of(context).pop();

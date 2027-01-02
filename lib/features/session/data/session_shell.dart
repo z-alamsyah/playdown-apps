@@ -35,7 +35,10 @@ class ShellSession {
     this.folder,
     this.root,
     this.computerName,
+    this.agent = claude,
   });
+
+  static const claude = 'Claude';
 
   final String computer;
   final String id;
@@ -56,6 +59,10 @@ class ShellSession {
   /// What the phone calls the computer (alias || name); null when unknown.
   final String? computerName;
 
+  /// Who a chat is with. Its computer says it in `label`; for a terminal that is
+  /// something else, and this stays [claude].
+  final String agent;
+
   SessionKey get key => SessionKey(computer, id);
   bool get isChat => kind == ShellKind.chat;
 
@@ -73,10 +80,11 @@ class ShellSession {
       other.ws == ws &&
       other.folder == folder &&
       other.root == root &&
-      other.computerName == computerName;
+      other.computerName == computerName &&
+      other.agent == agent;
 
   @override
-  int get hashCode => Object.hash(computer, id, name, kind, status, ws, folder, root, computerName);
+  int get hashCode => Object.hash(computer, id, name, kind, status, ws, folder, root, computerName, agent);
 
   @override
   String toString() => 'ShellSession($computer/$id "$name" $kind $status)';
@@ -134,8 +142,12 @@ ShellSession? shellSessionFromRow(
     folder: w == null || w.name.isEmpty ? null : w.name,
     root: w == null || w.root.isEmpty ? null : w.root,
     computerName: computerName,
+    agent: agentOfChat(_str(row, 'kind') == 'claude-ui', _str(row, 'label')),
   );
 }
+
+/// The name of the agent in a chat's row; without one it is Claude.
+String agentOfChat(bool chat, String label) => chat && label.trim().isNotEmpty ? label.trim() : ShellSession.claude;
 
 /// Every row of one computer's `sessions` list, in the computer's order.
 List<ShellSession> shellSessionsOf(
