@@ -482,16 +482,17 @@ class _MdBlockBuilder {
           children: [for (var x = 0; x < cols; x++) _tableCell(x < cells.length ? cells[x] : null, cellBorder)]),
       );
     }
-    final drawn = SnapBox(
-      decoration: BoxDecoration(
-        border: Border(top: cellBorder, left: cellBorder),
-      ),
-      child: Table(
-        defaultColumnWidth: s.tableFills ? const _ContentColumnWidth() : const _WordsColumnWidth(),
-        children: tableRows,
+    return _TableRoom(
+      fills: s.tableFills,
+      fontSize: s.tableFontSize,
+      thumb: s.mutedColor,
+      table: (widths) => SnapBox(
+        decoration: BoxDecoration(
+          border: Border(top: cellBorder, left: cellBorder),
+        ),
+        child: Table(defaultColumnWidth: widths, children: tableRows),
       ),
     );
-    return s.tableFills ? drawn : Align(alignment: Alignment.topLeft, child: drawn);
   }
 
   Widget _tableCell(md.Element? cell, BorderSide border) {
@@ -545,50 +546,114 @@ class _Bullet extends StatelessWidget {
   }
 }
 
-/// CSS `table-layout: auto` for a table that fits: every column gets its
-/// max-content width and the spare width is shared in proportion to it.
-class _ContentColumnWidth extends TableColumnWidth {
-  const _ContentColumnWidth();
+/// A table in the room that the chat has. One that needs more keeps its columns
+/// readable and scrolls sideways by itself; the text around it stays.
+class _TableRoom extends StatefulWidget {
+  const _TableRoom({required this.fills, required this.fontSize, required this.thumb, required this.table});
+
+  final bool fills;
+  final double fontSize;
+  final Color thumb;
+  final Widget Function(TableColumnWidth widths) table;
 
   @override
-  double minIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) =>
-      cells.fold(0.0, (m, c) => math.max(m, c.getMinIntrinsicWidth(double.infinity)));
-
-  @override
-  double maxIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) =>
-      cells.fold(0.0, (m, c) => math.max(m, c.getMaxIntrinsicWidth(double.infinity)));
-
-  @override
-  double? flex(Iterable<RenderBox> cells) => math.max(1.0, maxIntrinsicWidth(cells, 0));
+  State<_TableRoom> createState() => _TableRoomState();
 }
 
-/// CSS `width: max-content; max-width: 100%`: as wide as the words. When that
-/// is too wide every column has its longest word, and what is left is shared
-/// by how much more each would like.
-class _WordsColumnWidth extends TableColumnWidth {
-  const _WordsColumnWidth();
+class _TableRoomState extends State<_TableRoom> {
+  final _scroll = ScrollController();
 
-  static double _least(Iterable<RenderBox> cells) =>
-      cells.fold(0.0, (m, c) => math.max(m, c.getMinIntrinsicWidth(double.infinity)));
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final em = MediaQuery.textScalerOf(context).scale(widget.fontSize);
+    return LayoutBuilder(
+      builder: (context, box) => Align(
+        alignment: Alignment.topLeft,
+        heightFactor: 1,
+        child: RawScrollbar(
+          controller: _scroll,
+          // Only there when there is something to scroll to.
+          thumbVisibility: true,
+          interactive: true,
+          thickness: 3,
+          radius: const Radius.circular(1.5),
+          crossAxisMargin: 1.5,
+          mainAxisMargin: 2,
+          thumbColor: widget.thumb.withValues(alpha: .6),
+          child: ChatLook.scrolling(SingleChildScrollView(
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            physics: const ClampingScrollPhysics(),
+            // The border on the left is not a column's.
+            child: widget.table(_RoomColumnWidth(box.maxWidth - 1, em, widget.fills)),
+          )),
+        ),
+      ),
+    );
+  }
+}
+
+/// How wide the columns are in [room]:
+///  * all on one line when that fits ([fills]: the rest is shared as well);
+///  * else the text wraps, and the table is as wide as the room;
+///  * but no column gets narrower than it can be read: then the table is wider
+///    than the room.
+class _RoomColumnWidth extends TableColumnWidth {
+  const _RoomColumnWidth(this.room, this.em, this.fills);
+
+  final double room, em;
+  final bool fills;
+
   static double _most(Iterable<RenderBox> cells) =>
       cells.fold(0.0, (m, c) => math.max(m, c.getMaxIntrinsicWidth(double.infinity)));
 
-  @override
-  double minIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) => _least(cells);
+  /// The longest word. A very long one is broken.
+  double _word(Iterable<RenderBox> cells) =>
+      math.min(em * 30, cells.fold(0.0, (m, c) => math.max(m, c.getMinIntrinsicWidth(double.infinity))));
+
+  /// Short text stays on one line, longer text gets about four lines, within
+  /// reason.
+  double _least(Iterable<RenderBox> cells, double most) =>
+      math.min(most, math.max(_word(cells), (most / 4).clamp(em * 13, em * 22)));
+
+  double _width(Iterable<RenderBox> cells) {
+    final most = _most(cells), table = cells.firstOrNull?.parent;
+    if (!room.isFinite || table is! RenderTable) return most;
+    var allWords = 0.0, allLeast = 0.0, allMost = 0.0;
+    for (var x = 0; x < table.columns; x++) {
+      final column = table.column(x), one = _most(column);
+      allMost += one;
+      allLeast += _least(column, one);
+      allWords += math.min(one, _word(column));
+    }
+    if (allMost <= room) return fills && allMost > 0 ? most * room / allMost : most;
+    final least = _least(cells, most), over = allLeast - room;
+    if (over <= 0) return least - over * (most - least) / (allMost - allLeast);
+    // A little too wide is no reason to scroll.
+    final spare = allLeast - allWords;
+    if (over > room * .12 || over > spare) return least;
+    return least - over * (least - math.min(most, _word(cells))) / spare;
+  }
 
   @override
-  double maxIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) {
-    final most = _most(cells), table = cells.firstOrNull?.parent;
-    if (!containerWidth.isFinite || table is! RenderTable) return most;
-    var allLeast = 0.0, allMost = 0.0;
-    for (var x = 0; x < table.columns; x++) {
-      allLeast += _least(table.column(x));
-      allMost += _most(table.column(x));
-    }
-    if (allMost <= containerWidth) return most;
-    final least = _least(cells), left = containerWidth - allLeast;
-    return left <= 0 ? least : least + left * (most - least) / (allMost - allLeast);
-  }
+  double minIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) => _width(cells);
+
+  @override
+  double maxIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) => _width(cells);
+
+  // The same again is no reason to lay the table out again.
+  @override
+  bool operator ==(Object other) =>
+      other is _RoomColumnWidth && other.room == room && other.em == em && other.fills == fills;
+
+  @override
+  int get hashCode => Object.hash(room, em, fills);
 }
 
 // ---------------------------------------------------------------- inline
