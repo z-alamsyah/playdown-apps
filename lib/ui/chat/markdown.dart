@@ -585,6 +585,8 @@ class _TableRoomState extends State<_TableRoom> {
           radius: const Radius.circular(1.5),
           crossAxisMargin: 1.5,
           mainAxisMargin: 2,
+          // Not the edges of the screen, which it would keep clear of.
+          padding: EdgeInsets.zero,
           thumbColor: widget.thumb.withValues(alpha: .6),
           child: ChatLook.scrolling(SingleChildScrollView(
             controller: _scroll,

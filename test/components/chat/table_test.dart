@@ -42,7 +42,8 @@ void main() {
                 child: SizedBox(
                   width: width,
                   height: 700,
-                  child: ListView(children: [MarkdownView(text, style: style)]),
+                  // As in a chat: a list with its own padding hands on that of the screen.
+                  child: ListView(padding: EdgeInsets.zero, children: [MarkdownView(text, style: style)]),
                 ),
               ),
             ),
@@ -106,6 +107,26 @@ void main() {
     expect(t.getTopLeft(find.byType(Table)).dx, lessThan(at));
     expect(t.getTopRight(find.byType(Table)).dx, closeTo(280, .01), reason: 'its end can be seen');
     await shot(t, 'table-phone-end');
+  });
+
+  testWidgets('its bar is under the words of the last row, whatever the screen keeps free', (t) async {
+    // The buttons of Android at the bottom, the clock at the top.
+    t.view.padding = const FakeViewPadding(top: 30, bottom: 48, left: 20, right: 20);
+    await show(t, _status, 280);
+    final bar = find.ancestor(of: find.byType(Table), matching: find.byType(RawScrollbar)).first;
+    final size = t.getSize(bar), words = t.getRect(find.textContaining('photo-server')).bottom - t.getTopLeft(bar).dy;
+    RRect? thumb;
+    expect(
+      find.descendant(of: bar, matching: find.byType(CustomPaint)).first,
+      paints..something((method, args) {
+        if (method == #drawRRect) thumb = args.first as RRect;
+        return thumb != null;
+      }),
+    );
+    expect(thumb!.top, greaterThanOrEqualTo(words));
+    expect(thumb!.bottom, inInclusiveRange(size.height - 3, size.height));
+    expect(thumb!.left, lessThan(4));
+    await shot(t, 'table-bar');
   });
 
   testWidgets('many columns in a narrow split', (t) async {
