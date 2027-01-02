@@ -37,7 +37,7 @@ abstract final class ComposerTexts {
   static const filesRetry = 'Try again';
 
   // ---- model / effort sheet (P4d + PhoneChat.svelte model sheet) ----
-  static const effortBusy = 'wait until Claude is idle';
+  static String effortBusy(String agent) => 'wait until $agent is idle';
   static const ultracodeOn = 'Ultracode on';
   static const ultracodeOff = 'Ultracode off';
   static const ultracodeTurnOff = 'Tap to turn off';
@@ -46,8 +46,9 @@ abstract final class ComposerTexts {
 
   // ---- mode sheet (P4c note 1: Bypass asks first; same texts as the mock P4c) ----
   static const bypassTitle = 'Turn on Bypass permissions?';
-  static const bypassMessage =
-      'Claude will run every command, even dangerous ones, without asking. '
+  static String message(String agent) => 'Message $agent…';
+  static String bypassMessage(String agent) =>
+      '$agent will run every command, even dangerous ones, without asking. '
       'The composer gets a red line while it is on.';
   static const bypassCancel = 'Cancel';
   static const bypassConfirm = 'Turn on';

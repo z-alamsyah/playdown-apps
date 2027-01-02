@@ -86,11 +86,11 @@ ChatStatusKind chatStatusKind(Json? m, {bool asking = false, bool reachable = tr
 /// The line above the composer (PhoneChat.svelte `status`): "Starting
 /// Claude…", "Working…", "Waiting for your answer", or the session's
 /// folder · tokens · cost.
-String chatStatus(Json? m, {bool asking = false, bool reachable = true}) {
+String chatStatus(Json? m, {String agent = 'Claude', bool asking = false, bool reachable = true}) {
   if (m == null) return '';
   switch (chatStatusKind(m, asking: asking, reachable: reachable)) {
     case ChatStatusKind.starting:
-      return 'Starting Claude…';
+      return 'Starting $agent…';
     case ChatStatusKind.working:
       return 'Working…';
     case ChatStatusKind.asking:

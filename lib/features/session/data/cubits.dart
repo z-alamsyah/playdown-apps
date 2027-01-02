@@ -10,6 +10,7 @@
 
 import '../../../app/di/di.dart';
 import '../../../data/link/link.dart' show LinkStatus;
+import '../../../data/sync/chat_sync.dart' show ChatRef;
 import '../../../data/mock/fixtures.dart' show Mock;
 import '../../computers/ui/cubits.dart';
 import '../../sessions/data/cubits.dart';
@@ -120,6 +121,7 @@ class ComputerShellSessionsCubit extends ComputedCubit<List<ShellSession>> {
                   folder: s.folderName.isEmpty ? null : s.folderName,
                   root: s.root,
                   computerName: name,
+                  agent: agentOfChat(s.chat, s.label),
                 ),
           ];
         }
@@ -136,6 +138,19 @@ class ShellSessionCubit extends ComputedCubit<ShellSession?> {
         }
         return null;
       });
+}
+
+/// Who [chat] is with, for the texts of the chat: 'Claude', 'OpenCode'.
+class ChatAgentCubit extends ComputedCubit<String> {
+  ChatAgentCubit(Deps deps, ChatRef chat)
+    : this.by(
+        deps,
+        (deps) =>
+            deps.watch<ShellSessionCubit>(SessionKey(chat.computer, chat.rowId)).state?.agent ?? ShellSession.claude,
+      );
+
+  /// For an app with another list of sessions (Playdown for the Mac).
+  ChatAgentCubit.by(super.deps, super.compute);
 }
 
 /// Every open session on the paired computers that are online (with
@@ -189,6 +204,7 @@ void registerSessionData(Deps deps) {
   deps.keyed<ShellComputerCubit, String>(ShellComputerCubit.new);
   deps.keyed<ComputerShellSessionsCubit, String>(ComputerShellSessionsCubit.new);
   deps.keyed<ShellSessionCubit, SessionKey>(ShellSessionCubit.new);
+  deps.keyed<ChatAgentCubit, ChatRef>(ChatAgentCubit.new);
   deps.lazy<OpenSessionsCubit>(OpenSessionsCubit.new);
   deps.keyed<SessionSwitcherCubit, SessionKey>(SessionSwitcherCubit.new);
   deps.keyed<SessionLiveCubit, String>(SessionLiveCubit.new);

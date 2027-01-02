@@ -15,6 +15,7 @@ import '../../app/di/di.dart';
 import '../../data/cubits.dart';
 import '../../data/mock/fixtures.dart' show Mock;
 import '../../ui/chrome/chrome.dart';
+import '../session/data/cubits.dart' show ChatAgentCubit;
 import 'composer_cubits.dart';
 import 'composer_texts.dart';
 import 'live_meta.dart';
@@ -68,7 +69,7 @@ class LiveModelSheet extends StatelessWidget {
               Navigator.of(context).pop();
             },
       earlierLabel: Mock.earlierVersions,
-      effortTitle: busy ? 'Effort · $effortName (${ComposerTexts.effortBusy})' : 'Effort · $effortName',
+      effortTitle: busy ? 'Effort · $effortName (${ComposerTexts.effortBusy(context.watch<ChatAgentCubit>(chat).state)})' : 'Effort · $effortName',
       effortLabels: [for (final l in levels) l.label],
       effort: index,
       autoLabel: Mock.effortAuto,

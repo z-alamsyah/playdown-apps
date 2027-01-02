@@ -77,6 +77,9 @@ class ChatUiState extends ChangeNotifier {
   /// Your messages on screen (or near it), by the `ix` of their turn.
   final Map<String, BuildContext> bubbles = {};
 
+  /// Who the chat is with.
+  String agent = 'Claude';
+
   /// Connected to the computer (step requests can go).
   bool Function() isOnline = _yes;
   static bool _yes() => true;

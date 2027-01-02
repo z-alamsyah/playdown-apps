@@ -33,6 +33,7 @@ import '../../ui/chat/composer.dart';
 import '../../ui/chat/pictures.dart' show showPictureViewer;
 import '../../ui/chrome/chrome.dart';
 import '../prefs/prefs_store.dart';
+import '../session/data/cubits.dart' show ChatAgentCubit;
 import 'attachments.dart';
 import 'composer_cubits.dart';
 import 'composer_texts.dart';
@@ -473,6 +474,7 @@ class _LiveComposerState extends State<LiveComposer> {
             ),
           ),
         Composer(
+          placeholder: ComposerTexts.message(context.watch<ChatAgentCubit>(_chat).state),
           modeLabel: modePillLabel(meta),
           modeIcon: modeIcon(currentMode(meta)?.id ?? ''),
           modelLabel: modelPillLabel(meta),
