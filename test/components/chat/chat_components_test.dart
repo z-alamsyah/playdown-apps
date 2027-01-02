@@ -214,7 +214,8 @@ void main() {
     await t.scrollUntilVisible(
       find.text('See the docs.', findRichText: true),
       200,
-      scrollable: find.descendant(of: find.byType(ChatList), matching: find.byType(Scrollable)),
+      // Not that of a table in it.
+      scrollable: find.descendant(of: find.byType(ChatList), matching: find.byType(Scrollable)).first,
     );
     await t.tapOnText(find.textRange.ofSubstring('the docs'));
     expect(tapped.last, 'https://example.com/docs');
